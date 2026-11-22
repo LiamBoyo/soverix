@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -287,7 +286,6 @@ const WEB_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Se
 	'chat_toggle_sticker',
 	'chat_toggle_saved_media',
 	'voice_toggle_soundboard',
-	'misc_help',
 	'system_zoom_in',
 	'system_zoom_out',
 	'system_zoom_reset',
@@ -778,16 +776,12 @@ const getDefaultKeybinds = (
 			assignable: true,
 			section: 'voice_and_video',
 		},
-		...(RuntimeConfig.getSnapshotOrNull()?.features.self_hosted
-			? []
-			: [
-					{
-						action: 'misc_help',
-						label: i18n._(OPEN_HELP_DESCRIPTOR),
-						combo: {key: 'h', ctrlOrMeta: true, shift: true},
-						section: 'misc',
-					} as const,
-				]),
+                {
+                        action: 'misc_help',
+                        label: i18n._(OPEN_HELP_DESCRIPTOR),
+                        combo: {key: 'h', ctrlOrMeta: true, shift: true},
+                        section: 'misc',
+                } as const,
 		{
 			action: 'misc_search',
 			label: i18n._(SEARCH_MESSAGES_DESCRIPTOR),
@@ -901,7 +895,7 @@ const getDefaultKeybinds = (
 		{
 			action: 'chat_toggle_saved_media',
 			label: i18n._(TOGGLE_SAVED_MEDIA_DESCRIPTOR),
-			combo: {key: 'g', ctrlOrMeta: true, shift: true},
+			combo: {key: 'm', ctrlOrMeta: true},
 			section: 'chat',
 		},
 		{
