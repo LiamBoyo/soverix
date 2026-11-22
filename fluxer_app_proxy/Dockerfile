@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 ARG BUILD_VERSION=""
+ARG BUILD_CHANNEL="stable"
 ARG PUBLIC_ASSET_BASE_URL=""
 ARG BUNDLE_LOCAL_ASSETS="true"
 ARG APP_ASSETS_REF=app-assets
@@ -10,6 +11,7 @@ ARG APP_ASSETS_PLATFORM=$BUILDPLATFORM
 FROM node:26-trixie-slim AS app-build
 
 ARG BUILD_VERSION
+ARG BUILD_CHANNEL
 ARG PUBLIC_ASSET_BASE_URL
 
 WORKDIR /usr/src/app
@@ -99,6 +101,7 @@ COPY fluxer_app/scripts/ ./fluxer_app/scripts/
 COPY fluxer_app/src/ ./fluxer_app/src/
 
 ENV BUILD_VERSION=${BUILD_VERSION} \
+	BUILD_CHANNEL=${BUILD_CHANNEL} \
 	PUBLIC_ASSET_BASE_URL=${PUBLIC_ASSET_BASE_URL}
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 variable "BUILD_VERSION" { default = "" }
+variable "BUILD_CHANNEL" { default = "stable" }
 variable "PUBLIC_ASSET_BASE_URL" { default = "" }
 variable "BUNDLE_LOCAL_ASSETS" { default = "true" }
 variable "IMAGE_REPO" { default = "" }
@@ -24,6 +25,7 @@ target "app-proxy" {
 	cache-to   = CACHE_TO != "" ? [CACHE_TO] : []
 	args = {
 		BUILD_VERSION                         = BUILD_VERSION
+		BUILD_CHANNEL                         = BUILD_CHANNEL
 		PUBLIC_ASSET_BASE_URL                 = PUBLIC_ASSET_BASE_URL
 		BUNDLE_LOCAL_ASSETS                   = BUNDLE_LOCAL_ASSETS
 		APP_ASSETS_REF                        = APP_ASSETS_REF
