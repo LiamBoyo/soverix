@@ -7,7 +7,7 @@ import Navigation from '@app/features/navigation/state/Navigation';
 import {isInternalChannelHost} from '@app/features/navigation/utils/DeepLinkUtils';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {getPremiumProductFullName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
-import {APP_PROTOCOL_SCHEME, isAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
+import {isAppProtocolUrl, isSupportedAppProtocolScheme} from '@app/features/ui/utils/AppProtocol';
 import {OFFICIAL_WEB_APP_HOSTS} from '@fluxer/instance_bootstrap/src/OfficialWebAppHosts';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -79,7 +79,7 @@ export function parseAppPageLink(rawUrl: string): AppPageId | null {
 		return null;
 	}
 	if (isAppProtocolUrl(rawUrl)) {
-		if (parsed.protocol.toLowerCase() !== APP_PROTOCOL_SCHEME) return null;
+		if (!isSupportedAppProtocolScheme(parsed.protocol)) return null;
 		const host = parsed.hostname;
 		const path = host && host !== '-' ? `/${host}${parsed.pathname}` : parsed.pathname;
 		return findPageByPath(path.startsWith('/') ? path : `/${path}`)?.id ?? null;

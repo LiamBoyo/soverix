@@ -124,14 +124,20 @@ fn parse_inline_with_context(
     let mut position = 0usize;
     while position < text.len() {
         let current = byte_at(text, position);
-        if is_plain_text_byte(current) {
+        if is_plain_text_byte(current) && !links::starts_with_url(&text[position..]) {
             let run_limit = emojis
                 .next_offset(base_offset + position)
                 .map_or(text.len(), |offset| (offset - base_offset).min(text.len()));
             if run_limit > position {
                 let run_end = text.as_bytes()[position..run_limit]
                     .iter()
-                    .position(|byte| !is_plain_text_byte(*byte))
+                    .enumerate()
+                    .position(|(offset, byte)| {
+                        !is_plain_text_byte(*byte)
+                            || (offset > 0
+                                && text.is_char_boundary(position + offset)
+                                && links::starts_with_url(&text[position + offset..]))
+                    })
                     .map_or(run_limit, |offset| position + offset);
                 let room = (MAX_LINE_LENGTH + 1)
                     .saturating_sub(accumulated.len())
@@ -189,6 +195,8 @@ fn parse_inline_with_context(
         }
 
         let remaining = &text[position..];
+        if remaining.starts_with("soverix:") || remaining.starts_with("fluxer:") {
+        }
         if !accumulated.ends_with("<\"")
             && !accumulated.ends_with("<'")
             && ParserFlags::has(parser.flags(), ParserFlags::ALLOW_AUTOLINKS)

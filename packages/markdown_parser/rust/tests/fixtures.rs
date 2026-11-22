@@ -237,3 +237,22 @@ fn skin_tone_shortcode_names_resolve_from_emoji_context() {
         ]})
     );
 }
+
+#[test]
+fn app_protocol_autolinks_support_soverix_and_legacy_fluxer() {
+    for url in [
+        "soverix://invite/abc123",
+        "fluxer://invite/abc123",
+    ] {
+        assert_eq!(
+            parse(url, ParserFlags::ALLOW_AUTOLINKS, ""),
+            json!({"nodes":[{
+                "type":"Link",
+                "url":url,
+                "escaped":false,
+                "rawUrl":url,
+                "source":url
+            }]})
+        );
+    }
+}

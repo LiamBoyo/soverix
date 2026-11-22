@@ -18,7 +18,7 @@ const CHANNELS = {
 		linuxPackageName: 'fluxer',
 		linuxDesktopId: 'app.fluxer.FluxerDesktop',
 		linuxComment: 'Instant messaging and VoIP',
-		protocolScheme: 'fluxer',
+		protocolScheme: 'soverix',
 		macEntitlements: 'build_resources/entitlements.mac.stable.plist',
 		notarize: true,
 		provisioningProfile: 'build_resources/profiles/Fluxer.provisionprofile',

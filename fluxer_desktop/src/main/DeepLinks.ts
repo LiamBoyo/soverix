@@ -14,6 +14,12 @@ let handoffReturnLinkSink: ((url: URL) => void) | null = null;
 
 const DUPLICATE_URL_SUPPRESS_MS = 1500;
 const APP_PROTOCOL_SCHEME = `${APP_PROTOCOL}:`;
+const LEGACY_APP_PROTOCOL_SCHEME = 'fluxer:';
+
+function isSupportedAppProtocolScheme(protocol: string): boolean {
+        const normalized = protocol.toLowerCase();
+        return normalized === APP_PROTOCOL_SCHEME || normalized === LEGACY_APP_PROTOCOL_SCHEME;
+}
 const HANDOFF_RETURN_HOST = 'handoff';
 const DEEP_LINK_RENDERER_PAYLOAD_BLOCKLIST = /["'<>\\|\t\r\n]/;
 const INSTANCE_DESIGNATING_KEYS = new Set([
@@ -78,9 +84,11 @@ function shouldSuppressAsDuplicate(url: string): boolean {
 function isAppProtocolUrl(value: string): boolean {
 	if (value.length <= APP_PROTOCOL_SCHEME.length) return false;
 	try {
-		return new URL(value).protocol.toLowerCase() === APP_PROTOCOL_SCHEME;
+		return isSupportedAppProtocolScheme(new URL(value).protocol);
 	} catch {
-		return value.toLowerCase().startsWith(APP_PROTOCOL_SCHEME);
+		const normalized = value.toLowerCase();
+                return normalized.startsWith(APP_PROTOCOL_SCHEME) ||
+                        normalized.startsWith(LEGACY_APP_PROTOCOL_SCHEME);
 	}
 }
 
@@ -103,7 +111,7 @@ function parseHandoffReturnLink(rawUrl: string): URL | null {
 	try {
 		const parsed = new URL(rawUrl);
 		if (
-			parsed.protocol.toLowerCase() !== APP_PROTOCOL_SCHEME ||
+			!isSupportedAppProtocolScheme(parsed.protocol) ||
 			parsed.hostname.toLowerCase() !== HANDOFF_RETURN_HOST
 		) {
 			return null;
@@ -117,7 +125,7 @@ function parseHandoffReturnLink(rawUrl: string): URL | null {
 function normalizeDeepLinkForRenderer(rawUrl: string): string | null {
 	try {
 		const parsed = new URL(rawUrl);
-		if (parsed.protocol.toLowerCase() !== APP_PROTOCOL_SCHEME) {
+		if (!isSupportedAppProtocolScheme(parsed.protocol)) {
 			return null;
 		}
 		const designation = findInstanceDesignation(parsed);

@@ -16,7 +16,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
 import {shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {APP_PROTOCOL_SCHEME, isAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
+import {isAppProtocolUrl, isSupportedAppProtocolScheme} from '@app/features/ui/utils/AppProtocol';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import {
@@ -65,12 +65,12 @@ function normalizeAppRoutePath(rawUrl: string): string | null {
 	if (!isAppProtocolUrl(rawUrl)) return null;
 	try {
 		const parsed = new URL(rawUrl);
-		if (parsed.protocol.toLowerCase() !== APP_PROTOCOL_SCHEME) return null;
+		if (!isSupportedAppProtocolScheme(parsed.protocol)) return null;
 		const host = parsed.hostname;
 		const path = host && host !== '-' ? `/${host}${parsed.pathname}` : parsed.pathname || '/';
 		return `${path.startsWith('/') ? path : `/${path}`}${parsed.search}${parsed.hash}`;
 	} catch {
-		const path = rawUrl.slice(APP_PROTOCOL_SCHEME.length);
+		const path = rawUrl.replace(/^(?:soverix|fluxer):/i, '');
 		return path.startsWith('/') ? path : `/${path}`;
 	}
 }

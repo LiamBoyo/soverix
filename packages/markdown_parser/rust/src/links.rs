@@ -11,7 +11,7 @@ use crate::text::{
     is_digit, is_digit_only, is_whitespace, starts_with, trim,
 };
 
-const APP_PROTOCOL_SCHEME: &str = "fluxer:";
+const APP_PROTOCOL_SCHEMES: [&str; 2] = ["soverix:", "fluxer:"];
 const MAX_COMMAND_NAME_LENGTH: usize = 32;
 const MAX_COMMAND_SEGMENTS: usize = 3;
 const MAX_COMMAND_COLON_INDEX: usize = MAX_COMMAND_SEGMENTS * (MAX_COMMAND_NAME_LENGTH + 1);
@@ -418,7 +418,7 @@ pub(crate) fn parse_url_segment(
     } else if starts_with(text, "http://") {
         7
     } else if starts_with_app_protocol_url(text) {
-        APP_PROTOCOL_SCHEME.len()
+        app_protocol_prefix_len(text)?
     } else {
         return None;
     };
@@ -438,12 +438,12 @@ pub(crate) fn parse_url_segment(
         return None;
     }
     let url_end = position + end;
-    if (starts_with_app_protocol_url(&text[..end])
-        && !is_valid_app_protocol_url(scan, position, url_end))
-        || contains_nested_scheme_before_path(scan, position + prefix_len, url_end)
-        || contains_formatting_marker_before_path(scan, position + prefix_len, url_end)
-        || contains_angle_bracket_markup(scan, position, url_end)
-    {
+    let invalid_app = starts_with_app_protocol_url(&text[..end])
+        && !is_valid_app_protocol_url(scan, position, url_end);
+    let nested = contains_nested_scheme_before_path(scan, position + prefix_len, url_end);
+    let formatting = contains_formatting_marker_before_path(scan, position + prefix_len, url_end);
+    let angle = contains_angle_bracket_markup(scan, position, url_end);
+    if invalid_app || nested || formatting || angle {
         return None;
     }
     let text = &scan.text[position..];
@@ -485,7 +485,7 @@ pub(crate) fn parse_autolink(
     } else if starts_with(url, "http://") {
         7
     } else if starts_with_app_protocol_url(url) {
-        APP_PROTOCOL_SCHEME.len()
+        app_protocol_prefix_len(url)?
     } else {
         return None;
     };
@@ -598,12 +598,22 @@ pub fn starts_with_url(text: &str) -> bool {
         || starts_with_app_protocol_url(text)
 }
 
+fn app_protocol_prefix_len(text: &str) -> Option<usize> {
+    APP_PROTOCOL_SCHEMES
+        .iter()
+        .find(|scheme| starts_with(text, scheme))
+        .map(|scheme| scheme.len())
+}
+
 fn starts_with_app_protocol_url(text: &str) -> bool {
-    if !starts_with(text, APP_PROTOCOL_SCHEME) || text.len() <= APP_PROTOCOL_SCHEME.len() {
+    let Some(prefix_len) = app_protocol_prefix_len(text) else {
+        return false;
+    };
+    if text.len() <= prefix_len {
         return false;
     }
     matches!(
-        byte_at(text, APP_PROTOCOL_SCHEME.len()),
+        byte_at(text, prefix_len),
         b'/' | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'
     )
 }
@@ -868,9 +878,12 @@ fn equivalent_url_path(left: &str, right: &str) -> bool {
 }
 
 fn is_valid_app_protocol_url(scan: &mut Lookahead<'_>, start: usize, end: usize) -> bool {
+    let Some(prefix_len) = app_protocol_prefix_len(&scan.text[start..end]) else {
+        return false;
+    };
     scan.next(
         Pattern::AppProtocolInvalid,
-        start + APP_PROTOCOL_SCHEME.len(),
+        start + prefix_len,
         end,
     )
     .is_none()

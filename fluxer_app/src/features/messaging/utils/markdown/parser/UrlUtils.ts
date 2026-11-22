@@ -7,7 +7,7 @@ const HTTPS_PROTOCOL = 'https:';
 const MAILTO_PROTOCOL = 'mailto:';
 const TEL_PROTOCOL = 'tel:';
 const SMS_PROTOCOL = 'sms:';
-const APP_PROTOCOL = 'fluxer:';
+const APP_PROTOCOL_SCHEMES = ['soverix:', 'fluxer:'] as const;
 const SPECIAL_PROTOCOLS_REGEX = /^(mailto:|tel:|sms:)/;
 const PROTOCOL_REGEX = /:\/\//;
 const TRAILING_SLASH_REGEX = /\/+$/;
@@ -53,7 +53,7 @@ function idnaEncodeURL(url: string): string {
 
 export function convertToAsciiUrl(url: string): string {
 	if (SPECIAL_PROTOCOLS_REGEX.test(url)) return url;
-	if (url.startsWith(`${APP_PROTOCOL}//`)) return url;
+	if (APP_PROTOCOL_SCHEMES.some((scheme) => url.startsWith(`${scheme}//`))) return url;
 	const urlObj = createUrlObject(url);
 	return urlObj ? idnaEncodeURL(url) : url;
 }
@@ -70,6 +70,6 @@ export function isValidUrl(urlStr: string): boolean {
 		protocol === MAILTO_PROTOCOL ||
 		protocol === TEL_PROTOCOL ||
 		protocol === SMS_PROTOCOL ||
-		protocol === APP_PROTOCOL
+		APP_PROTOCOL_SCHEMES.some((scheme) => protocol === scheme)
 	);
 }
