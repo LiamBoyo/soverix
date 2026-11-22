@@ -271,12 +271,10 @@ export function formatClientBuildInfo(info: ClientInfo, options: {unknownLabel?:
 	const osDescription = `${[osName, osVersion].filter(Boolean).join(' ')}${arch ? ` (${arch})` : ''}`.trim();
 	const shouldShowBrowserInfo = !(info.desktopElectronVersion && browserName.toLowerCase() === 'electron');
 	const desktopChannel = info.desktopChannel ? formatReleaseChannelLabel(info.desktopChannel) : null;
-	const hasDesktopBuild = Boolean(info.desktopVersion);
 	const primaryDesktopChannel = desktopChannel ?? releaseChannel;
-	const webChannelPrefix = hasDesktopBuild && primaryDesktopChannel === releaseChannel ? '' : `${releaseChannel} `;
 	const parts = [
 		info.desktopVersion ? `${primaryDesktopChannel} Desktop ${info.desktopVersion}` : '',
-		`${webChannelPrefix}Web ${buildVersion}`,
+		`Soverix Web ${buildVersion}`,
 		osDescription,
 		shouldShowBrowserInfo ? browserInfo : '',
 		info.desktopElectronVersion ? `Electron ${info.desktopElectronVersion}` : '',

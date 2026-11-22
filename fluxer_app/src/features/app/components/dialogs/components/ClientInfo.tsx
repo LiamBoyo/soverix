@@ -16,10 +16,6 @@ import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
 
-const WEB_BUILD_DESCRIPTOR = msg({
-	message: '{releaseChannel} Web {buildVersion}',
-	comment: 'Client info web build identifier line. Example: "Canary Web 2026.518.0". Preserve placeholders.',
-});
 const WEB_BUILD_SECONDARY_DESCRIPTOR = msg({
 	message: 'Web {buildVersion}',
 	comment:
@@ -88,7 +84,7 @@ export const ClientInfo = observer(() => {
 		: null;
 	let buildLabel: string;
 	if (!desktopBuildLabel) {
-		buildLabel = i18n._(WEB_BUILD_DESCRIPTOR, {releaseChannel, buildVersion});
+		buildLabel = `Soverix Web ${buildVersion}`;
 	} else if (primaryDesktopReleaseChannel === releaseChannel) {
 		buildLabel = i18n._(WEB_BUILD_SECONDARY_DESCRIPTOR, {buildVersion});
 	} else {
