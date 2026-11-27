@@ -6,23 +6,23 @@ import {
 	normalizeCanonicalNetworkEndpoint,
 } from '@fluxer/instance_bootstrap/src/NetworkOrigin';
 
-export const OFFICIAL_INSTANCE_NAME = 'Fluxer';
+export const OFFICIAL_INSTANCE_NAME = 'Soverix';
 
-export const OFFICIAL_INSTANCE_DISPLAY_HOST = 'fluxer.com';
+export const OFFICIAL_INSTANCE_DISPLAY_HOST = 'soverix.chat';
 
-export const OFFICIAL_INSTANCE_DISPLAY_NAME = 'fluxer.com';
+export const OFFICIAL_INSTANCE_DISPLAY_NAME = 'soverix.chat';
 
 export const OFFICIAL_STABLE_MARKETING_ORIGIN = `https://${OFFICIAL_INSTANCE_DISPLAY_HOST}`;
 
 export const OFFICIAL_CLIENT_API_ENDPOINTS = Object.freeze({
-	stable: 'https://web.fluxer.app/api',
+	stable: 'https://soverix.chat/api',
 	canary: 'https://web.canary.fluxer.app/api',
 } as const);
 
 export type OfficialReleaseChannel = keyof typeof OFFICIAL_CLIENT_API_ENDPOINTS;
 
 const OFFICIAL_CLIENT_API_TRANSPORT_ENDPOINTS = Object.freeze({
-	stable: 'https://fluxer.com/api',
+	stable: 'https://soverix.chat/api',
 	canary: 'https://canary.fluxer.com/api',
 } as const) satisfies Record<OfficialReleaseChannel, string>;
 
@@ -45,7 +45,7 @@ export function officialMarketingOrigin(releaseChannel: string | null | undefine
 }
 
 const OFFICIAL_MIGRATED_WEB_APP_HOSTS = Object.freeze({
-	stable: 'fluxer.com',
+	stable: 'soverix.chat',
 	canary: 'canary.fluxer.com',
 } as const) satisfies Record<OfficialReleaseChannel, string>;
 
@@ -79,16 +79,9 @@ export function officialClientApiEndpointForAlias(apiEndpoint: string): string |
 	return channel === undefined ? null : OFFICIAL_CLIENT_API_ENDPOINTS[channel];
 }
 
-export const OFFICIAL_INSTANCE_HOSTS: ReadonlyArray<string> = Object.freeze([
-	OFFICIAL_INSTANCE_DISPLAY_HOST,
-	'fluxer.app',
-	'web.fluxer.app',
-	'api.fluxer.app',
-	'canary.fluxer.app',
-	'web.canary.fluxer.app',
-	'api.canary.fluxer.app',
-	'canary.fluxer.com',
-]);
+// Soverix: only soverix.chat is official. The Fluxer hosts are left out on purpose, otherwise an address
+// such as fluxer.com would be mapped onto the official (soverix.chat) API endpoint.
+export const OFFICIAL_INSTANCE_HOSTS: ReadonlyArray<string> = Object.freeze([OFFICIAL_INSTANCE_DISPLAY_HOST]);
 
 const OFFICIAL_HOST_LOOKUP_RULE: CanonicalNetworkEndpointRule = Object.freeze({
 	protocols: HTTP_NETWORK_PROTOCOLS,

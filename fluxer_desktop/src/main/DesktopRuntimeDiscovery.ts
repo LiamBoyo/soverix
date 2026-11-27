@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {DEFAULT_INSTANCE_INPUT} from '@electron/common/Constants';
 import {getLaunchInstanceEndpointOverride} from '@electron/common/DesktopConfig';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
@@ -215,7 +216,7 @@ async function restoreRememberedRuntimePlanAt(
 }
 
 export function desktopRuntimeInitialInput(): string | null {
-	return getLaunchInstanceEndpointOverride();
+	return getLaunchInstanceEndpointOverride() ?? DEFAULT_INSTANCE_INPUT;
 }
 
 async function fetchRuntimePlan(
