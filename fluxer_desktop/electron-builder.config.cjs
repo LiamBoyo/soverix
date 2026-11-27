@@ -9,14 +9,14 @@ const {promisify} = require('node:util');
 const execFileAsync = promisify(execFile);
 const CHANNELS = {
 	stable: {
-		productName: 'Fluxer',
-		linuxOptDirName: 'Fluxer',
-		artifactProductName: 'Fluxer',
-		appId: 'app.fluxer',
+		productName: 'Soverix',
+		linuxOptDirName: 'Soverix',
+		artifactProductName: 'Soverix',
+		appId: 'chat.soverix',
 		iconDirectory: 'icons-stable',
-		packageName: 'fluxer_desktop',
-		linuxPackageName: 'fluxer',
-		linuxDesktopId: 'app.fluxer.FluxerDesktop',
+		packageName: 'soverix_desktop',
+		linuxPackageName: 'soverix',
+		linuxDesktopId: 'chat.soverix.SoverixDesktop',
 		linuxComment: 'Instant messaging and VoIP',
 		protocolScheme: 'soverix',
 		macEntitlements: 'build_resources/entitlements.mac.stable.plist',
