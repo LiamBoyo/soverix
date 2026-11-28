@@ -66,16 +66,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
-	const media = new MediaService(
-		db,
-		ids,
-		storage,
-		signer,
-		rateLimiter,
-		config.limits,
-		config.media.orphanTtlSeconds,
-		silentLogger,
-	);
+	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
 	const app = createApp({config, db, auth, posts, comments, media, signer, logger: silentLogger, now});
 
 	const call: Harness['call'] = async (token, method, path, body, headers = {}) => {

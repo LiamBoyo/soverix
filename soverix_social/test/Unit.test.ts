@@ -48,7 +48,10 @@ describe('canView', () => {
 		expect(canComment(viewer(), {...post(), commentPolicy: 'everyone'})).toBe(true);
 		expect(canComment(viewer(), {...post(), commentPolicy: 'friends'})).toBe(true);
 		expect(canComment(viewer(), {...post(), commentPolicy: 'nobody'})).toBe(false);
-		expect(canComment(viewer(), {...post({authorUserId: '10'}), commentPolicy: 'nobody'})).toBe(false);
+		// The author can always comment on their own post; the policy only restricts others.
+		for (const commentPolicy of ['everyone', 'friends', 'nobody'] as const) {
+			expect(canComment(viewer(), {...post({authorUserId: '10'}), commentPolicy})).toBe(true);
+		}
 	});
 });
 
@@ -57,6 +60,7 @@ describe('config', () => {
 		const config = loadConfig(BASE_ENV);
 		expect(config.limits.postMaxLength).toBe(2000);
 		expect(config.limits.commentMaxLength).toBe(1000);
+		expect(config.media.deletedRetentionDays).toBe(30);
 		expect(config.allowedOrigins).toEqual(['https://web.soverix.chat', 'fluxer-app://app']);
 	});
 	test('lengths are configurable within their ceilings', () => {

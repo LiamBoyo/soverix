@@ -41,13 +41,19 @@ export function canView(viewer: Viewer, post: VisibilityFacts): boolean {
 	}
 }
 
-/** Assumes `canView` already passed for the post. */
+/**
+ * Assumes `canView` already passed for the post. The author can always comment on their
+ * own post; the policy only restricts everyone else.
+ */
 export function canComment(viewer: Viewer, post: VisibilityFacts & {readonly commentPolicy: CommentPolicy}): boolean {
+	if (post.authorUserId === viewer.userId) {
+		return true;
+	}
 	switch (post.commentPolicy) {
 		case 'everyone':
 			return true;
 		case 'friends':
-			return post.authorUserId === viewer.userId || viewer.friendIds.has(post.authorUserId);
+			return viewer.friendIds.has(post.authorUserId);
 		case 'nobody':
 			return false;
 	}

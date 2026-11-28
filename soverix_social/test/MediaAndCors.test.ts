@@ -142,18 +142,39 @@ describe('attaching media to posts', () => {
 		expect(tooMany.body).toMatchObject({field: 'media_ids', max_items: 2});
 	});
 
-	test('deleting a post stops its media links and the cleanup job removes the objects', async () => {
+	test('images of deleted posts are hidden at once and removed only after the retention period', async () => {
 		const {a} = users(h, ['a']);
 		const media = (await h.upload(a.token, await png())).body;
 		const post = (await h.json(a.token, 'POST', '/v1/posts', {body: 'x', media_ids: [media.id]})).body;
 		const url = post.media[0].url;
 		expect((await fetchMedia(url)).status).toBe(200);
 		await h.call(a.token, 'DELETE', `/v1/posts/${post.id}`);
+		// Hidden right away, even through a still-valid signed URL...
 		expect((await fetchMedia(url)).status).toBe(404);
+		// ...but kept in storage during the retention period (default 30 days).
+		expect(await h.media.cleanup()).toBe(0);
+		await h.db.query("UPDATE post_media SET deleted_at = now() - interval '29 days'");
+		expect(await h.media.cleanup()).toBe(0);
 		expect(h.storage.objects.size).toBe(1);
+		expect((await fetchMedia(url)).status).toBe(404);
+		await h.db.query("UPDATE post_media SET deleted_at = now() - interval '31 days'");
 		expect(await h.media.cleanup()).toBe(1);
 		expect(h.storage.objects.size).toBe(0);
 		expect((await h.db.query('SELECT 1 FROM post_media')).length).toBe(0);
+	});
+
+	test('the retention period is configurable', async () => {
+		const short = await createHarness({SOCIAL_DELETED_MEDIA_RETENTION_DAYS: '0'});
+		try {
+			const {a} = users(short, ['a']);
+			const media = (await short.upload(a.token, await png())).body;
+			const post = (await short.json(a.token, 'POST', '/v1/posts', {body: 'x', media_ids: [media.id]})).body;
+			await short.call(a.token, 'DELETE', `/v1/posts/${post.id}`);
+			await short.db.query("UPDATE post_media SET deleted_at = now() - interval '1 second'");
+			expect(await short.media.cleanup()).toBe(1);
+		} finally {
+			await short.db.close();
+		}
 	});
 
 	test('the cleanup job removes old unattached uploads and spares fresh and attached ones', async () => {
@@ -176,6 +197,7 @@ describe('attaching media to posts', () => {
 		const media = (await h.upload(a.token, await png())).body;
 		const post = (await h.json(a.token, 'POST', '/v1/posts', {body: 'x', media_ids: [media.id]})).body;
 		await h.call(a.token, 'DELETE', `/v1/posts/${post.id}`);
+		await h.db.query("UPDATE post_media SET deleted_at = now() - interval '31 days'");
 		const original = h.storage.delete.bind(h.storage);
 		h.storage.delete = async () => {
 			throw new Error('S3 down');

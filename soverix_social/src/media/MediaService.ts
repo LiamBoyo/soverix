@@ -21,7 +21,7 @@ export class MediaService {
 		private readonly signer: MediaSigner,
 		private readonly rateLimiter: RateLimiter,
 		private readonly limits: SocialConfig['limits'],
-		private readonly orphanTtlSeconds: number,
+		private readonly retention: Pick<SocialConfig['media'], 'orphanTtlSeconds' | 'deletedRetentionDays'>,
 		private readonly logger: Logger,
 	) {}
 
@@ -71,20 +71,25 @@ export class MediaService {
 	}
 
 	/**
-	 * Removes stored objects for media of deleted posts and for uploads that were never
-	 * attached within the orphan TTL. Orphans are first marked deleted, which also stops a
-	 * late attach (attaching requires `deleted_at IS NULL`). A row goes only after its object
-	 * is gone, so a failed S3 call is retried on the next run.
+	 * Two kinds of media get removed:
+	 * - uploads never attached to a post within the orphan TTL. They are first marked deleted,
+	 *   which also stops a late attach (attaching requires `deleted_at IS NULL`), and go on the same run;
+	 * - images of deleted posts, which stay in storage (hidden: every read requires
+	 *   `deleted_at IS NULL`) for the retention period, then go.
+	 * A row goes only after its object is gone, so a failed S3 call is retried on the next run.
 	 */
 	public async cleanup(batchSize = 200): Promise<number> {
 		await this.db.query(
 			`UPDATE post_media SET deleted_at = now()
 			 WHERE post_id IS NULL AND deleted_at IS NULL AND created_at < now() - make_interval(secs => $1)`,
-			[this.orphanTtlSeconds],
+			[this.retention.orphanTtlSeconds],
 		);
 		const rows = await this.db.query<{id: string; storage_key: string}>(
-			`SELECT id::text AS id, storage_key FROM post_media WHERE deleted_at IS NOT NULL ORDER BY id LIMIT $1`,
-			[batchSize],
+			`SELECT id::text AS id, storage_key FROM post_media
+			 WHERE deleted_at IS NOT NULL
+			   AND (post_id IS NULL OR deleted_at < now() - make_interval(days => $1))
+			 ORDER BY id LIMIT $2`,
+			[this.retention.deletedRetentionDays, batchSize],
 		);
 		let removed = 0;
 		for (const row of rows) {

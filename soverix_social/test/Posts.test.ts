@@ -108,7 +108,8 @@ describe('creating posts', () => {
 		expect((await h.json(a.token, 'POST', '/v1/posts', 'not json')).body.code).toBe('VALIDATION_FAILED');
 		expect((await h.json(a.token, 'POST', '/v1/posts', {body: 'x', comment_policy: 'nobody'})).body).toMatchObject({
 			comment_policy: 'nobody',
-			can_comment: false,
+			// The author may always comment on their own post.
+			can_comment: true,
 		});
 	});
 

@@ -43,6 +43,7 @@ const ConfigSchema = z.object({
 	SOCIAL_MEDIA_URL_TTL_SECONDS: intFromEnv(3600, 60, 86_400),
 	SOCIAL_MEDIA_ORPHAN_TTL_SECONDS: intFromEnv(3600, 60, 7 * 86_400),
 	SOCIAL_MEDIA_CLEANUP_INTERVAL_SECONDS: intFromEnv(600, 10, 86_400),
+	SOCIAL_DELETED_MEDIA_RETENTION_DAYS: intFromEnv(30, 0, 3650),
 
 	SOCIAL_S3_ENDPOINT: z.url(),
 	SOCIAL_S3_REGION: z.string().min(1).default('us-east-1'),
@@ -87,6 +88,8 @@ export interface SocialConfig {
 		readonly urlTtlSeconds: number;
 		readonly orphanTtlSeconds: number;
 		readonly cleanupIntervalSeconds: number;
+		/** How long images of deleted posts are kept (hidden) before the files are removed. */
+		readonly deletedRetentionDays: number;
 	};
 	readonly s3: {
 		readonly endpoint: string;
@@ -139,6 +142,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			urlTtlSeconds: c.SOCIAL_MEDIA_URL_TTL_SECONDS,
 			orphanTtlSeconds: c.SOCIAL_MEDIA_ORPHAN_TTL_SECONDS,
 			cleanupIntervalSeconds: c.SOCIAL_MEDIA_CLEANUP_INTERVAL_SECONDS,
+			deletedRetentionDays: c.SOCIAL_DELETED_MEDIA_RETENTION_DAYS,
 		},
 		s3: {
 			endpoint: c.SOCIAL_S3_ENDPOINT,

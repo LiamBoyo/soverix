@@ -36,16 +36,7 @@ async function main(): Promise<void> {
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
-	const media = new MediaService(
-		db,
-		ids,
-		storage,
-		signer,
-		rateLimiter,
-		config.limits,
-		config.media.orphanTtlSeconds,
-		logger,
-	);
+	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, logger);
 
 	const app = createApp({config, db, auth, posts, comments, media, signer, logger});
 	const server = serve({fetch: app.fetch, port: config.port, hostname: config.host}, (info) => {

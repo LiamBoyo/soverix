@@ -39,6 +39,7 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_MAX_IMAGE_DIMENSION` | `4096` | Ennél nagyobb képet arányosan lekicsinyít |
 | `SOCIAL_MEDIA_URL_TTL_SECONDS` | `3600` | Egy aláírt URL 1–2 TTL-ig érvényes |
 | `SOCIAL_MEDIA_ORPHAN_TTL_SECONDS` | `3600` | Ennyi idő után törli a poszthoz nem csatolt feltöltést |
+| `SOCIAL_DELETED_MEDIA_RETENTION_DAYS` | `30` (0–3650) | A törölt posztok képei ennyi ideig maradnak meg (rejtve), utána a takarító job törli őket |
 | `SOCIAL_AUTH_CACHE_TTL_SECONDS` / `SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS` | `60` / `45` | |
 | `SOCIAL_RATE_POSTS_PER_HOUR`, `SOCIAL_RATE_COMMENTS_PER_10_MINUTES`, `SOCIAL_RATE_LIKES_PER_MINUTE`, `SOCIAL_RATE_UPLOADS_PER_HOUR` | `30`, `60`, `120`, `60` | Userenként, memóriában |
 | `SOCIAL_PORT`, `SOCIAL_HOST` | `8080`, `0.0.0.0` | |

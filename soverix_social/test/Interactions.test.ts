@@ -127,14 +127,22 @@ describe('comments', () => {
 		expect((await h.json(a.token, 'POST', `/v1/posts/${postId}/comments`, {body: '  '})).status).toBe(400);
 	});
 
-	test('comment policy "nobody" blocks everyone, including the author', async () => {
-		const {a, b, postId} = await triangle('nobody');
-		for (const token of [a.token, b.token]) {
+	test('comment policy "nobody" blocks everyone except the author', async () => {
+		const {a, b, c, postId} = await triangle('nobody');
+		for (const token of [a.token, c.token]) {
 			expect((await h.json(token, 'POST', `/v1/posts/${postId}/comments`, {body: 'x'})).body.code).toBe(
 				'COMMENTS_DISABLED',
 			);
 		}
 		expect((await h.json(a.token, 'GET', `/v1/posts/${postId}`)).body.can_comment).toBe(false);
+		const own = await comment(b.token, postId, 'note');
+		await comment(b.token, postId, 'reply', own.id);
+		expect((await h.json(b.token, 'GET', `/v1/posts/${postId}`)).body).toMatchObject({
+			can_comment: true,
+			comment_count: 2,
+		});
+		// Others still read the author's comments, they just cannot write.
+		expect((await h.json(a.token, 'GET', `/v1/posts/${postId}/comments`)).body.comments).toHaveLength(1);
 	});
 
 	test('strangers can neither read nor write comments', async () => {
