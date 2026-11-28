@@ -17,6 +17,15 @@ pnpm test
 
 A tesztek valódi Postgres ellen futnak (PGlite, WASM), és nem kell hozzájuk Docker. A Fluxer API-t egy hamis implementáció helyettesíti (`test/support/FakeFluxer.ts`).
 
+## Image
+
+```sh
+docker build -f soverix_social/Dockerfile -t soverix-fluxer-social:<tag> .   # a repó gyökeréből
+```
+
+Csak a `soverix_social/` mappát másolja be, production függőségekkel (`pnpm install --frozen-lockfile --prod`); a `tsx` futtatja a forrást.
+User 65532, port 8080, healthcheck: `/_health/ready`. Induláskor lefuttatja a migrációkat; ha az adatbázis nem érhető el, kilép.
+
 ## Útvonal
 
 Az edge Caddy a `https://web.soverix.chat/social/*` címet `handle_path`-szal továbbítja ide, ezért a szolgáltatás `/v1/...` útvonalakat lát.
