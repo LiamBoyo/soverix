@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {z} from 'zod';
+
+export const POST_MAX_LENGTH_CEILING = 10_000;
+export const COMMENT_MAX_LENGTH_CEILING = 4_000;
+export const MEDIA_PER_POST_CEILING = 10;
+export const IMAGE_BYTES_CEILING = 25 * 1024 * 1024;
+
+const intFromEnv = (fallback: number, min: number, max: number) =>
+	z.coerce.number().int().min(min).max(max).default(fallback);
+
+const booleanFromEnv = (fallback: boolean) =>
+	z
+		.enum(['true', 'false', '1', '0'])
+		.default(fallback ? 'true' : 'false')
+		.transform((value) => value === 'true' || value === '1');
+
+const ConfigSchema = z.object({
+	SOCIAL_PORT: intFromEnv(8080, 1, 65_535),
+	SOCIAL_HOST: z.string().min(1).default('0.0.0.0'),
+	SOCIAL_DATABASE_URL: z.string().min(1),
+	SOCIAL_FLUXER_API_URL: z.url().default('http://api:8080'),
+	SOCIAL_ALLOWED_ORIGINS: z
+		.string()
+		.default('https://web.soverix.chat,fluxer-app://app')
+		.transform((value) =>
+			value
+				.split(',')
+				.map((origin) => origin.trim())
+				.filter((origin) => origin.length > 0),
+		),
+	SOCIAL_SNOWFLAKE_WORKER_ID: intFromEnv(0, 0, 1023),
+
+	SOCIAL_POST_MAX_LENGTH: intFromEnv(2000, 1, POST_MAX_LENGTH_CEILING),
+	SOCIAL_COMMENT_MAX_LENGTH: intFromEnv(1000, 1, COMMENT_MAX_LENGTH_CEILING),
+	SOCIAL_MAX_MEDIA_PER_POST: intFromEnv(4, 0, MEDIA_PER_POST_CEILING),
+	SOCIAL_MAX_IMAGE_BYTES: intFromEnv(10 * 1024 * 1024, 1024, IMAGE_BYTES_CEILING),
+	SOCIAL_MAX_IMAGE_DIMENSION: intFromEnv(4096, 64, 16_384),
+	SOCIAL_MAX_IMAGE_INPUT_PIXELS: intFromEnv(80_000_000, 1_000_000, 268_402_689),
+
+	SOCIAL_MEDIA_SIGNING_SECRET: z.string().min(32),
+	SOCIAL_MEDIA_URL_TTL_SECONDS: intFromEnv(3600, 60, 86_400),
+	SOCIAL_MEDIA_ORPHAN_TTL_SECONDS: intFromEnv(3600, 60, 7 * 86_400),
+	SOCIAL_MEDIA_CLEANUP_INTERVAL_SECONDS: intFromEnv(600, 10, 86_400),
+
+	SOCIAL_S3_ENDPOINT: z.url(),
+	SOCIAL_S3_REGION: z.string().min(1).default('us-east-1'),
+	SOCIAL_S3_BUCKET: z.string().min(3).default('soverix-social'),
+	SOCIAL_S3_ACCESS_KEY_ID: z.string().min(1),
+	SOCIAL_S3_SECRET_ACCESS_KEY: z.string().min(1),
+	SOCIAL_S3_FORCE_PATH_STYLE: booleanFromEnv(true),
+	SOCIAL_S3_CREATE_BUCKET: booleanFromEnv(true),
+
+	SOCIAL_AUTH_CACHE_TTL_SECONDS: intFromEnv(60, 0, 600),
+	SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS: intFromEnv(45, 0, 600),
+	SOCIAL_FLUXER_TIMEOUT_MS: intFromEnv(5000, 100, 60_000),
+
+	SOCIAL_RATE_POSTS_PER_HOUR: intFromEnv(30, 1, 10_000),
+	SOCIAL_RATE_COMMENTS_PER_10_MINUTES: intFromEnv(60, 1, 10_000),
+	SOCIAL_RATE_LIKES_PER_MINUTE: intFromEnv(120, 1, 10_000),
+	SOCIAL_RATE_UPLOADS_PER_HOUR: intFromEnv(60, 1, 10_000),
+});
+
+export interface RateLimitRule {
+	readonly limit: number;
+	readonly windowMs: number;
+}
+
+export interface SocialConfig {
+	readonly port: number;
+	readonly host: string;
+	readonly databaseUrl: string;
+	readonly fluxerApiUrl: string;
+	readonly allowedOrigins: ReadonlyArray<string>;
+	readonly snowflakeWorkerId: number;
+	readonly limits: {
+		readonly postMaxLength: number;
+		readonly commentMaxLength: number;
+		readonly maxMediaPerPost: number;
+		readonly maxImageBytes: number;
+		readonly maxImageDimension: number;
+		readonly maxImageInputPixels: number;
+	};
+	readonly media: {
+		readonly signingSecret: string;
+		readonly urlTtlSeconds: number;
+		readonly orphanTtlSeconds: number;
+		readonly cleanupIntervalSeconds: number;
+	};
+	readonly s3: {
+		readonly endpoint: string;
+		readonly region: string;
+		readonly bucket: string;
+		readonly accessKeyId: string;
+		readonly secretAccessKey: string;
+		readonly forcePathStyle: boolean;
+		readonly createBucket: boolean;
+	};
+	readonly cache: {
+		readonly authTtlMs: number;
+		readonly relationshipTtlMs: number;
+	};
+	readonly fluxerTimeoutMs: number;
+	readonly rateLimits: {
+		readonly post: RateLimitRule;
+		readonly comment: RateLimitRule;
+		readonly like: RateLimitRule;
+		readonly upload: RateLimitRule;
+	};
+}
+
+export class ConfigError extends Error {}
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): SocialConfig {
+	const parsed = ConfigSchema.safeParse(env);
+	if (!parsed.success) {
+		const details = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ');
+		throw new ConfigError(`Invalid Soverix Social configuration: ${details}`);
+	}
+	const c = parsed.data;
+	return {
+		port: c.SOCIAL_PORT,
+		host: c.SOCIAL_HOST,
+		databaseUrl: c.SOCIAL_DATABASE_URL,
+		fluxerApiUrl: c.SOCIAL_FLUXER_API_URL.replace(/\/+$/u, ''),
+		allowedOrigins: c.SOCIAL_ALLOWED_ORIGINS,
+		snowflakeWorkerId: c.SOCIAL_SNOWFLAKE_WORKER_ID,
+		limits: {
+			postMaxLength: c.SOCIAL_POST_MAX_LENGTH,
+			commentMaxLength: c.SOCIAL_COMMENT_MAX_LENGTH,
+			maxMediaPerPost: c.SOCIAL_MAX_MEDIA_PER_POST,
+			maxImageBytes: c.SOCIAL_MAX_IMAGE_BYTES,
+			maxImageDimension: c.SOCIAL_MAX_IMAGE_DIMENSION,
+			maxImageInputPixels: c.SOCIAL_MAX_IMAGE_INPUT_PIXELS,
+		},
+		media: {
+			signingSecret: c.SOCIAL_MEDIA_SIGNING_SECRET,
+			urlTtlSeconds: c.SOCIAL_MEDIA_URL_TTL_SECONDS,
+			orphanTtlSeconds: c.SOCIAL_MEDIA_ORPHAN_TTL_SECONDS,
+			cleanupIntervalSeconds: c.SOCIAL_MEDIA_CLEANUP_INTERVAL_SECONDS,
+		},
+		s3: {
+			endpoint: c.SOCIAL_S3_ENDPOINT,
+			region: c.SOCIAL_S3_REGION,
+			bucket: c.SOCIAL_S3_BUCKET,
+			accessKeyId: c.SOCIAL_S3_ACCESS_KEY_ID,
+			secretAccessKey: c.SOCIAL_S3_SECRET_ACCESS_KEY,
+			forcePathStyle: c.SOCIAL_S3_FORCE_PATH_STYLE,
+			createBucket: c.SOCIAL_S3_CREATE_BUCKET,
+		},
+		cache: {
+			authTtlMs: c.SOCIAL_AUTH_CACHE_TTL_SECONDS * 1000,
+			relationshipTtlMs: c.SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS * 1000,
+		},
+		fluxerTimeoutMs: c.SOCIAL_FLUXER_TIMEOUT_MS,
+		rateLimits: {
+			post: {limit: c.SOCIAL_RATE_POSTS_PER_HOUR, windowMs: 60 * 60 * 1000},
+			comment: {limit: c.SOCIAL_RATE_COMMENTS_PER_10_MINUTES, windowMs: 10 * 60 * 1000},
+			like: {limit: c.SOCIAL_RATE_LIKES_PER_MINUTE, windowMs: 60 * 1000},
+			upload: {limit: c.SOCIAL_RATE_UPLOADS_PER_HOUR, windowMs: 60 * 60 * 1000},
+		},
+	};
+}

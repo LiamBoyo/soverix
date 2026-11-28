@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+export type SocialErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 502 | 503;
+
+/**
+ * Error codes are stable API; the client maps them to translated messages.
+ * `message` is English and meant for logs and developers.
+ */
+export class SocialError extends Error {
+	public constructor(
+		public readonly status: SocialErrorStatus,
+		public readonly code: string,
+		message: string,
+		public readonly extra: Record<string, unknown> = {},
+	) {
+		super(message);
+	}
+}
+
+export const Errors = {
+	unauthorized: () => new SocialError(401, 'UNAUTHORIZED', 'A valid Soverix session token is required'),
+	botsNotAllowed: () => new SocialError(403, 'BOTS_NOT_ALLOWED', 'Bot and system accounts cannot use Social'),
+	validation: (message: string, extra: Record<string, unknown> = {}) =>
+		new SocialError(400, 'VALIDATION_FAILED', message, extra),
+	postUnavailable: () => new SocialError(404, 'POST_UNAVAILABLE', 'The post is not available'),
+	commentNotFound: () => new SocialError(404, 'COMMENT_NOT_FOUND', 'The comment does not exist'),
+	mediaNotFound: () => new SocialError(404, 'MEDIA_NOT_FOUND', 'The media does not exist'),
+	forbidden: (code: string, message: string) => new SocialError(403, code, message),
+	tooLarge: (message: string) => new SocialError(413, 'PAYLOAD_TOO_LARGE', message),
+	unsupportedMedia: (message: string) => new SocialError(415, 'UNSUPPORTED_MEDIA', message),
+	rateLimited: (retryAfterSeconds: number) =>
+		new SocialError(429, 'RATE_LIMITED', 'Too many requests', {retry_after: retryAfterSeconds}),
+	upstream: (message: string) => new SocialError(502, 'UPSTREAM_UNAVAILABLE', message),
+};

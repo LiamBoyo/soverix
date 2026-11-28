@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type {Database} from './Database.ts';
+
+interface Migration {
+	readonly id: number;
+	readonly name: string;
+	readonly sql: string;
+}
+
+/**
+ * Append-only. Never edit a migration that has shipped; add a new one instead.
+ * The schema follows SOVERIX-SOCIAL-SPEC.md. Columns for later phases exist already
+ * (nullable or with defaults) so phases 2-3 do not need table rewrites.
+ */
+export const MIGRATIONS: ReadonlyArray<Migration> = [
+	{
+		id: 1,
+		name: 'phase1_core',
+		sql: `
+CREATE TABLE posts (
+	id bigint PRIMARY KEY,
+	author_user_id bigint NOT NULL,
+	community_id bigint NULL,
+	visibility text NOT NULL CHECK (visibility IN ('friends', 'selected', 'public', 'community', 'community_friends')),
+	body text NOT NULL DEFAULT '',
+	quoted_post_id bigint NULL REFERENCES posts (id),
+	comment_policy text NOT NULL DEFAULT 'everyone' CHECK (comment_policy IN ('everyone', 'friends', 'nobody')),
+	poll_id bigint NULL,
+	link_preview jsonb NULL,
+	like_count integer NOT NULL DEFAULT 0 CHECK (like_count >= 0),
+	comment_count integer NOT NULL DEFAULT 0 CHECK (comment_count >= 0),
+	edited_at timestamptz NULL,
+	deleted_at timestamptz NULL,
+	deleted_by bigint NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX posts_author_id_idx ON posts (author_user_id, id DESC) WHERE deleted_at IS NULL;
+
+CREATE TABLE post_media (
+	id bigint PRIMARY KEY,
+	post_id bigint NULL REFERENCES posts (id),
+	uploader_user_id bigint NOT NULL,
+	type text NOT NULL CHECK (type IN ('image', 'gif')),
+	storage_key text NOT NULL UNIQUE,
+	mime text NOT NULL,
+	width integer NOT NULL,
+	height integer NOT NULL,
+	size integer NOT NULL,
+	sort integer NOT NULL DEFAULT 0,
+	deleted_at timestamptz NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX post_media_post_idx ON post_media (post_id, sort) WHERE post_id IS NOT NULL;
+CREATE INDEX post_media_orphan_idx ON post_media (created_at) WHERE post_id IS NULL AND deleted_at IS NULL;
+
+CREATE TABLE post_likes (
+	post_id bigint NOT NULL REFERENCES posts (id),
+	user_id bigint NOT NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (post_id, user_id)
+);
+
+CREATE TABLE comments (
+	id bigint PRIMARY KEY,
+	post_id bigint NOT NULL REFERENCES posts (id),
+	parent_comment_id bigint NULL REFERENCES comments (id),
+	author_user_id bigint NOT NULL,
+	body text NOT NULL,
+	deleted_at timestamptz NULL,
+	deleted_by bigint NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX comments_post_top_idx ON comments (post_id, id) WHERE parent_comment_id IS NULL;
+CREATE INDEX comments_parent_idx ON comments (parent_comment_id, id) WHERE parent_comment_id IS NOT NULL;
+
+-- Snapshot of each user's own Fluxer blocks, refreshed whenever the service fetches
+-- that user's relationships. Fluxer only exposes your own blocks, so the reverse
+-- direction is only known once the other user has used Social.
+CREATE TABLE user_blocks (
+	blocker_user_id bigint NOT NULL,
+	blocked_user_id bigint NOT NULL,
+	synced_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (blocker_user_id, blocked_user_id)
+);
+CREATE INDEX user_blocks_blocked_idx ON user_blocks (blocked_user_id);
+`,
+	},
+];
+
+export async function runMigrations(db: Database): Promise<Array<number>> {
+	await db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+		id integer PRIMARY KEY,
+		name text NOT NULL,
+		applied_at timestamptz NOT NULL DEFAULT now()
+	)`);
+	const applied: Array<number> = [];
+	for (const migration of MIGRATIONS) {
+		const didApply = await db.transaction(async (tx) => {
+			// Serialise concurrent starters; the lock is released at commit.
+			await tx.query('SELECT pg_advisory_xact_lock(7314001)');
+			const existing = await tx.query('SELECT 1 FROM schema_migrations WHERE id = $1', [migration.id]);
+			if (existing.length > 0) {
+				return false;
+			}
+			await tx.exec(migration.sql);
+			await tx.query('INSERT INTO schema_migrations (id, name) VALUES ($1, $2)', [migration.id, migration.name]);
+			return true;
+		});
+		if (didApply) {
+			applied.push(migration.id);
+		}
+	}
+	return applied;
+}

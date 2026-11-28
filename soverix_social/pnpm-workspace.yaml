@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# A soverix_social önálló pnpm-gyökér: saját lockfile, saját node_modules,
+# a fő Fluxer workspace-től és a gyökér pnpm-lock.yaml-tól függetlenül.
+
+packages: []
+
+allowBuilds:
+  esbuild: true
+  sharp: true

@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {createApp} from '../../src/App.ts';
+import {AuthService} from '../../src/auth/AuthService.ts';
+import {loadConfig, type SocialConfig} from '../../src/Config.ts';
+import {CommentService} from '../../src/comments/CommentService.ts';
+import {runMigrations} from '../../src/db/Migrations.ts';
+import {silentLogger} from '../../src/Logger.ts';
+import {MediaService} from '../../src/media/MediaService.ts';
+import {MediaSigner} from '../../src/media/MediaSigner.ts';
+import {MemoryMediaStorage} from '../../src/media/MediaStorage.ts';
+import {PostService} from '../../src/posts/PostService.ts';
+import {RateLimiter} from '../../src/RateLimiter.ts';
+import {SnowflakeGenerator} from '../../src/Snowflake.ts';
+import {FakeFluxer} from './FakeFluxer.ts';
+import {PgliteDatabase} from './PgliteDatabase.ts';
+
+export const BASE_ENV: Record<string, string> = {
+	SOCIAL_DATABASE_URL: 'postgres://unused',
+	SOCIAL_MEDIA_SIGNING_SECRET: 'test-secret-test-secret-test-secret-0123',
+	SOCIAL_S3_ENDPOINT: 'http://seaweedfs:8333',
+	SOCIAL_S3_ACCESS_KEY_ID: 'test',
+	SOCIAL_S3_SECRET_ACCESS_KEY: 'test',
+	// No caching by default so relationship changes apply to the very next request.
+	SOCIAL_AUTH_CACHE_TTL_SECONDS: '0',
+	SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS: '0',
+};
+
+export interface Harness {
+	readonly config: SocialConfig;
+	readonly db: PgliteDatabase;
+	readonly fluxer: FakeFluxer;
+	readonly storage: MemoryMediaStorage;
+	readonly media: MediaService;
+	readonly clock: {now: number};
+	call(
+		token: string | null,
+		method: string,
+		path: string,
+		body?: unknown,
+		headers?: Record<string, string>,
+	): Promise<Response>;
+	json<T = any>(token: string | null, method: string, path: string, body?: unknown): Promise<{status: number; body: T}>;
+	upload(token: string, bytes: Uint8Array, filename?: string): Promise<{status: number; body: any}>;
+	reset(): Promise<void>;
+}
+
+const TABLES = ['comments', 'post_likes', 'post_media', 'posts', 'user_blocks'];
+
+export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
+	const config = loadConfig({...BASE_ENV, ...env});
+	const db = new PgliteDatabase();
+	await runMigrations(db);
+	const fluxer = new FakeFluxer();
+	const storage = new MemoryMediaStorage();
+	const clock = {now: Date.now()};
+	const now = () => clock.now;
+
+	const ids = new SnowflakeGenerator(0);
+	const signer = new MediaSigner(config.media.signingSecret, config.media.urlTtlSeconds, now);
+	const rateLimiter = new RateLimiter(config.rateLimits, now);
+	const auth = new AuthService(db, fluxer, {
+		authTtlMs: config.cache.authTtlMs,
+		relationshipTtlMs: config.cache.relationshipTtlMs,
+		now,
+	});
+	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
+	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
+	const media = new MediaService(
+		db,
+		ids,
+		storage,
+		signer,
+		rateLimiter,
+		config.limits,
+		config.media.orphanTtlSeconds,
+		silentLogger,
+	);
+	const app = createApp({config, db, auth, posts, comments, media, signer, logger: silentLogger, now});
+
+	const call: Harness['call'] = async (token, method, path, body, headers = {}) => {
+		const init: RequestInit = {method, headers: {...headers}};
+		if (token !== null) {
+			(init.headers as Record<string, string>).Authorization = token;
+		}
+		if (body !== undefined) {
+			(init.headers as Record<string, string>)['Content-Type'] = 'application/json';
+			init.body = typeof body === 'string' ? body : JSON.stringify(body);
+		}
+		return await app.request(path, init);
+	};
+
+	return {
+		config,
+		db,
+		fluxer,
+		storage,
+		media,
+		clock,
+		call,
+		json: async (token, method, path, body) => {
+			const response = await call(token, method, path, body);
+			const text = await response.text();
+			return {status: response.status, body: text.length > 0 ? JSON.parse(text) : null};
+		},
+		upload: async (token, bytes, filename = 'image.png') => {
+			const form = new FormData();
+			form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), filename);
+			const response = await app.request('/v1/media', {method: 'POST', headers: {Authorization: token}, body: form});
+			return {status: response.status, body: await response.json()};
+		},
+		reset: async () => {
+			await db.exec(`TRUNCATE ${TABLES.join(', ')}`);
+		},
+	};
+}
+
+let nextUser = 0n;
+
+/** Creates fresh users (unique snowflake-shaped ids) and returns their ids and tokens by name. */
+export function users<const N extends string>(
+	h: Harness,
+	names: ReadonlyArray<N>,
+): Record<N, {id: string; token: string}> {
+	const out = {} as Record<N, {id: string; token: string}>;
+	for (const name of names) {
+		nextUser += 1n;
+		const id = String(100_000_000_000_000_000n + nextUser);
+		out[name] = {id, token: h.fluxer.addUser(id)};
+	}
+	return out;
+}

@@ -1,0 +1,67 @@
+# soverix_social
+
+A Soverix Social backendje (1. fázis): barátoknak szóló szöveges és képes posztok, like, kétszintű kommentek.
+A hiteles leírás a `SOVERIX-SOCIAL-SPEC.md` (a repó gyökerében, gitből kizárva).
+
+Önálló pnpm-projekt, saját `pnpm-workspace.yaml`-lel és `pnpm-lock.yaml`-lel. A fő Fluxer workspace-hez és a gyökér lockfile-hoz nem kapcsolódik, így az upstream frissítések nem ütköznek vele.
+
+## Fejlesztés
+
+```sh
+export PATH=/opt/node-v26/bin:$PATH
+cd soverix_social
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+```
+
+A tesztek valódi Postgres ellen futnak (PGlite, WASM), és nem kell hozzájuk Docker. A Fluxer API-t egy hamis implementáció helyettesíti (`test/support/FakeFluxer.ts`).
+
+## Útvonal
+
+Az edge Caddy a `https://web.soverix.chat/social/*` címet `handle_path`-szal továbbítja ide, ezért a szolgáltatás `/v1/...` útvonalakat lát.
+A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
+
+## Környezeti változók
+
+| Változó | Alapérték | Megjegyzés |
+| --- | --- | --- |
+| `SOCIAL_DATABASE_URL` | – (kötelező) | Postgres, saját `soverix_social` adatbázis |
+| `SOCIAL_MEDIA_SIGNING_SECRET` | – (kötelező, ≥ 32 karakter) | HMAC a média-URL-ekhez |
+| `SOCIAL_S3_ENDPOINT`, `SOCIAL_S3_ACCESS_KEY_ID`, `SOCIAL_S3_SECRET_ACCESS_KEY` | – (kötelező) | SeaweedFS S3 |
+| `SOCIAL_S3_BUCKET` | `soverix-social` | Induláskor létrehozza, ha `SOCIAL_S3_CREATE_BUCKET=true` |
+| `SOCIAL_FLUXER_API_URL` | `http://api:8080` | Belső Fluxer API (a `/v1` előtag nélkül) |
+| `SOCIAL_ALLOWED_ORIGINS` | `https://web.soverix.chat,fluxer-app://app` | CORS, cookie nélkül |
+| `SOCIAL_POST_MAX_LENGTH` | `2000` (1–10000) | Karakterben (Unicode kódpont) |
+| `SOCIAL_COMMENT_MAX_LENGTH` | `1000` (1–4000) | |
+| `SOCIAL_MAX_MEDIA_PER_POST` | `4` (0–10) | |
+| `SOCIAL_MAX_IMAGE_BYTES` | `10485760` | Feltöltési méretkorlát |
+| `SOCIAL_MAX_IMAGE_DIMENSION` | `4096` | Ennél nagyobb képet arányosan lekicsinyít |
+| `SOCIAL_MEDIA_URL_TTL_SECONDS` | `3600` | Egy aláírt URL 1–2 TTL-ig érvényes |
+| `SOCIAL_MEDIA_ORPHAN_TTL_SECONDS` | `3600` | Ennyi idő után törli a poszthoz nem csatolt feltöltést |
+| `SOCIAL_AUTH_CACHE_TTL_SECONDS` / `SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS` | `60` / `45` | |
+| `SOCIAL_RATE_POSTS_PER_HOUR`, `SOCIAL_RATE_COMMENTS_PER_10_MINUTES`, `SOCIAL_RATE_LIKES_PER_MINUTE`, `SOCIAL_RATE_UPLOADS_PER_HOUR` | `30`, `60`, `120`, `60` | Userenként, memóriában |
+| `SOCIAL_PORT`, `SOCIAL_HOST` | `8080`, `0.0.0.0` | |
+
+Healthcheck: `GET /_health` (él), `GET /_health/ready` (adatbázis).
+
+## API (1. fázis)
+
+Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécben. Kivétel a `/v1/config` és az aláírt `/v1/media/{id}`.
+
+| Metódus | Útvonal | |
+| --- | --- | --- |
+| GET | `/v1/config` | Limitek a kliensnek |
+| GET | `/v1/feed?sort=latest&before=&limit=` | Saját és barátok posztjai |
+| GET | `/v1/users/{userId}/posts?before=&limit=` | User fala |
+| POST | `/v1/posts` | `{body, media_ids?, comment_policy?}` |
+| GET / DELETE | `/v1/posts/{id}` | |
+| PUT / DELETE | `/v1/posts/{id}/like` | Idempotens |
+| GET | `/v1/posts/{id}/likes?limit=&offset=` | Likeolók |
+| GET | `/v1/posts/{id}/comments?parent_id=&after=&limit=` | `parent_id` nélkül a felső szint az első 3 válasszal; vele a válaszok |
+| POST | `/v1/posts/{id}/comments` | `{body, parent_id?}` |
+| DELETE | `/v1/comments/{id}` | A komment szerzője vagy a poszt szerzője |
+| POST | `/v1/media` | `multipart/form-data`, `file` mező |
+| GET | `/v1/media/{id}?exp=&sig=` | Aláírt képlink |
+
+Hibaformátum: `{"code": "...", "message": "...", ...}`. A `code` stabil, a kliens ez alapján fordít.
