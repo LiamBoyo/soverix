@@ -11,7 +11,7 @@ function getDesktopDownloadArch(arch: NodeJS.Architecture): DesktopDownloadArch 
 const DESKTOP_DOWNLOAD_ARCH = getDesktopDownloadArch(process.arch);
 const PACKAGE_ORIGIN_ENV = 'FLUXER_DESKTOP_PACKAGE_ORIGIN';
 const CHANNEL_PACKAGE_ORIGINS: Record<BuildChannel, string> = {
-	stable: 'https://pkgs.fluxer.com',
+	stable: 'https://pkgs.soverix.chat',
 	canary: 'https://pkgs.fluxer.com',
 	development: 'http://127.0.0.1:48780',
 };
