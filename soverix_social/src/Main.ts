@@ -33,6 +33,7 @@ async function main(): Promise<void> {
 	const auth = new AuthService(db, new HttpFluxerApi(config.fluxerApiUrl, config.fluxerTimeoutMs), {
 		authTtlMs: config.cache.authTtlMs,
 		relationshipTtlMs: config.cache.relationshipTtlMs,
+		betaUserIds: config.betaUserIds,
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);

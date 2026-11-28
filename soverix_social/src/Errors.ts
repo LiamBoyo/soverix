@@ -20,6 +20,7 @@ export class SocialError extends Error {
 export const Errors = {
 	unauthorized: () => new SocialError(401, 'UNAUTHORIZED', 'A valid Soverix session token is required'),
 	botsNotAllowed: () => new SocialError(403, 'BOTS_NOT_ALLOWED', 'Bot and system accounts cannot use Social'),
+	notInBeta: () => new SocialError(403, 'SOCIAL_NOT_ENABLED', 'Social is not enabled for this account yet'),
 	validation: (message: string, extra: Record<string, unknown> = {}) =>
 		new SocialError(400, 'VALIDATION_FAILED', message, extra),
 	postUnavailable: () => new SocialError(404, 'POST_UNAVAILABLE', 'The post is not available'),

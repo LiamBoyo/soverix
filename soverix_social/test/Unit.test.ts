@@ -70,6 +70,16 @@ describe('config', () => {
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_POST_MAX_LENGTH: '10001'})).toThrow(ConfigError);
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_POST_MAX_LENGTH: '0'})).toThrow(ConfigError);
 	});
+	test('the beta allow-list is optional and only accepts user ids', () => {
+		expect(loadConfig(BASE_ENV).betaUserIds).toBeNull();
+		expect(loadConfig({...BASE_ENV, SOCIAL_BETA_USER_IDS: ' , '}).betaUserIds).toBeNull();
+		expect([...(loadConfig({...BASE_ENV, SOCIAL_BETA_USER_IDS: '1, 2\n3 3'}).betaUserIds ?? [])]).toEqual([
+			'1',
+			'2',
+			'3',
+		]);
+		expect(() => loadConfig({...BASE_ENV, SOCIAL_BETA_USER_IDS: '123,alice'})).toThrow(ConfigError);
+	});
 	test('a short signing secret is rejected', () => {
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_MEDIA_SIGNING_SECRET: 'short'})).toThrow(ConfigError);
 	});

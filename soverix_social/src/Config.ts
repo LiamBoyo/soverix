@@ -16,6 +16,23 @@ const booleanFromEnv = (fallback: boolean) =>
 		.default(fallback ? 'true' : 'false')
 		.transform((value) => value === 'true' || value === '1');
 
+const SNOWFLAKE_PATTERN = /^[1-9][0-9]{0,19}$/u;
+
+// Comma or whitespace separated user ids. Empty means Social is open to everyone.
+const userIdListFromEnv = z
+	.string()
+	.default('')
+	.transform((value, ctx) => {
+		const ids = value.split(/[\s,]+/u).filter((id) => id.length > 0);
+		for (const id of ids) {
+			if (!SNOWFLAKE_PATTERN.test(id)) {
+				ctx.addIssue({code: 'custom', message: `"${id}" is not a user id`});
+				return z.NEVER;
+			}
+		}
+		return ids.length > 0 ? new Set(ids) : null;
+	});
+
 const ConfigSchema = z.object({
 	SOCIAL_PORT: intFromEnv(8080, 1, 65_535),
 	SOCIAL_HOST: z.string().min(1).default('0.0.0.0'),
@@ -31,6 +48,7 @@ const ConfigSchema = z.object({
 				.filter((origin) => origin.length > 0),
 		),
 	SOCIAL_SNOWFLAKE_WORKER_ID: intFromEnv(0, 0, 1023),
+	SOCIAL_BETA_USER_IDS: userIdListFromEnv,
 
 	SOCIAL_POST_MAX_LENGTH: intFromEnv(2000, 1, POST_MAX_LENGTH_CEILING),
 	SOCIAL_COMMENT_MAX_LENGTH: intFromEnv(1000, 1, COMMENT_MAX_LENGTH_CEILING),
@@ -75,6 +93,8 @@ export interface SocialConfig {
 	readonly fluxerApiUrl: string;
 	readonly allowedOrigins: ReadonlyArray<string>;
 	readonly snowflakeWorkerId: number;
+	/** When set, only these users may use Social (closed beta). `null` means everyone. */
+	readonly betaUserIds: ReadonlySet<string> | null;
 	readonly limits: {
 		readonly postMaxLength: number;
 		readonly commentMaxLength: number;
@@ -129,6 +149,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 		fluxerApiUrl: c.SOCIAL_FLUXER_API_URL.replace(/\/+$/u, ''),
 		allowedOrigins: c.SOCIAL_ALLOWED_ORIGINS,
 		snowflakeWorkerId: c.SOCIAL_SNOWFLAKE_WORKER_ID,
+		betaUserIds: c.SOCIAL_BETA_USER_IDS,
 		limits: {
 			postMaxLength: c.SOCIAL_POST_MAX_LENGTH,
 			commentMaxLength: c.SOCIAL_COMMENT_MAX_LENGTH,

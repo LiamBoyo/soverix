@@ -17,6 +17,10 @@ export interface Viewer {
 const MAX_TOKEN_LENGTH = 4096;
 const CACHE_MAX_ENTRIES = 50_000;
 
+function tokenCacheKey(token: string): string {
+	return createHash('sha256').update(token).digest('hex');
+}
+
 interface CachedRelationships {
 	readonly relationships: FluxerRelationships;
 }
@@ -24,12 +28,20 @@ interface CachedRelationships {
 export class AuthService {
 	private readonly userByToken: TtlCache<string>;
 	private readonly relationshipsByUser: TtlCache<CachedRelationships>;
+	private readonly betaUserIds: ReadonlySet<string> | null;
 
 	public constructor(
 		private readonly db: Database,
 		private readonly fluxer: FluxerApi,
-		options: {authTtlMs: number; relationshipTtlMs: number; now?: () => number},
+		options: {
+			authTtlMs: number;
+			relationshipTtlMs: number;
+			/** Closed beta allow-list; `null` lets every (non-bot) user in. */
+			betaUserIds?: ReadonlySet<string> | null;
+			now?: () => number;
+		},
 	) {
+		this.betaUserIds = options.betaUserIds ?? null;
 		this.userByToken = new TtlCache(options.authTtlMs, CACHE_MAX_ENTRIES, options.now);
 		this.relationshipsByUser = new TtlCache(options.relationshipTtlMs, CACHE_MAX_ENTRIES, options.now);
 	}
@@ -40,23 +52,15 @@ export class AuthService {
 	 */
 	public async authenticate(authorization: string | undefined): Promise<Viewer> {
 		const token = authorization?.trim() ?? '';
-		if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
+		const userId = await this.resolveUserId(token);
+		if (userId === null) {
 			throw Errors.unauthorized();
 		}
-		const tokenKey = createHash('sha256').update(token).digest('hex');
-
-		let userId = this.userByToken.get(tokenKey);
-		if (userId === undefined) {
-			const user = await this.fluxer.getCurrentUser(token);
-			if (user === null) {
-				throw Errors.unauthorized();
-			}
-			if (user.bot || user.system) {
-				throw Errors.botsNotAllowed();
-			}
-			userId = user.id;
-			this.userByToken.set(tokenKey, userId);
+		// Checked before relationships are fetched, so users outside the beta leave no block snapshot behind.
+		if (!this.isAllowed(userId)) {
+			throw Errors.notInBeta();
 		}
+		const tokenKey = tokenCacheKey(token);
 
 		let cached = this.relationshipsByUser.get(userId);
 		if (cached === undefined) {
@@ -72,6 +76,40 @@ export class AuthService {
 
 		const blockedEitherWay = await this.loadBlockedEitherWay(userId);
 		return {userId, friendIds: new Set(cached.relationships.friendIds), blockedEitherWay};
+	}
+
+	/** Whether Social is restricted to a beta allow-list. */
+	public get restricted(): boolean {
+		return this.betaUserIds !== null;
+	}
+
+	public isAllowed(userId: string): boolean {
+		return this.betaUserIds === null || this.betaUserIds.has(userId);
+	}
+
+	/**
+	 * Resolves a token to a user id without loading relationships. Returns `null` for a missing or
+	 * invalid token; bot and system accounts are rejected.
+	 */
+	public async resolveUserId(authorization: string | undefined): Promise<string | null> {
+		const token = authorization?.trim() ?? '';
+		if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
+			return null;
+		}
+		const tokenKey = tokenCacheKey(token);
+		const cached = this.userByToken.get(tokenKey);
+		if (cached !== undefined) {
+			return cached;
+		}
+		const user = await this.fluxer.getCurrentUser(token);
+		if (user === null) {
+			return null;
+		}
+		if (user.bot || user.system) {
+			throw Errors.botsNotAllowed();
+		}
+		this.userByToken.set(tokenKey, user.id);
+		return user.id;
 	}
 
 	private async syncBlockSnapshot(userId: string, blockedIds: ReadonlyArray<string>): Promise<void> {

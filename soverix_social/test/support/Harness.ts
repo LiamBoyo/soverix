@@ -62,6 +62,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 	const auth = new AuthService(db, fluxer, {
 		authTtlMs: config.cache.authTtlMs,
 		relationshipTtlMs: config.cache.relationshipTtlMs,
+		betaUserIds: config.betaUserIds,
 		now,
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);

@@ -66,6 +66,10 @@ export interface SocialCommentPage {
 }
 
 export interface SocialConfig {
+	/** Whether this user may use Social (false outside the closed beta). Missing on older services. */
+	readonly enabled?: boolean;
+	/** Whether a beta allow-list (SOCIAL_BETA_USER_IDS) is active. */
+	readonly beta?: boolean;
 	readonly post_max_length: number;
 	readonly comment_max_length: number;
 	readonly max_media_per_post: number;

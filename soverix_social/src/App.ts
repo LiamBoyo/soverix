@@ -138,9 +138,27 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 		return c.text('OK');
 	});
 
-	// Public: limits the client needs before the user starts typing.
-	app.get('/v1/config', (c) =>
-		c.json({
+	// Public: limits the client needs before the user starts typing, and whether this user may use
+	// Social at all. With a token it answers for that user; without one it only says whether a beta
+	// allow-list is active.
+	app.get('/v1/config', async (c) => {
+		let enabled = !deps.auth.restricted;
+		if (deps.auth.restricted) {
+			try {
+				const userId = await deps.auth.resolveUserId(c.req.header('Authorization'));
+				enabled = userId !== null && deps.auth.isAllowed(userId);
+			} catch (error) {
+				if (!(error instanceof SocialError) || error.status !== 403) {
+					throw error;
+				}
+				enabled = false;
+			}
+		}
+		c.header('Cache-Control', 'private, no-store');
+		c.header('Vary', 'Authorization');
+		return c.json({
+			enabled,
+			beta: deps.auth.restricted,
 			post_max_length: deps.config.limits.postMaxLength,
 			comment_max_length: deps.config.limits.commentMaxLength,
 			max_media_per_post: deps.config.limits.maxMediaPerPost,
@@ -149,8 +167,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			visibilities: ['friends'],
 			comment_policies: ['everyone', 'friends', 'nobody'],
 			feed_sorts: ['latest'],
-		}),
-	);
+		});
+	});
 
 	// Signed media links are opened by <img>, which cannot send Authorization headers.
 	app.get('/v1/media/:mediaId', async (c) => {

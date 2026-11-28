@@ -9,6 +9,7 @@ import {
 	type SocialConfig,
 	type SocialPost,
 } from '@app/features/soverix_social/api/SocialApi';
+import {SocialAccess} from '@app/features/soverix_social/state/SocialAccess';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
 import {makeAutoObservable, runInAction} from 'mobx';
 
@@ -17,7 +18,11 @@ const PAGE_SIZE = 20;
 const POLL_INTERVAL_MS = 60_000;
 
 function errorCode(error: unknown): string {
-	return error instanceof SocialApiError ? error.code : 'UNKNOWN';
+	const code = error instanceof SocialApiError ? error.code : 'UNKNOWN';
+	if (code === 'SOCIAL_NOT_ENABLED') {
+		SocialAccess.markDisabled();
+	}
+	return code;
 }
 
 function commentAuthors(comments: ReadonlyArray<SocialComment>): Array<string | null> {
@@ -114,7 +119,6 @@ export class PostThread {
 }
 
 class SocialFeedStore {
-	config: SocialConfig | null = null;
 	posts: Array<SocialPost> = [];
 	nextBefore: string | null = null;
 	loading = false;
@@ -132,6 +136,10 @@ class SocialFeedStore {
 			{pollTimer: false, viewers: false},
 			{autoBind: true},
 		);
+	}
+
+	get config(): SocialConfig | null {
+		return SocialAccess.current;
 	}
 
 	get hasMore(): boolean {
@@ -161,23 +169,16 @@ class SocialFeedStore {
 		};
 	}
 
-	async loadConfig(): Promise<void> {
-		if (this.config) return;
-		try {
-			const config = await SocialApi.config();
-			runInAction(() => {
-				this.config = config;
-			});
-		} catch (error) {
-			logger.warn('Failed to load Social config', error);
-		}
+	loadConfig(): void {
+		SocialAccess.ensure();
 	}
 
 	/** Replaces the feed with its first page. */
 	async reload(): Promise<void> {
+		if (SocialAccess.status === 'disabled') return;
 		this.loading = true;
 		this.error = null;
-		void this.loadConfig();
+		this.loadConfig();
 		try {
 			const page = await SocialApi.feed(null, PAGE_SIZE);
 			SocialUsers.ensure(page.posts.map((post) => post.author_id));
@@ -199,7 +200,7 @@ class SocialFeedStore {
 
 	/** Polling: merges the newest page into the loaded feed without losing scrolled-in pages. */
 	async refresh(): Promise<void> {
-		if (this.loading || !this.loadedOnce) return;
+		if (this.loading || !this.loadedOnce || SocialAccess.status === 'disabled') return;
 		try {
 			const page = await SocialApi.feed(null, PAGE_SIZE);
 			SocialUsers.ensure(page.posts.map((post) => post.author_id));
@@ -216,6 +217,7 @@ class SocialFeedStore {
 				this.error = null;
 			});
 		} catch (error) {
+			errorCode(error);
 			logger.warn('Social refresh failed', error);
 		}
 	}

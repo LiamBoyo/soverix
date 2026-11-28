@@ -32,6 +32,7 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_S3_BUCKET` | `soverix-social` | Induláskor létrehozza, ha `SOCIAL_S3_CREATE_BUCKET=true` |
 | `SOCIAL_FLUXER_API_URL` | `http://api:8080` | Belső Fluxer API (a `/v1` előtag nélkül) |
 | `SOCIAL_ALLOWED_ORIGINS` | `https://web.soverix.chat,fluxer-app://app` | CORS, cookie nélkül |
+| `SOCIAL_BETA_USER_IDS` | üres | Vesszővel vagy szóközzel elválasztott user ID-k. Ha be van állítva, csak ezek a userek használhatják a Socialt (a többiek `403 SOCIAL_NOT_ENABLED`-et kapnak, a kliens elrejti a menüpontot). Üresen mindenkié. |
 | `SOCIAL_POST_MAX_LENGTH` | `2000` (1–10000) | Karakterben (Unicode kódpont) |
 | `SOCIAL_COMMENT_MAX_LENGTH` | `1000` (1–4000) | |
 | `SOCIAL_MAX_MEDIA_PER_POST` | `4` (0–10) | |
@@ -52,7 +53,7 @@ Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécbe
 
 | Metódus | Útvonal | |
 | --- | --- | --- |
-| GET | `/v1/config` | Limitek a kliensnek |
+| GET | `/v1/config` | Limitek a kliensnek, valamint `enabled` (az adott tokenhez: használhatja-e) és `beta` (van-e allow-list). Token nélkül zárt bétában `enabled: false`. |
 | GET | `/v1/feed?sort=latest&before=&limit=` | Saját és barátok posztjai |
 | GET | `/v1/users/{userId}/posts?before=&limit=` | User fala |
 | POST | `/v1/posts` | `{body, media_ids?, comment_policy?}` |

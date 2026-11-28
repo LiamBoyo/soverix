@@ -6,12 +6,13 @@ import {SocialComposer} from '@app/features/soverix_social/components/SocialComp
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {SocialPostCard} from '@app/features/soverix_social/components/SocialPostCard';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
+import {SocialAccess} from '@app/features/soverix_social/state/SocialAccess';
 import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
 import {Button} from '@app/features/ui/button/Button';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowClockwiseIcon, NewspaperIcon} from '@phosphor-icons/react';
+import {ArrowClockwiseIcon, LockSimpleIcon, NewspaperIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect} from 'react';
@@ -20,7 +21,13 @@ export const SocialPage = observer(() => {
 	const {i18n} = useLingui();
 	const feed = SocialFeed;
 
-	useEffect(() => feed.attach(), [feed]);
+	const access = SocialAccess.status;
+
+	useEffect(() => {
+		SocialAccess.ensure();
+	}, []);
+	// The feed only starts once the service has said this account may use Social.
+	useEffect(() => (access === 'enabled' ? feed.attach() : undefined), [feed, access]);
 
 	const handleScroll = useCallback(
 		(event: React.UIEvent<HTMLDivElement>) => {
@@ -38,16 +45,18 @@ export const SocialPage = observer(() => {
 			<span className={listStyles.title} data-flx="soverix-social.social-page.title">
 				{i18n._(S.pageTitle)}
 			</span>
-			<button
-				type="button"
-				className={styles.iconButton}
-				onClick={() => void (feed.loadedOnce ? feed.refresh() : feed.reload())}
-				aria-label={i18n._(S.refresh)}
-				title={i18n._(S.refresh)}
-				data-flx="soverix-social.social-page.icon-button.refresh"
-			>
-				<ArrowClockwiseIcon data-flx="soverix-social.social-page.arrow-clockwise-icon" />
-			</button>
+			{access === 'enabled' && (
+				<button
+					type="button"
+					className={styles.iconButton}
+					onClick={() => void (feed.loadedOnce ? feed.refresh() : feed.reload())}
+					aria-label={i18n._(S.refresh)}
+					title={i18n._(S.refresh)}
+					data-flx="soverix-social.social-page.icon-button.refresh"
+				>
+					<ArrowClockwiseIcon data-flx="soverix-social.social-page.arrow-clockwise-icon" />
+				</button>
+			)}
 		</div>
 	);
 
@@ -62,13 +71,45 @@ export const SocialPage = observer(() => {
 					data-flx="soverix-social.social-page.scroller"
 				>
 					<div className={styles.column} data-flx="soverix-social.social-page.column">
-						<SocialComposer data-flx="soverix-social.social-page.social-composer" />
-						{feed.loading && !feed.loadedOnce && (
+						{access === 'disabled' && (
+							<div className={styles.centered} data-flx="soverix-social.social-page.not-enabled">
+								<LockSimpleIcon className={styles.emptyIcon} data-flx="soverix-social.social-page.not-enabled-icon" />
+								<h3 className={styles.emptyTitle} data-flx="soverix-social.social-page.not-enabled-title">
+									{i18n._(S.notEnabledTitle)}
+								</h3>
+								<span className={styles.muted} data-flx="soverix-social.social-page.not-enabled-description">
+									{i18n._(S.notEnabledDescription)}
+								</span>
+							</div>
+						)}
+						{access === 'unknown' && !SocialAccess.loadFailed && (
+							<div className={styles.centered} data-flx="soverix-social.social-page.access-loading">
+								<Spinner data-flx="soverix-social.social-page.access-spinner" />
+							</div>
+						)}
+						{access === 'unknown' && SocialAccess.loadFailed && (
+							<div className={styles.centered} data-flx="soverix-social.social-page.access-error">
+								<span className={styles.muted} data-flx="soverix-social.social-page.access-error-text">
+									{i18n._(S.feedError)}
+								</span>
+								<Button
+									small
+									fitContent
+									variant="secondary"
+									onClick={() => SocialAccess.retryNow()}
+									data-flx="soverix-social.social-page.button.retry-access"
+								>
+									{i18n._(S.retry)}
+								</Button>
+							</div>
+						)}
+						{access === 'enabled' && <SocialComposer data-flx="soverix-social.social-page.social-composer" />}
+						{access === 'enabled' && feed.loading && !feed.loadedOnce && (
 							<div className={styles.centered} data-flx="soverix-social.social-page.centered">
 								<Spinner data-flx="soverix-social.social-page.spinner" />
 							</div>
 						)}
-						{feed.error && !feed.loadedOnce && !feed.loading && (
+						{access === 'enabled' && feed.error && !feed.loadedOnce && !feed.loading && (
 							<div className={styles.centered} data-flx="soverix-social.social-page.centered--2">
 								<span className={styles.muted} data-flx="soverix-social.social-page.muted">
 									{i18n._(S.feedError)}
@@ -84,10 +125,11 @@ export const SocialPage = observer(() => {
 								</Button>
 							</div>
 						)}
-						{feed.posts.map((post) => (
-							<SocialPostCard key={post.id} post={post} data-flx="soverix-social.social-page.social-post-card" />
-						))}
-						{feed.loadedOnce && feed.posts.length === 0 && (
+						{access === 'enabled' &&
+							feed.posts.map((post) => (
+								<SocialPostCard key={post.id} post={post} data-flx="soverix-social.social-page.social-post-card" />
+							))}
+						{access === 'enabled' && feed.loadedOnce && feed.posts.length === 0 && (
 							<div className={styles.centered} data-flx="soverix-social.social-page.centered--3">
 								<NewspaperIcon className={styles.emptyIcon} data-flx="soverix-social.social-page.empty-icon" />
 								<h3 className={styles.emptyTitle} data-flx="soverix-social.social-page.empty-title">
@@ -98,7 +140,7 @@ export const SocialPage = observer(() => {
 								</span>
 							</div>
 						)}
-						{feed.hasMore && feed.posts.length > 0 && (
+						{access === 'enabled' && feed.hasMore && feed.posts.length > 0 && (
 							<div className={styles.centered} data-flx="soverix-social.social-page.centered--4">
 								<Button
 									small
@@ -112,7 +154,7 @@ export const SocialPage = observer(() => {
 								</Button>
 							</div>
 						)}
-						{feed.loadedOnce && !feed.hasMore && feed.posts.length > 0 && (
+						{access === 'enabled' && feed.loadedOnce && !feed.hasMore && feed.posts.length > 0 && (
 							<div className={styles.centered} data-flx="soverix-social.social-page.centered--5">
 								<span className={styles.muted} data-flx="soverix-social.social-page.muted--3">
 									{i18n._(S.feedEnd)}

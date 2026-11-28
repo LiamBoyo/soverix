@@ -35,6 +35,15 @@ export const S = {
 	feedLoadMore: msg({id: 'soverix.social.feed.load_more', message: 'Load more'}),
 	feedEnd: msg({id: 'soverix.social.feed.end', message: "You're all caught up."}),
 	feedError: msg({id: 'soverix.social.feed.error', message: 'Social could not be loaded.'}),
+	notEnabledTitle: msg({
+		id: 'soverix.social.access.not_enabled_title',
+		message: 'Social is in closed beta',
+		comment: 'Shown when the account is not on the Social beta list.',
+	}),
+	notEnabledDescription: msg({
+		id: 'soverix.social.access.not_enabled_description',
+		message: "Social isn't available for your account yet.",
+	}),
 	retry: msg({id: 'soverix.social.retry', message: 'Try again'}),
 	like: msg({id: 'soverix.social.post.like', message: 'Like'}),
 	unlike: msg({id: 'soverix.social.post.unlike', message: 'Remove like'}),

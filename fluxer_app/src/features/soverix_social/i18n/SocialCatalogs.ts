@@ -32,6 +32,8 @@ export type SocialKey =
 	| 'feedLoadMore'
 	| 'feedEnd'
 	| 'feedError'
+	| 'notEnabledTitle'
+	| 'notEnabledDescription'
 	| 'retry'
 	| 'like'
 	| 'unlike'
@@ -85,6 +87,8 @@ export const EN_CATALOG: SocialCatalog = {
 	feedLoadMore: ['Load more'],
 	feedEnd: ["You're all caught up."],
 	feedError: ['Social could not be loaded.'],
+	notEnabledTitle: ['Social is in closed beta'],
+	notEnabledDescription: ["Social isn't available for your account yet."],
 	retry: ['Try again'],
 	like: ['Like'],
 	unlike: ['Remove like'],
@@ -133,6 +137,8 @@ export const HU_CATALOG: SocialCatalog = {
 	feedLoadMore: ['Továbbiak betöltése'],
 	feedEnd: ['Mindent láttál.'],
 	feedError: ['A Social nem tölthető be.'],
+	notEnabledTitle: ['A Social zárt bétában van'],
+	notEnabledDescription: ['A Social a fiókodban még nem érhető el.'],
 	retry: ['Újra'],
 	like: ['Tetszik'],
 	unlike: ['Tetszés visszavonása'],
