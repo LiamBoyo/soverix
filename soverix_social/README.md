@@ -42,6 +42,7 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_FLUXER_API_URL` | `http://api:8080` | Belső Fluxer API (a `/v1` előtag nélkül) |
 | `SOCIAL_ALLOWED_ORIGINS` | `https://web.soverix.chat,fluxer-app://app` | CORS, cookie nélkül |
 | `SOCIAL_BETA_USER_IDS` | üres | Vesszővel vagy szóközzel elválasztott user ID-k. Ha be van állítva, csak ezek a userek használhatják a Socialt (a többiek `403 SOCIAL_NOT_ENABLED`-et kapnak, a kliens elrejti a menüpontot). Üresen mindenkié. |
+| `SOCIAL_CLIENT_IP_HEADER` | `x-forwarded-for` | A fejléc, amelyben az edge a user IP-jét adja. A Social ezt változatlanul továbbítja a Fluxer API-nak, mert az API (`FLUXER_TRUST_CLIENT_IP_HEADER=true`) IP nélkül 403-mal elutasít. Egyezzen az API `FLUXER_CLIENT_IP_HEADER_NAME`-jével; a compose ebből állítja be. Ha a fejléc hiányzik, a hitelesített hívások `502 CLIENT_IP_MISSING`-et kapnak, és a Fluxer API-t nem hívja meg. |
 | `SOCIAL_POST_MAX_LENGTH` | `2000` (1–10000) | Karakterben (Unicode kódpont) |
 | `SOCIAL_COMMENT_MAX_LENGTH` | `1000` (1–4000) | |
 | `SOCIAL_MAX_MEDIA_PER_POST` | `4` (0–10) | |
@@ -74,5 +75,7 @@ Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécbe
 | DELETE | `/v1/comments/{id}` | A komment szerzője vagy a poszt szerzője |
 | POST | `/v1/media` | `multipart/form-data`, `file` mező |
 | GET | `/v1/media/{id}?exp=&sig=` | Aláírt képlink |
+
+Ha a Fluxer API 403-mal utasít el (nem érvénytelen token, hanem pl. hiányzó IP), a válasz `403 FLUXER_FORBIDDEN`, a `fluxer_code` mezőben az API kódjával.
 
 Hibaformátum: `{"code": "...", "message": "...", ...}`. A `code` stabil, a kliens ez alapján fordít.

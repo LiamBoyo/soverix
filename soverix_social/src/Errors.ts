@@ -21,6 +21,14 @@ export const Errors = {
 	unauthorized: () => new SocialError(401, 'UNAUTHORIZED', 'A valid Soverix session token is required'),
 	botsNotAllowed: () => new SocialError(403, 'BOTS_NOT_ALLOWED', 'Bot and system accounts cannot use Social'),
 	notInBeta: () => new SocialError(403, 'SOCIAL_NOT_ENABLED', 'Social is not enabled for this account yet'),
+	clientIpMissing: () =>
+		new SocialError(
+			502,
+			'CLIENT_IP_MISSING',
+			'The request reached Social without the client IP header the Soverix API requires',
+		),
+	fluxerForbidden: (fluxerCode: string | null) =>
+		new SocialError(403, 'FLUXER_FORBIDDEN', 'The Soverix API refused the request', {fluxer_code: fluxerCode}),
 	validation: (message: string, extra: Record<string, unknown> = {}) =>
 		new SocialError(400, 'VALIDATION_FAILED', message, extra),
 	postUnavailable: () => new SocialError(404, 'POST_UNAVAILABLE', 'The post is not available'),

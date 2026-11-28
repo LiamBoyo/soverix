@@ -80,6 +80,13 @@ describe('config', () => {
 		]);
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_BETA_USER_IDS: '123,alice'})).toThrow(ConfigError);
 	});
+	test('the client IP header defaults to x-forwarded-for and is lower-cased', () => {
+		expect(loadConfig(BASE_ENV).clientIpHeader).toBe('x-forwarded-for');
+		expect(loadConfig({...BASE_ENV, SOCIAL_CLIENT_IP_HEADER: ' CF-Connecting-IP '}).clientIpHeader).toBe(
+			'cf-connecting-ip',
+		);
+		expect(() => loadConfig({...BASE_ENV, SOCIAL_CLIENT_IP_HEADER: 'x forwarded'})).toThrow(ConfigError);
+	});
 	test('a short signing secret is rejected', () => {
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_MEDIA_SIGNING_SECRET: 'short'})).toThrow(ConfigError);
 	});
@@ -164,11 +171,15 @@ describe('rate limiter', () => {
 describe('HttpFluxerApi', () => {
 	const respond = (status: number, body: unknown) =>
 		new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
+	const caller = {authorization: 't', clientIp: '203.0.113.7'};
+	const apiWith = (fetchImpl: typeof fetch, header = 'x-forwarded-for') =>
+		new HttpFluxerApi('http://api', 1000, header, fetchImpl);
 
-	test('forwards the Authorization header unchanged to /v1 endpoints', async () => {
-		const seen: Array<{url: string; auth: string | null}> = [];
-		const api = new HttpFluxerApi('http://api:8080', 1000, async (input, init) => {
-			seen.push({url: String(input), auth: new Headers(init?.headers).get('Authorization')});
+	test('forwards the Authorization and the client IP header unchanged to /v1 endpoints', async () => {
+		const seen: Array<{url: string; auth: string | null; ip: string | null}> = [];
+		const api = new HttpFluxerApi('http://api:8080', 1000, 'x-forwarded-for', async (input, init) => {
+			const headers = new Headers(init?.headers);
+			seen.push({url: String(input), auth: headers.get('Authorization'), ip: headers.get('X-Forwarded-For')});
 			return String(input).endsWith('/relationships')
 				? respond(200, [
 						{id: '11', type: 1},
@@ -178,25 +189,41 @@ describe('HttpFluxerApi', () => {
 					])
 				: respond(200, {id: '10', bot: false});
 		});
-		expect(await api.getCurrentUser('session-token')).toEqual({id: '10', bot: false, system: false});
-		expect(await api.getRelationships('session-token')).toEqual({friendIds: ['11'], blockedIds: ['12']});
+		const call = {authorization: 'session-token', clientIp: '203.0.113.7, 172.18.0.1'};
+		expect(await api.getCurrentUser(call)).toEqual({id: '10', bot: false, system: false});
+		expect(await api.getRelationships(call)).toEqual({friendIds: ['11'], blockedIds: ['12']});
 		expect(seen).toEqual([
-			{url: 'http://api:8080/v1/users/@me', auth: 'session-token'},
-			{url: 'http://api:8080/v1/users/@me/relationships', auth: 'session-token'},
+			{url: 'http://api:8080/v1/users/@me', auth: 'session-token', ip: '203.0.113.7, 172.18.0.1'},
+			{url: 'http://api:8080/v1/users/@me/relationships', auth: 'session-token', ip: '203.0.113.7, 172.18.0.1'},
 		]);
 	});
+	test('the client IP goes out under the configured header name', async () => {
+		let headers = new Headers();
+		await apiWith(async (_input, init) => {
+			headers = new Headers(init?.headers);
+			return respond(200, {id: '10'});
+		}, 'cf-connecting-ip').getCurrentUser(caller);
+		expect(headers.get('cf-connecting-ip')).toBe('203.0.113.7');
+		expect(headers.get('x-forwarded-for')).toBeNull();
+	});
 	test('401 means an invalid token, other failures are upstream errors', async () => {
-		expect(await new HttpFluxerApi('http://api', 1000, async () => respond(401, {})).getCurrentUser('t')).toBeNull();
+		expect(await apiWith(async () => respond(401, {})).getCurrentUser(caller)).toBeNull();
+		await expect(apiWith(async () => respond(500, {})).getCurrentUser(caller)).rejects.toMatchObject({status: 502});
 		await expect(
-			new HttpFluxerApi('http://api', 1000, async () => respond(500, {})).getCurrentUser('t'),
-		).rejects.toMatchObject({status: 502});
-		await expect(
-			new HttpFluxerApi('http://api', 1000, async () => {
+			apiWith(async () => {
 				throw new TypeError('fetch failed');
-			}).getCurrentUser('t'),
+			}).getCurrentUser(caller),
 		).rejects.toMatchObject({status: 502});
+		await expect(apiWith(async () => respond(200, {nope: true})).getCurrentUser(caller)).rejects.toMatchObject({
+			status: 502,
+		});
+	});
+	test('403 is not an invalid token: it surfaces as FLUXER_FORBIDDEN with the API code', async () => {
 		await expect(
-			new HttpFluxerApi('http://api', 1000, async () => respond(200, {nope: true})).getCurrentUser('t'),
-		).rejects.toMatchObject({status: 502});
+			apiWith(async () => respond(403, {code: 'FORBIDDEN', message: 'Forbidden'})).getRelationships(caller),
+		).rejects.toMatchObject({status: 403, code: 'FLUXER_FORBIDDEN', extra: {fluxer_code: 'FORBIDDEN'}});
+		await expect(apiWith(async () => new Response('nope', {status: 403})).getCurrentUser(caller)).rejects.toMatchObject(
+			{code: 'FLUXER_FORBIDDEN', extra: {fluxer_code: null}},
+		);
 	});
 });

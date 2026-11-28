@@ -49,6 +49,14 @@ const ConfigSchema = z.object({
 		),
 	SOCIAL_SNOWFLAKE_WORKER_ID: intFromEnv(0, 0, 1023),
 	SOCIAL_BETA_USER_IDS: userIdListFromEnv,
+	// Must match the Fluxer API's FLUXER_CLIENT_IP_HEADER_NAME: the header the edge passes on with the
+	// user's IP, which Social forwards unchanged when it calls the API on the user's behalf.
+	SOCIAL_CLIENT_IP_HEADER: z
+		.string()
+		.trim()
+		.regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/u, 'Expected an HTTP header name')
+		.default('x-forwarded-for')
+		.transform((value) => value.toLowerCase()),
 
 	SOCIAL_POST_MAX_LENGTH: intFromEnv(2000, 1, POST_MAX_LENGTH_CEILING),
 	SOCIAL_COMMENT_MAX_LENGTH: intFromEnv(1000, 1, COMMENT_MAX_LENGTH_CEILING),
@@ -95,6 +103,8 @@ export interface SocialConfig {
 	readonly snowflakeWorkerId: number;
 	/** When set, only these users may use Social (closed beta). `null` means everyone. */
 	readonly betaUserIds: ReadonlySet<string> | null;
+	/** Lower-case name of the header that carries the user's IP from the edge (see SOCIAL_CLIENT_IP_HEADER). */
+	readonly clientIpHeader: string;
 	readonly limits: {
 		readonly postMaxLength: number;
 		readonly commentMaxLength: number;
@@ -150,6 +160,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 		allowedOrigins: c.SOCIAL_ALLOWED_ORIGINS,
 		snowflakeWorkerId: c.SOCIAL_SNOWFLAKE_WORKER_ID,
 		betaUserIds: c.SOCIAL_BETA_USER_IDS,
+		clientIpHeader: c.SOCIAL_CLIENT_IP_HEADER,
 		limits: {
 			postMaxLength: c.SOCIAL_POST_MAX_LENGTH,
 			commentMaxLength: c.SOCIAL_COMMENT_MAX_LENGTH,

@@ -3,7 +3,7 @@
 import {createHash} from 'node:crypto';
 import type {Database} from '../db/Database.ts';
 import {Errors} from '../Errors.ts';
-import type {FluxerApi, FluxerRelationships} from '../fluxer/FluxerClient.ts';
+import type {FluxerApi, FluxerCaller, FluxerRelationships} from '../fluxer/FluxerClient.ts';
 import {TtlCache} from './TtlCache.ts';
 
 /** Everything visibility decisions need to know about the person making a request. */
@@ -15,7 +15,25 @@ export interface Viewer {
 }
 
 const MAX_TOKEN_LENGTH = 4096;
+const MAX_CLIENT_IP_HEADER_LENGTH = 512;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u;
 const CACHE_MAX_ENTRIES = 50_000;
+
+/**
+ * Checked on every authenticated request, cached or not, so a request without the header behaves
+ * the same whether or not the token happens to be cached.
+ */
+function caller(token: string, clientIpHeader: string | undefined): FluxerCaller {
+	const clientIp = clientIpHeader?.trim() ?? '';
+	if (clientIp.length === 0) {
+		throw Errors.clientIpMissing();
+	}
+	if (clientIp.length > MAX_CLIENT_IP_HEADER_LENGTH || CONTROL_CHARACTERS.test(clientIp)) {
+		throw Errors.validation('The client IP header is malformed', {field: 'client_ip'});
+	}
+	return {authorization: token, clientIp};
+}
 
 function tokenCacheKey(token: string): string {
 	return createHash('sha256').update(token).digest('hex');
@@ -50,9 +68,9 @@ export class AuthService {
 	 * Resolves the Authorization header to a viewer. The header is forwarded to Fluxer unchanged,
 	 * so it works with the session token the web and desktop clients already send.
 	 */
-	public async authenticate(authorization: string | undefined): Promise<Viewer> {
+	public async authenticate(authorization: string | undefined, clientIpHeader: string | undefined): Promise<Viewer> {
 		const token = authorization?.trim() ?? '';
-		const userId = await this.resolveUserId(token);
+		const userId = await this.resolveUserId(token, clientIpHeader);
 		if (userId === null) {
 			throw Errors.unauthorized();
 		}
@@ -64,7 +82,7 @@ export class AuthService {
 
 		let cached = this.relationshipsByUser.get(userId);
 		if (cached === undefined) {
-			const relationships = await this.fluxer.getRelationships(token);
+			const relationships = await this.fluxer.getRelationships(caller(token, clientIpHeader));
 			if (relationships === null) {
 				this.userByToken.delete(tokenKey);
 				throw Errors.unauthorized();
@@ -89,19 +107,24 @@ export class AuthService {
 
 	/**
 	 * Resolves a token to a user id without loading relationships. Returns `null` for a missing or
-	 * invalid token; bot and system accounts are rejected.
+	 * invalid token; bot and system accounts are rejected. `clientIpHeader` is the client IP header
+	 * the edge sent (SOCIAL_CLIENT_IP_HEADER); it is required with a token and forwarded to Fluxer.
 	 */
-	public async resolveUserId(authorization: string | undefined): Promise<string | null> {
+	public async resolveUserId(
+		authorization: string | undefined,
+		clientIpHeader: string | undefined,
+	): Promise<string | null> {
 		const token = authorization?.trim() ?? '';
 		if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
 			return null;
 		}
+		const call = caller(token, clientIpHeader);
 		const tokenKey = tokenCacheKey(token);
 		const cached = this.userByToken.get(tokenKey);
 		if (cached !== undefined) {
 			return cached;
 		}
-		const user = await this.fluxer.getCurrentUser(token);
+		const user = await this.fluxer.getCurrentUser(call);
 		if (user === null) {
 			return null;
 		}

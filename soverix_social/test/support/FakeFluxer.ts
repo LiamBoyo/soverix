@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FluxerApi, FluxerCurrentUser, FluxerRelationships} from '../../src/fluxer/FluxerClient.ts';
+import type {FluxerApi, FluxerCaller, FluxerCurrentUser, FluxerRelationships} from '../../src/fluxer/FluxerClient.ts';
 
 /**
  * In-memory stand-in for the Fluxer API. Mirrors the Fluxer rules Social relies on:
@@ -13,6 +13,8 @@ export class FakeFluxer implements FluxerApi {
 	private readonly blocks = new Map<string, Set<string>>();
 	public currentUserCalls = 0;
 	public relationshipCalls = 0;
+	/** The client IP header value of every call, in order, as the real API would receive it. */
+	public readonly clientIps: Array<string> = [];
 
 	public addUser(id: string, options: {bot?: boolean; system?: boolean} = {}): string {
 		const token = `token-${id}`;
@@ -35,14 +37,16 @@ export class FakeFluxer implements FluxerApi {
 		this.set(this.blocks, blocker).add(blocked);
 	}
 
-	public async getCurrentUser(authorization: string): Promise<FluxerCurrentUser | null> {
+	public async getCurrentUser(caller: FluxerCaller): Promise<FluxerCurrentUser | null> {
 		this.currentUserCalls += 1;
-		return this.tokens.get(authorization) ?? null;
+		this.clientIps.push(caller.clientIp);
+		return this.tokens.get(caller.authorization) ?? null;
 	}
 
-	public async getRelationships(authorization: string): Promise<FluxerRelationships | null> {
+	public async getRelationships(caller: FluxerCaller): Promise<FluxerRelationships | null> {
 		this.relationshipCalls += 1;
-		const user = this.tokens.get(authorization);
+		this.clientIps.push(caller.clientIp);
+		const user = this.tokens.get(caller.authorization);
 		if (user === undefined) {
 			return null;
 		}

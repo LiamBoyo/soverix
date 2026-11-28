@@ -16,7 +16,7 @@ import type {PostService} from './posts/PostService.ts';
 import {isSnowflake} from './Snowflake.ts';
 
 export interface AppDependencies {
-	readonly config: Pick<SocialConfig, 'allowedOrigins' | 'limits'>;
+	readonly config: Pick<SocialConfig, 'allowedOrigins' | 'limits' | 'clientIpHeader'>;
 	readonly db: Database;
 	readonly auth: AuthService;
 	readonly posts: PostService;
@@ -145,7 +145,10 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 		let enabled = !deps.auth.restricted;
 		if (deps.auth.restricted) {
 			try {
-				const userId = await deps.auth.resolveUserId(c.req.header('Authorization'));
+				const userId = await deps.auth.resolveUserId(
+					c.req.header('Authorization'),
+					c.req.header(deps.config.clientIpHeader),
+				);
 				enabled = userId !== null && deps.auth.isAllowed(userId);
 			} catch (error) {
 				if (!(error instanceof SocialError) || error.status !== 403) {
@@ -189,7 +192,10 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	});
 
 	app.use('/v1/*', async (c, next) => {
-		c.set('viewer', await deps.auth.authenticate(c.req.header('Authorization')));
+		c.set(
+			'viewer',
+			await deps.auth.authenticate(c.req.header('Authorization'), c.req.header(deps.config.clientIpHeader)),
+		);
 		await next();
 	});
 

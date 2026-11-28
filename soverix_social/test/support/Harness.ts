@@ -26,6 +26,9 @@ export const BASE_ENV: Record<string, string> = {
 	SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS: '0',
 };
 
+/** What the edge puts on every request: the user's IP (a documentation address here). */
+export const CLIENT_IP_HEADER_VALUE = '203.0.113.7, 172.18.0.1';
+
 export interface Harness {
 	readonly config: SocialConfig;
 	readonly db: PgliteDatabase;
@@ -70,8 +73,14 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
 	const app = createApp({config, db, auth, posts, comments, media, signer, logger: silentLogger, now});
 
+	// Like the edge, every request carries the client IP header unless a test sets it itself.
+	const withClientIp = (headers: Record<string, string>): Record<string, string> => {
+		const has = Object.keys(headers).some((name) => name.toLowerCase() === config.clientIpHeader);
+		return has ? {...headers} : {...headers, [config.clientIpHeader]: CLIENT_IP_HEADER_VALUE};
+	};
+
 	const call: Harness['call'] = async (token, method, path, body, headers = {}) => {
-		const init: RequestInit = {method, headers: {...headers}};
+		const init: RequestInit = {method, headers: withClientIp(headers)};
 		if (token !== null) {
 			(init.headers as Record<string, string>).Authorization = token;
 		}
@@ -98,7 +107,11 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 		upload: async (token, bytes, filename = 'image.png') => {
 			const form = new FormData();
 			form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), filename);
-			const response = await app.request('/v1/media', {method: 'POST', headers: {Authorization: token}, body: form});
+			const response = await app.request('/v1/media', {
+				method: 'POST',
+				headers: withClientIp({Authorization: token}),
+				body: form,
+			});
 			return {status: response.status, body: await response.json()};
 		},
 		reset: async () => {
