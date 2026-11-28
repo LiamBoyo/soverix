@@ -32,6 +32,7 @@ import {notFound} from '@app/features/platform/components/router/RouterErrors';
 import {useParams} from '@app/features/platform/components/router/RouterReact';
 import {Redirect} from '@app/features/platform/components/router/RouterTypes';
 import SessionManager from '@app/features/platform/state/AuthSession';
+import {SocialPage} from '@app/features/soverix_social/components/SocialPage';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -283,6 +284,16 @@ const plutoniumRoute = createRoute({
 		</DMLayout>
 	),
 });
+const soverixSocialRoute = createRoute({
+	getParentRoute: () => guildsLayoutRoute,
+	id: 'soverixSocial',
+	path: Routes.SOCIAL,
+	component: () => (
+		<DMLayout data-flx="app.router.app-routes.dm-layout--soverix-social">
+			<SocialPage data-flx="app.router.app-routes.soverix-social-page" />
+		</DMLayout>
+	),
+});
 const legacyPlutoniumRoute = createRoute({
 	getParentRoute: () => guildsLayoutRoute,
 	id: 'legacyPlutonium',
@@ -438,6 +449,7 @@ export const appRouteTree = appLayoutRoute.addChildren([
 		discoverRoute,
 		legacyDiscoverRoute,
 		plutoniumRoute,
+		soverixSocialRoute,
 		legacyPlutoniumRoute,
 		operatorPassRoute,
 		favoritesRoute.addChildren([favoritesChannelRoute]),

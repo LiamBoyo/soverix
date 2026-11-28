@@ -46,6 +46,8 @@ export const Routes = {
 	CONNECTION_CALLBACK: '/connection-callback',
 	USER_PROFILE: '/users/:userId',
 	PLUTONIUM: '/channels/@premium',
+	// Soverix Social feed. Not `/social`: the edge routes `/social/*` to the Social backend.
+	SOCIAL: '/channels/@social',
 	LEGACY_PLUTONIUM: '/plutonium',
 	OPERATOR_PASS: '/channels/@operator-pass',
 	CHECKOUT: '/channels/@checkout/:product',
@@ -89,6 +91,7 @@ export const Routes = {
 	isHomeRoute: (pathname: string) =>
 		Routes.isDMRoute(pathname) ||
 		pathname === Routes.PLUTONIUM ||
+		pathname === Routes.SOCIAL ||
 		pathname === Routes.OPERATOR_PASS ||
 		Routes.isSpecialPage(pathname),
 	isFavoritesRoute: (pathname: string) => pathname.startsWith('/channels/@favorites'),

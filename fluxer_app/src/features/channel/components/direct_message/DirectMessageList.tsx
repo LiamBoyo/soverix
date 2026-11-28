@@ -34,6 +34,7 @@ import {
 import {AddFriendSheet} from '@app/features/relationship/components/modals/AddFriendSheet';
 import Relationships from '@app/features/relationship/state/Relationships';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import {SocialNavItem} from '@app/features/soverix_social/components/SocialNavItem';
 import {DeleteIcon, HideIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -467,6 +468,7 @@ export const DMList = observer(() => {
 								</LongPressable>
 							</FocusRing>
 						)}
+						<SocialNavItem variant="mobile" data-flx="channel.direct-message.dm-list.soverix-social-nav-item" />
 						{showMobilePlutoniumButton && (
 							<FocusRing offset={-2} data-flx="channel.direct-message.dm-list.focus-ring--4">
 								<button
@@ -643,6 +645,7 @@ export const DMList = observer(() => {
 							</div>
 						</ClickableItem>
 					)}
+					<SocialNavItem variant="desktop" data-flx="channel.direct-message.dm-list.soverix-social-nav-item--2" />
 					{showPremiumFeatures && (
 						<ClickableItem
 							isSelected={location.pathname === Routes.PLUTONIUM}
