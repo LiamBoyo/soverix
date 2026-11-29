@@ -45,10 +45,6 @@ export function openSocialWall(userId: string): void {
 	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_USER_PARAM}=${encodeURIComponent(userId)}`);
 }
 
-export function openSocialAdmin(): void {
-	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_VIEW_PARAM}=admin`);
-}
-
 export function openSocialPost(postId: string): void {
 	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_POST_PARAM}=${encodeURIComponent(postId)}`);
 }

@@ -329,9 +329,18 @@ export class ModerationService {
 		return await this.settings.list();
 	}
 
+	/** Admins that appear in the log, for the log filter. */
+	public async actors(viewer: Viewer): Promise<Array<string>> {
+		this.assertAdmin(viewer);
+		const rows = await this.db.query<{actor: string}>(
+			'SELECT actor_user_id::text AS actor FROM mod_actions GROUP BY actor_user_id ORDER BY max(id) DESC LIMIT 200',
+		);
+		return rows.map((row) => row.actor);
+	}
+
 	public async actions(
 		viewer: Viewer,
-		page: {before: string | null; limit: number},
+		page: {before: string | null; limit: number; actions?: ReadonlyArray<string>; actorId?: string | null},
 	): Promise<{actions: Array<ModActionJson>; next_before: string | null}> {
 		this.assertAdmin(viewer);
 		const rows = await this.db.query<{
@@ -346,8 +355,12 @@ export class ModerationService {
 		}>(
 			`SELECT id::text AS id, actor_user_id::text AS actor_user_id, action, target_type, target_id::text AS target_id,
 			        reason, details, created_at
-			 FROM mod_actions WHERE ($1::bigint IS NULL OR id < $1::bigint) ORDER BY id DESC LIMIT $2`,
-			[page.before, page.limit],
+			 FROM mod_actions
+			 WHERE ($1::bigint IS NULL OR id < $1::bigint)
+			   AND (cardinality($3::text[]) = 0 OR action = ANY($3::text[]))
+			   AND ($4::bigint IS NULL OR actor_user_id = $4::bigint)
+			 ORDER BY id DESC LIMIT $2`,
+			[page.before, page.limit, [...(page.actions ?? [])], page.actorId ?? null],
 		);
 		return {
 			actions: rows.map((row) => ({...row, created_at: row.created_at.toISOString()})),

@@ -212,7 +212,55 @@ export type SocialKey =
 	| 'actionUpdateSettings'
 	| 'actionResolveReport'
 	| 'actionDismissReport'
-	| 'adminTargetComment';
+	| 'adminTargetComment'
+	| 'adminCategory'
+	| 'adminReportsDescription'
+	| 'adminUsersDescription'
+	| 'adminSettingsDescription'
+	| 'adminLogDescription'
+	| 'adminNoOpenReports'
+	| 'adminNoOpenReportsHint'
+	| 'adminNoResolvedReports'
+	| 'adminNoDismissedReports'
+	| 'adminShowMore'
+	| 'adminShowLess'
+	| 'adminUsersSearch'
+	| 'adminUsersOpenId'
+	| 'adminUsersNoMatch'
+	| 'adminBadgePublic'
+	| 'adminBadgeBannedUntil'
+	| 'adminBadgeBannedForever'
+	| 'adminSectionContent'
+	| 'adminSectionContentDescription'
+	| 'adminSectionLimits'
+	| 'adminSectionLimitsDescription'
+	| 'unitCharacters'
+	| 'unitCount'
+	| 'unitPerHour'
+	| 'unitPer10Minutes'
+	| 'unitPerMinute'
+	| 'adminModified'
+	| 'adminResetToDefault'
+	| 'adminSettingInvalid'
+	| 'adminSettingDefault'
+	| 'adminLogFilterAction'
+	| 'adminLogFilterActor'
+	| 'adminLogAllActions'
+	| 'adminLogAllActors'
+	| 'logDeletes'
+	| 'logBans'
+	| 'logUnbans'
+	| 'logPublic'
+	| 'logSettings'
+	| 'logReports'
+	| 'logChangePublicOn'
+	| 'logChangePublicOff'
+	| 'logChangeBan'
+	| 'logChangeSetting'
+	| 'logTargetPost'
+	| 'logTargetComment'
+	| 'logReason'
+	| 'adminHandled';
 
 export type SocialCatalog = Record<SocialKey, CompiledMessage>;
 
@@ -419,6 +467,54 @@ export const EN_CATALOG: SocialCatalog = {
 	actionResolveReport: ['Resolved a report'],
 	actionDismissReport: ['Dismissed a report'],
 	adminTargetComment: ['Comment'],
+	adminCategory: ['Social moderation'],
+	adminReportsDescription: ['Posts and comments people reported.'],
+	adminUsersDescription: ['Posting to Everyone and posting bans.'],
+	adminSettingsDescription: ['Social limits. A change applies at once.'],
+	adminLogDescription: ['Every moderator action, newest first.'],
+	adminNoOpenReports: ['No open reports 🎉'],
+	adminNoOpenReportsHint: ['When someone reports a post or a comment, it shows up here.'],
+	adminNoResolvedReports: ['No resolved reports yet.'],
+	adminNoDismissedReports: ['No dismissed reports yet.'],
+	adminShowMore: ['More'],
+	adminShowLess: ['Less'],
+	adminUsersSearch: ['Search by name or ID'],
+	adminUsersOpenId: ['Open ID ', ['id']],
+	adminUsersNoMatch: ['No match among the listed and known users. An ID opens anyone.'],
+	adminBadgePublic: ['Everyone'],
+	adminBadgeBannedUntil: ['Banned until ', ['date']],
+	adminBadgeBannedForever: ['Banned · permanent'],
+	adminSectionContent: ['Content'],
+	adminSectionContentDescription: ['Lengths and sizes of posts and comments.'],
+	adminSectionLimits: ['Rate limits'],
+	adminSectionLimitsDescription: ['How often one user may do something.'],
+	unitCharacters: ['characters'],
+	unitCount: ['pcs'],
+	unitPerHour: ['/ hour'],
+	unitPer10Minutes: ['/ 10 min'],
+	unitPerMinute: ['/ minute'],
+	adminModified: ['modified'],
+	adminResetToDefault: ['Reset to default (', ['value'], ')'],
+	adminSettingInvalid: ['Allowed: ', ['min'], '–', ['max']],
+	adminSettingDefault: ['Default: ', ['value'], ' · allowed: ', ['min'], '–', ['max']],
+	adminLogFilterAction: ['Action'],
+	adminLogFilterActor: ['Admin'],
+	adminLogAllActions: ['All actions'],
+	adminLogAllActors: ['All admins'],
+	logDeletes: ['Deletions'],
+	logBans: ['Bans'],
+	logUnbans: ['Lifted bans'],
+	logPublic: ['Everyone rights'],
+	logSettings: ['Settings'],
+	logReports: ['Report handling'],
+	logChangePublicOn: ['Everyone: off → on'],
+	logChangePublicOff: ['Everyone: on → off'],
+	logChangeBan: ['Ban: ', ['duration']],
+	logChangeSetting: [['setting'], ': ', ['from'], ' → ', ['to']],
+	logTargetPost: ['post ', ['id']],
+	logTargetComment: ['comment ', ['id']],
+	logReason: ['Reason: ', ['reason']],
+	adminHandled: [['status'], ' by'],
 };
 
 export const HU_CATALOG: SocialCatalog = {
@@ -632,4 +728,52 @@ export const HU_CATALOG: SocialCatalog = {
 	actionResolveReport: ['Megoldottnak jelölt egy jelentést'],
 	actionDismissReport: ['Elutasított egy jelentést'],
 	adminTargetComment: ['Komment'],
+	adminCategory: ['Social moderáció'],
+	adminReportsDescription: ['A felhasználók által jelentett bejegyzések és kommentek.'],
+	adminUsersDescription: ['Mindenki-jog és posztolási tiltás.'],
+	adminSettingsDescription: ['A Social limitjei. A változás azonnal életbe lép.'],
+	adminLogDescription: ['Minden moderátori művelet, a legújabb elöl.'],
+	adminNoOpenReports: ['Nincs nyitott jelentés 🎉'],
+	adminNoOpenReportsHint: ['Ha valaki jelent egy bejegyzést vagy kommentet, itt jelenik meg.'],
+	adminNoResolvedReports: ['Még nincs megoldott jelentés.'],
+	adminNoDismissedReports: ['Még nincs elutasított jelentés.'],
+	adminShowMore: ['Több'],
+	adminShowLess: ['Kevesebb'],
+	adminUsersSearch: ['Keresés név vagy ID alapján'],
+	adminUsersOpenId: ['ID megnyitása: ', ['id']],
+	adminUsersNoMatch: ['Nincs találat a listán és az ismert felhasználók között. ID-vel bárki megnyitható.'],
+	adminBadgePublic: ['Mindenki-jog'],
+	adminBadgeBannedUntil: ['Tiltva eddig: ', ['date']],
+	adminBadgeBannedForever: ['Tiltva · végleges'],
+	adminSectionContent: ['Tartalom'],
+	adminSectionContentDescription: ['A posztok és kommentek hossza és mérete.'],
+	adminSectionLimits: ['Korlátok'],
+	adminSectionLimitsDescription: ['Egy felhasználó milyen gyakran tehet meg valamit.'],
+	unitCharacters: ['karakter'],
+	unitCount: ['db'],
+	unitPerHour: ['/óra'],
+	unitPer10Minutes: ['/10 perc'],
+	unitPerMinute: ['/perc'],
+	adminModified: ['módosítva'],
+	adminResetToDefault: ['Visszaállítás az alapértékre (', ['value'], ')'],
+	adminSettingInvalid: ['Megengedett: ', ['min'], '–', ['max']],
+	adminSettingDefault: ['Alapérték: ', ['value'], ' · megengedett: ', ['min'], '–', ['max']],
+	adminLogFilterAction: ['Művelet'],
+	adminLogFilterActor: ['Admin'],
+	adminLogAllActions: ['Minden művelet'],
+	adminLogAllActors: ['Minden admin'],
+	logDeletes: ['Törlések'],
+	logBans: ['Tiltások'],
+	logUnbans: ['Feloldások'],
+	logPublic: ['Mindenki-jogok'],
+	logSettings: ['Beállítások'],
+	logReports: ['Jelentés-kezelés'],
+	logChangePublicOn: ['Mindenki-jog: ki → be'],
+	logChangePublicOff: ['Mindenki-jog: be → ki'],
+	logChangeBan: ['Tiltás: ', ['duration']],
+	logChangeSetting: [['setting'], ': ', ['from'], ' → ', ['to']],
+	logTargetPost: ['bejegyzés ', ['id']],
+	logTargetComment: ['komment ', ['id']],
+	logReason: ['Indok: ', ['reason']],
+	adminHandled: [['status'], ', kezelte:'],
 };

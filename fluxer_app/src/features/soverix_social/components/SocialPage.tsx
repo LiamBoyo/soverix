@@ -4,13 +4,12 @@ import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
 import listStyles from '@app/features/messaging/components/pages/MessageListPage.module.css';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import type {SocialFeedScope} from '@app/features/soverix_social/api/SocialApi';
-import {SocialAdminPage} from '@app/features/soverix_social/components/SocialAdminPage';
+import {openSocialAdminModal} from '@app/features/soverix_social/components/admin/SocialAdminModal';
 import {SocialComposer} from '@app/features/soverix_social/components/SocialComposer';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {SocialPostCard} from '@app/features/soverix_social/components/SocialPostCard';
 import {
 	isBlockedByMe,
-	openSocialAdmin,
 	openSocialFeed,
 	SOCIAL_POST_PARAM,
 	SOCIAL_USER_PARAM,
@@ -254,6 +253,13 @@ export const SocialPage = observer(() => {
 
 	const isAdmin = SocialFeed.me?.is_admin === true;
 
+	// `?view=admin` (old links, bookmarks) opens the moderation window over the feed.
+	useEffect(() => {
+		if (view.kind !== 'admin' || SocialFeed.me === null) return;
+		openSocialFeed();
+		if (isAdmin) openSocialAdminModal();
+	}, [view.kind, isAdmin]);
+
 	const refresh = () => {
 		if (view.kind === 'admin') {
 			return;
@@ -291,7 +297,7 @@ export const SocialPage = observer(() => {
 				<button
 					type="button"
 					className={styles.iconButton}
-					onClick={openSocialAdmin}
+					onClick={openSocialAdminModal}
 					aria-label={i18n._(S.adminTitle)}
 					title={i18n._(S.adminTitle)}
 					data-flx="soverix-social.social-page.icon-button.admin"
@@ -382,14 +388,6 @@ export const SocialPage = observer(() => {
 						)}
 						{access === 'enabled' && view.kind === 'post' && (
 							<SinglePostView postId={view.postId} data-flx="soverix-social.social-page.single-post-view" />
-						)}
-						{access === 'enabled' && view.kind === 'admin' && isAdmin && (
-							<SocialAdminPage data-flx="soverix-social.social-page.social-admin-page" />
-						)}
-						{access === 'enabled' && view.kind === 'admin' && !isAdmin && SocialFeed.me !== null && (
-							<div className={styles.centered} data-flx="soverix-social.social-page.admin-denied">
-								<LockSimpleIcon className={styles.emptyIcon} data-flx="soverix-social.social-page.admin-denied-icon" />
-							</div>
 						)}
 						{access === 'enabled' && view.kind === 'wall' && (
 							<WallView userId={view.userId} data-flx="soverix-social.social-page.wall-view" />

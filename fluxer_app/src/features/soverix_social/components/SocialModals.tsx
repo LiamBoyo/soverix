@@ -14,6 +14,8 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import {Combobox} from '@app/features/ui/components/form/FormCombobox';
+import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -196,16 +198,13 @@ const SocialModUserModal = observer(
 								<SocialUserName userId={userId} data-flx="soverix-social.social-mod-user-modal.social-user-name" />
 								<span data-flx="soverix-social.social-mod-user-modal.user-id-text">{` · ${userId}`}</span>
 							</span>
-							<label className={styles.checkboxLabel} data-flx="soverix-social.social-mod-user-modal.public">
-								<input
-									type="checkbox"
-									checked={permissions.can_post_public}
-									disabled={busy}
-									onChange={(event) => void update({can_post_public: event.target.checked})}
-									data-flx="soverix-social.social-mod-user-modal.input.public"
-								/>
-								{i18n._(S.modCanPostPublic)}
-							</label>
+							<Switch
+								label={i18n._(S.modCanPostPublic)}
+								value={permissions.can_post_public}
+								disabled={busy}
+								onChange={(value) => void update({can_post_public: value})}
+								data-flx="soverix-social.social-mod-user-modal.switch.public"
+							/>
 							<h4 className={styles.modalSection} data-flx="soverix-social.social-mod-user-modal.ban-title">
 								{i18n._(S.modBanSection)}
 							</h4>
@@ -230,27 +229,13 @@ const SocialModUserModal = observer(
 									<span className={styles.muted} data-flx="soverix-social.social-mod-user-modal.not-banned">
 										{i18n._(S.modNotBanned)}
 									</span>
-									<label className={styles.policyLabel} data-flx="soverix-social.social-mod-user-modal.duration">
-										<span data-flx="soverix-social.social-mod-user-modal.duration-label">
-											{i18n._(S.modBanDuration)}
-										</span>
-										<select
-											className={styles.select}
-											value={duration}
-											onChange={(event) => setDuration(event.target.value as SocialBanDuration)}
-											data-flx="soverix-social.social-mod-user-modal.select.duration"
-										>
-											{BAN_DURATIONS.map((entry) => (
-												<option
-													key={entry.value}
-													value={entry.value}
-													data-flx="soverix-social.social-mod-user-modal.option.duration"
-												>
-													{i18n._(entry.label)}
-												</option>
-											))}
-										</select>
-									</label>
+									<Combobox
+										label={i18n._(S.modBanDuration)}
+										value={duration}
+										options={BAN_DURATIONS.map((entry) => ({value: entry.value, label: i18n._(entry.label)}))}
+										onChange={(value) => setDuration(value as SocialBanDuration)}
+										data-flx="soverix-social.social-mod-user-modal.combobox.duration"
+									/>
 									<textarea
 										className={styles.textarea}
 										rows={2}

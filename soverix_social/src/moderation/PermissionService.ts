@@ -28,6 +28,8 @@ export interface MeJson {
 	readonly can_post_public: boolean;
 	readonly posting_ban: PostingBanJson | null;
 	readonly preferences: {readonly default_feed: FeedScope};
+	/** Admins only: open reports, for the badge on the Moderation menu. */
+	readonly open_reports?: number;
 }
 
 interface PermissionRow {
@@ -82,8 +84,17 @@ export class PermissionService {
 	}
 
 	public async me(viewer: Viewer): Promise<MeJson> {
-		const [permissions, preferences] = await Promise.all([this.get(viewer.userId), this.preferences(viewer.userId)]);
+		const [permissions, preferences, openReports] = await Promise.all([
+			this.get(viewer.userId),
+			this.preferences(viewer.userId),
+			viewer.isAdmin
+				? this.db
+						.query<{n: number}>("SELECT count(*)::int AS n FROM reports WHERE status = 'open'")
+						.then((rows) => rows[0]?.n ?? 0)
+				: Promise.resolve(undefined),
+		]);
 		return {
+			...(openReports === undefined ? {} : {open_reports: openReports}),
 			user_id: viewer.userId,
 			is_admin: viewer.isAdmin,
 			can_post_public: viewer.isAdmin || permissions.can_post_public,

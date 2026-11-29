@@ -356,6 +356,37 @@ describe('reports', () => {
 	});
 });
 
+describe('admin page helpers', () => {
+	test('open report count on /me for admins, the log filters by action and admin', async () => {
+		const p = users(h, ['admin', 'second', 'alice', 'bob'], {staff: ['admin', 'second']});
+		h.fluxer.befriend(p.alice.id, p.bob.id);
+		const bobs = await post(p.bob.token, 'x');
+		await h.json(p.alice.token, 'POST', '/v1/reports', {target_type: 'post', target_id: bobs.body.id, reason: 'spam'});
+		expect((await h.json(p.admin.token, 'GET', '/v1/me')).body.open_reports).toBe(1);
+		expect((await h.json(p.alice.token, 'GET', '/v1/me')).body).not.toHaveProperty('open_reports');
+
+		await h.json(p.admin.token, 'PUT', `/v1/mod/users/${p.alice.id}`, {can_post_public: true});
+		await h.json(p.second.token, 'PUT', `/v1/mod/users/${p.bob.id}`, {ban: {duration: '1d', reason: 'r'}});
+		await h.json(p.second.token, 'POST', `/v1/mod/posts/${bobs.body.id}/delete`, {});
+		expect((await h.json(p.admin.token, 'GET', '/v1/me')).body.open_reports).toBe(0);
+
+		const names = (body: {actions: Array<{action: string}>}) => body.actions.map((a) => a.action);
+		expect(names((await h.json(p.admin.token, 'GET', '/v1/mod/actions?action=ban,delete_post')).body)).toEqual([
+			'delete_post',
+			'ban',
+		]);
+		expect(names((await h.json(p.admin.token, 'GET', `/v1/mod/actions?actor_id=${p.admin.id}`)).body)).toEqual([
+			'grant_public',
+		]);
+		expect((await h.json(p.admin.token, 'GET', '/v1/mod/actions?action=nope')).status).toBe(400);
+		expect((await h.json(p.admin.token, 'GET', '/v1/mod/actions/actors')).body.actors).toEqual([
+			p.second.id,
+			p.admin.id,
+		]);
+		expect((await h.json(p.alice.token, 'GET', '/v1/mod/actions/actors')).status).toBe(403);
+	});
+});
+
 describe('migration 4 on a phase 3 database', () => {
 	test('existing posts keep working after the upgrade', async () => {
 		const db = new PgliteDatabase();

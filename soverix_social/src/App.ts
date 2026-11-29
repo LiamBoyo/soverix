@@ -162,9 +162,29 @@ const ModUserBody = z
 
 const ModSettingsBody = z.object({values: z.record(z.string(), z.number().int().nullable())}).strict();
 
+const MOD_ACTIONS = [
+	'delete_post',
+	'delete_comment',
+	'grant_public',
+	'revoke_public',
+	'ban',
+	'unban',
+	'update_settings',
+	'resolve_report',
+	'dismiss_report',
+] as const;
+
 const ActionsQuery = z.object({
 	before: SnowflakeString.optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(50),
+	// Comma-separated list of action names; empty or missing means all.
+	action: z
+		.string()
+		.max(500)
+		.optional()
+		.transform((value) => (value ? value.split(',').filter((name) => name.length > 0) : []))
+		.pipe(z.array(z.enum(MOD_ACTIONS))),
+	actor_id: SnowflakeString.optional(),
 });
 
 const CommentQuery = z.object({
@@ -535,8 +555,17 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 
 	app.get('/v1/mod/actions', async (c) => {
 		const query = parseWith(ActionsQuery, c.req.query());
-		return c.json(await deps.moderation.actions(c.get('viewer'), {before: query.before ?? null, limit: query.limit}));
+		return c.json(
+			await deps.moderation.actions(c.get('viewer'), {
+				before: query.before ?? null,
+				limit: query.limit,
+				actions: query.action,
+				actorId: query.actor_id ?? null,
+			}),
+		);
 	});
+
+	app.get('/v1/mod/actions/actors', async (c) => c.json({actors: await deps.moderation.actors(c.get('viewer'))}));
 
 	app.post(
 		'/v1/media',

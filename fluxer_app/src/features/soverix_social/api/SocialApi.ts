@@ -77,6 +77,8 @@ export interface SocialMe {
 	readonly can_post_public: boolean;
 	readonly posting_ban: SocialPostingBan | null;
 	readonly preferences: {readonly default_feed: SocialFeedScope};
+	/** Admins only: open reports. */
+	readonly open_reports?: number;
 }
 
 export interface SocialUserPermissions {
@@ -344,10 +346,11 @@ export const SocialApi = {
 		settings: () => request<{settings: ReadonlyArray<SocialSetting>}>('GET', '/mod/settings'),
 		updateSettings: (values: Record<string, number | null>) =>
 			request<{settings: ReadonlyArray<SocialSetting>}>('PATCH', '/mod/settings', {json: {values}}),
-		actions: (before: string | null = null) =>
+		actions: (before: string | null = null, filter: {actions?: ReadonlyArray<string>; actorId?: string | null} = {}) =>
 			request<{actions: ReadonlyArray<SocialModAction>; next_before: string | null}>('GET', '/mod/actions', {
-				query: {before},
+				query: {before, action: filter.actions?.join(',') || null, actor_id: filter.actorId ?? null},
 			}),
+		actors: () => request<{actors: ReadonlyArray<string>}>('GET', '/mod/actions/actors'),
 	},
 	wall: (userId: string, before: string | null, limit = 20) =>
 		request<SocialPostPage>('GET', `/users/${userId}/posts`, {query: {before, limit}}),
