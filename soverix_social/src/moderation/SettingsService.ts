@@ -55,6 +55,7 @@ export const SETTINGS: ReadonlyArray<SettingDefinition> = [
 	rate('rate_edits_per_hour', 'edit'),
 	rate('rate_votes_per_hour', 'vote'),
 	rate('rate_reports_per_hour', 'report'),
+	rate('rate_moderation_per_hour', 'moderation'),
 ];
 
 export interface SettingJson {

@@ -85,6 +85,10 @@ export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLen
 			return i18n._(S.errorPostingBanned);
 		case 'PUBLIC_POSTING_NOT_ALLOWED':
 			return i18n._(S.errorPublicNotAllowed);
+		case 'CANNOT_BAN_OWNER':
+			return i18n._(S.errorCannotBanOwner);
+		case 'ADMIN_BAN_REQUIRES_OWNER':
+			return i18n._(S.errorAdminBanRequiresOwner);
 		case 'CANNOT_REPORT_OWN':
 			return i18n._(S.errorCannotReportOwn);
 		case 'REPORT_ALREADY_HANDLED':

@@ -371,6 +371,20 @@ export const S = {
 	logTargetComment: msg({id: 'soverix.social.log.target_comment', message: 'comment {id}'}),
 	logReason: msg({id: 'soverix.social.log.reason', message: 'Reason: {reason}'}),
 	adminHandled: msg({id: 'soverix.social.admin.handled', message: '{status} by'}),
+	errorCannotBanOwner: msg({id: 'soverix.social.error.cannot_ban_owner', message: 'Owners cannot be banned.'}),
+	errorAdminBanRequiresOwner: msg({
+		id: 'soverix.social.error.admin_ban_requires_owner',
+		message: 'Only an owner can ban or unban an admin.',
+	}),
+	roleOwner: msg({id: 'soverix.social.role.owner', message: 'Owner'}),
+	roleAdmin: msg({id: 'soverix.social.role.admin', message: 'Admin'}),
+	modDemotePublic: msg({
+		id: 'soverix.social.mod.demote_public',
+		message: 'When turning it off, make their public posts friends-only',
+	}),
+	actionBanDenied: msg({id: 'soverix.social.action.ban_denied', message: 'Tried to change a ban (refused)'}),
+	logChangeDemoted: msg({id: 'soverix.social.log.change_demoted', message: '{count} public posts became friends-only'}),
+	settingRateModeration: msg({id: 'soverix.social.setting.rate_moderation', message: 'Admin actions per hour'}),
 } as const satisfies Record<SocialKey, MessageDescriptor>;
 
 function toMessages(catalog: SocialCatalog): Messages {

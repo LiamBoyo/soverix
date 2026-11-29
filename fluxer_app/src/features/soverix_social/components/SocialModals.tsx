@@ -10,6 +10,7 @@ import {
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {describeBan, describeSocialError, SocialUserName} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
+import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -144,7 +145,13 @@ const SocialModUserModal = observer(
 		const [duration, setDuration] = useState<SocialBanDuration>('7d');
 		const [reason, setReason] = useState('');
 		const [busy, setBusy] = useState(false);
+		const [demote, setDemote] = useState(true);
 		const user = Users.getUser(userId);
+		const viewerIsOwner = SocialFeed.me?.is_owner === true;
+		// The service enforces it; the window only explains it: owners cannot be banned, admins only by owners.
+		let banLocked: string | null = null;
+		if (permissions?.role === 'owner') banLocked = i18n._(S.errorCannotBanOwner);
+		else if (permissions?.role === 'admin' && !viewerIsOwner) banLocked = i18n._(S.errorAdminBanRequiresOwner);
 		const name = user ? NicknameUtils.getDisplayName(user) : userId;
 
 		useEffect(() => {
@@ -197,18 +204,55 @@ const SocialModUserModal = observer(
 							<span className={styles.muted} data-flx="soverix-social.social-mod-user-modal.user-id">
 								<SocialUserName userId={userId} data-flx="soverix-social.social-mod-user-modal.social-user-name" />
 								<span data-flx="soverix-social.social-mod-user-modal.user-id-text">{` · ${userId}`}</span>
+								{permissions.role === 'owner' && (
+									<span className={styles.roleTag} data-flx="soverix-social.social-mod-user-modal.role-owner">
+										{i18n._(S.roleOwner)}
+									</span>
+								)}
+								{permissions.role === 'admin' && (
+									<span className={styles.roleTag} data-flx="soverix-social.social-mod-user-modal.role-admin">
+										{i18n._(S.roleAdmin)}
+									</span>
+								)}
 							</span>
 							<Switch
 								label={i18n._(S.modCanPostPublic)}
 								value={permissions.can_post_public}
 								disabled={busy}
-								onChange={(value) => void update({can_post_public: value})}
+								onChange={(value) =>
+									void update(value ? {can_post_public: true} : {can_post_public: false, demote_public_posts: demote})
+								}
 								data-flx="soverix-social.social-mod-user-modal.switch.public"
 							/>
+							{permissions.can_post_public && permissions.role === 'user' && (
+								<Switch
+									label={i18n._(S.modDemotePublic)}
+									value={demote}
+									disabled={busy}
+									onChange={setDemote}
+									compact
+									data-flx="soverix-social.social-mod-user-modal.switch.demote"
+								/>
+							)}
 							<h4 className={styles.modalSection} data-flx="soverix-social.social-mod-user-modal.ban-title">
 								{i18n._(S.modBanSection)}
 							</h4>
-							{permissions.posting_ban !== null ? (
+							{banLocked !== null && (
+								<>
+									{permissions.posting_ban !== null && (
+										<span
+											className={styles.counterOver}
+											data-flx="soverix-social.social-mod-user-modal.locked-ban-state"
+										>
+											{describeBan(i18n, permissions.posting_ban, true)}
+										</span>
+									)}
+									<span className={styles.muted} data-flx="soverix-social.social-mod-user-modal.ban-locked">
+										{banLocked}
+									</span>
+								</>
+							)}
+							{banLocked === null && permissions.posting_ban !== null && (
 								<>
 									<span className={styles.counterOver} data-flx="soverix-social.social-mod-user-modal.ban-state">
 										{describeBan(i18n, permissions.posting_ban, true)}
@@ -224,7 +268,8 @@ const SocialModUserModal = observer(
 										{i18n._(S.modUnban)}
 									</Button>
 								</>
-							) : (
+							)}
+							{banLocked === null && permissions.posting_ban === null && (
 								<>
 									<span className={styles.muted} data-flx="soverix-social.social-mod-user-modal.not-banned">
 										{i18n._(S.modNotBanned)}

@@ -41,6 +41,7 @@ export const LIMIT_SETTINGS: Readonly<Record<string, SettingMeta>> = {
 	rate_edits_per_hour: {label: S.settingRateEdits, unit: S.unitPerHour},
 	rate_votes_per_hour: {label: S.settingRateVotes, unit: S.unitPerHour},
 	rate_reports_per_hour: {label: S.settingRateReports, unit: S.unitPerHour},
+	rate_moderation_per_hour: {label: S.settingRateModeration, unit: S.unitPerHour},
 };
 
 function parse(value: string): number | null {

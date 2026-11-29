@@ -318,7 +318,7 @@ describe('migrations 2-3 on a phase 1 database', () => {
 			await db.query(`INSERT INTO post_media (id, post_id, uploader_user_id, type, storage_key, mime, width, height, size)
 				VALUES (20, 10, 1, 'image', 'media/1/20.webp', 'image/webp', 4, 4, 100)`);
 
-			expect(await runMigrations(db)).toEqual([2, 3, 4]);
+			expect(await runMigrations(db)).toEqual([2, 3, 4, 5]);
 			expect(await runMigrations(db)).toEqual([]);
 			const [media] = await db.query<{detached_at: Date | null}>('SELECT detached_at FROM post_media WHERE id = 20');
 			expect(media.detached_at).toBeNull();

@@ -18,6 +18,7 @@ const viewer = (overrides: Partial<Viewer> = {}): Viewer => ({
 	friendIds: new Set(['20']),
 	blockedEitherWay: new Set(),
 	isAdmin: false,
+	isOwner: false,
 	...overrides,
 });
 const post = (overrides: Partial<VisibilityFacts> = {}): VisibilityFacts => ({
@@ -182,6 +183,7 @@ describe('rate limiter', () => {
 				edit: {limit: 1, windowMs: 10_000},
 				vote: {limit: 1, windowMs: 10_000},
 				report: {limit: 1, windowMs: 10_000},
+				moderation: {limit: 1, windowMs: 10_000},
 				ip_request: {limit: 1, windowMs: 10_000},
 				auth_lookup: {limit: 1, windowMs: 10_000},
 			},

@@ -87,3 +87,19 @@ Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécbe
 Ha a Fluxer API 403-mal utasít el (nem érvénytelen token, hanem pl. hiányzó IP), a válasz `403 FLUXER_FORBIDDEN`, a `fluxer_code` mezőben az API kódjával.
 
 Hibaformátum: `{"code": "...", "message": "...", ...}`. A `code` stabil, a kliens ez alapján fordít.
+
+## Ismert korlátok
+
+- **K1 – blokk és a Mindenki feed** (`SECURITY-REVIEW-social-20261129.md`):
+  - a Social a blokkokat csak a felhasználók *saját* relationship-listájából ismeri (`user_blocks` pillanatkép);
+  - ha A letiltja B-t, de utána nem nyitja meg a Socialt, B továbbra is látja A *nyilvános* posztjait, kommentelhet és like-olhat alattuk;
+  - a barátoknak szóló posztokat ez nem érinti (a Fluxer blokk a barátságot is megszünteti).
+
+  **A Mindenki feed általános megnyitása (a beta lista megszüntetése) előtt kötelező javítani:** egy saját Soverix belső végpont kell a Fluxer API-ban, amely szolgáltatás-tokennel megmondja, kik blokkolták a nézőt (pl. `GET /internal/soverix/users/{id}/blocked-by`). A `canView` ezt használja a pillanatkép helyett vagy mellett.
+- **Moderátori láthatóság:** a moderátor a jelentett tartalmat a láthatóságától függetlenül látja (A8).
+- **Médialinkek:** az aláírt médialink bearer link: bárki megnyithatja, akinél megvan, a lejáratig. A `SOCIAL_MEDIA_URL_TTL_SECONDS` legfeljebb 6 óra, a link így legfeljebb 12 órát él.
+- **Tulajdonosok és adminok:**
+  - **tulajdonos:** a `SOCIAL_ADMIN_USER_IDS` tagja. Mindig admin, a felületről nem tiltható le, és bárki tiltását feloldhatja.
+  - **admin:** a Fluxer staff, ahogy a Social legutóbb látta (`known_staff`). Posztolási tiltás idejére admin-jogait is elveszíti. Admint csak tulajdonos tilthat le vagy oldhat fel.
+  - Egy staff user, aki még sosem használta a Socialt, a Social számára nem ismert adminként: egy nem-tulajdonos admin is letilthatja. A tiltást ilyenkor tulajdonos oldhatja fel.
+

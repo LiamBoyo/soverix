@@ -43,6 +43,7 @@ describe('me and preferences', () => {
 		expect(me.body).toEqual({
 			user_id: alice.id,
 			is_admin: false,
+			is_owner: false,
 			can_post_public: false,
 			posting_ban: null,
 			preferences: {default_feed: 'everyone'},
@@ -387,7 +388,7 @@ describe('admin page helpers', () => {
 	});
 });
 
-describe('migration 4 on a phase 3 database', () => {
+describe('migrations 4-5 on a phase 3 database', () => {
 	test('existing posts keep working after the upgrade', async () => {
 		const db = new PgliteDatabase();
 		try {
@@ -398,7 +399,7 @@ describe('migration 4 on a phase 3 database', () => {
 				await db.query('INSERT INTO schema_migrations (id, name) VALUES ($1, $2)', [migration.id, migration.name]);
 			}
 			await db.query(`INSERT INTO posts (id, author_user_id, visibility, body) VALUES (10, 1, 'friends', 'kept')`);
-			expect(await runMigrations(db)).toEqual([4]);
+			expect(await runMigrations(db)).toEqual([4, 5]);
 			expect(await runMigrations(db)).toEqual([]);
 			expect(await db.query('SELECT body FROM posts')).toEqual([{body: 'kept'}]);
 			await expect(

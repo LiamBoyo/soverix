@@ -16,7 +16,14 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {useLingui} from '@lingui/react/macro';
-import {GlobeHemisphereWestIcon, MagnifyingGlassIcon, ProhibitIcon, UsersThreeIcon} from '@phosphor-icons/react';
+import {
+	CrownSimpleIcon,
+	GlobeHemisphereWestIcon,
+	MagnifyingGlassIcon,
+	ProhibitIcon,
+	ShieldCheckIcon,
+	UsersThreeIcon,
+} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useState} from 'react';
 
@@ -39,6 +46,16 @@ const UserRow = observer(
 						{userId}
 					</span>
 				</span>
+				{permissions?.role === 'owner' && (
+					<Tag tone="brand" icon={CrownSimpleIcon} data-flx="soverix-social.admin.user-row.owner">
+						{i18n._(S.roleOwner)}
+					</Tag>
+				)}
+				{permissions?.role === 'admin' && (
+					<Tag icon={ShieldCheckIcon} data-flx="soverix-social.admin.user-row.admin">
+						{i18n._(S.roleAdmin)}
+					</Tag>
+				)}
 				{permissions?.can_post_public && (
 					<Tag tone="brand" icon={GlobeHemisphereWestIcon} data-flx="soverix-social.admin.user-row.public">
 						{i18n._(S.adminBadgePublic)}

@@ -72,6 +72,7 @@ const TABLES = [
 	'user_permissions',
 	'user_preferences',
 	'social_settings',
+	'known_staff',
 ];
 
 export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
@@ -98,7 +99,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits, now));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
-	const permissions = new PermissionService(db, now);
+	const permissions = new PermissionService(db, now, config.adminUserIds);
 	const settings = new SettingsService(db, config.limits, config.rateLimits);
 	await settings.load();
 	const moderation = new ModerationService(db, ids, posts, comments, permissions, settings, signer, rateLimiter, now);
@@ -159,7 +160,10 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 			return {status: response.status, body: await response.json()};
 		},
 		reset: async () => {
-			await db.exec(`TRUNCATE ${TABLES.join(', ')}`);
+			// mod_actions is append-only (migration 5); tests empty it with the trigger off.
+			await db.exec(`ALTER TABLE mod_actions DISABLE TRIGGER mod_actions_no_truncate;
+				TRUNCATE ${TABLES.join(', ')};
+				ALTER TABLE mod_actions ENABLE TRIGGER mod_actions_no_truncate`);
 		},
 	};
 }

@@ -400,7 +400,7 @@ describe('migrations 3-4 on a phase 2 database', () => {
 			await db.query(`INSERT INTO posts (id, author_user_id, visibility, body) VALUES (10, 1, 'friends', 'new')`);
 			await db.query(`INSERT INTO post_revisions (post_id, revision, body, written_at) VALUES (10, 1, 'old', now())`);
 
-			expect(await runMigrations(db)).toEqual([3, 4]);
+			expect(await runMigrations(db)).toEqual([3, 4, 5]);
 			expect(await runMigrations(db)).toEqual([]);
 			const [post] = await db.query<{poll_id: string | null; body: string}>('SELECT poll_id, body FROM posts');
 			expect(post).toEqual({poll_id: null, body: 'new'});

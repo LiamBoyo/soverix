@@ -13,13 +13,25 @@ export interface Viewer {
 	readonly friendIds: ReadonlySet<string>;
 	/** Users blocked in either direction, as far as the block snapshots know. */
 	readonly blockedEitherWay: ReadonlySet<string>;
-	/** Social admin: Fluxer staff, or listed in SOCIAL_ADMIN_USER_IDS. */
+	/**
+	 * Social admin: an owner, or Fluxer staff who is not banned from posting (a banned admin loses
+	 * the admin rights for the ban's duration).
+	 */
 	readonly isAdmin: boolean;
+	/** Listed in SOCIAL_ADMIN_USER_IDS: always admin, cannot be banned from the UI, bans and unbans admins. */
+	readonly isOwner: boolean;
 }
 
 interface CachedUser {
 	readonly id: string;
 	readonly staff: boolean;
+	/** When the Fluxer API last confirmed this (for the shorter admin recheck). */
+	readonly fetchedAt: number;
+}
+
+export interface AuthenticateOptions {
+	/** Refetch the user when the cached staff flag is older than this (the /v1/mod routes). */
+	readonly maxUserAgeMs?: number;
 }
 
 const MAX_TOKEN_LENGTH = 4096;
@@ -60,6 +72,7 @@ export class AuthService {
 	private readonly relationshipsByUser: TtlCache<CachedRelationships>;
 	private readonly betaUserIds: ReadonlySet<string> | null;
 	private readonly adminUserIds: ReadonlySet<string>;
+	private readonly now: () => number;
 	private readonly rateLimiter: RateLimiter | null;
 
 	public constructor(
@@ -72,7 +85,7 @@ export class AuthService {
 			negativeAuthTtlMs?: number;
 			/** Closed beta allow-list; `null` lets every (non-bot) user in. */
 			betaUserIds?: ReadonlySet<string> | null;
-			/** Social admins besides Fluxer staff. */
+			/** Social owners (SOCIAL_ADMIN_USER_IDS). */
 			adminUserIds?: ReadonlySet<string>;
 			/** Limits token lookups at the Soverix API per client IP (`auth_lookup`). */
 			rateLimiter?: RateLimiter | null;
@@ -81,6 +94,7 @@ export class AuthService {
 	) {
 		this.betaUserIds = options.betaUserIds ?? null;
 		this.adminUserIds = options.adminUserIds ?? new Set();
+		this.now = options.now ?? Date.now;
 		this.rateLimiter = options.rateLimiter ?? null;
 		this.userByToken = new TtlCache(options.authTtlMs, CACHE_MAX_ENTRIES, options.now);
 		this.rejectedTokens = new TtlCache(options.negativeAuthTtlMs ?? 0, CACHE_MAX_ENTRIES, options.now);
@@ -91,9 +105,13 @@ export class AuthService {
 	 * Resolves the Authorization header to a viewer. The header is forwarded to Fluxer unchanged,
 	 * so it works with the session token the web and desktop clients already send.
 	 */
-	public async authenticate(authorization: string | undefined, clientIpHeader: string | undefined): Promise<Viewer> {
+	public async authenticate(
+		authorization: string | undefined,
+		clientIpHeader: string | undefined,
+		options: AuthenticateOptions = {},
+	): Promise<Viewer> {
 		const token = authorization?.trim() ?? '';
-		const user = await this.resolveUser(token, clientIpHeader);
+		const user = await this.resolveUser(token, clientIpHeader, options.maxUserAgeMs);
 		if (user === null) {
 			throw Errors.unauthorized();
 		}
@@ -119,11 +137,15 @@ export class AuthService {
 		}
 
 		const blockedEitherWay = await this.loadBlockedEitherWay(userId);
+		const isOwner = this.adminUserIds.has(userId);
+		// Owners cannot be banned from the UI; for staff a posting ban also suspends the admin rights.
+		const isAdmin = isOwner || (user.staff && !(await this.isPostingBanned(userId)));
 		return {
 			userId,
 			friendIds: new Set(cached.relationships.friendIds),
 			blockedEitherWay,
-			isAdmin: user.staff || this.adminUserIds.has(userId),
+			isAdmin,
+			isOwner,
 		};
 	}
 
@@ -155,6 +177,7 @@ export class AuthService {
 	private async resolveUser(
 		authorization: string | undefined,
 		clientIpHeader: string | undefined,
+		maxAgeMs?: number,
 	): Promise<CachedUser | null> {
 		const token = authorization?.trim() ?? '';
 		if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
@@ -163,7 +186,7 @@ export class AuthService {
 		const call = caller(token, clientIpHeader);
 		const tokenKey = tokenCacheKey(token);
 		const cached = this.userByToken.get(tokenKey);
-		if (cached !== undefined) {
+		if (cached !== undefined && (maxAgeMs === undefined || this.now() - cached.fetchedAt <= maxAgeMs)) {
 			return cached;
 		}
 		const rejected = this.rejectedTokens.get(tokenKey);
@@ -183,9 +206,31 @@ export class AuthService {
 			this.rejectedTokens.set(tokenKey, 'bot');
 			throw Errors.botsNotAllowed();
 		}
-		const resolved = {id: user.id, staff: user.staff};
+		const resolved = {id: user.id, staff: user.staff, fetchedAt: this.now()};
 		this.userByToken.set(tokenKey, resolved);
+		await this.recordStaff(user.id, user.staff);
 		return resolved;
+	}
+
+	/** Remembers who is staff, so only owners may ban them (ModerationService). */
+	private async recordStaff(userId: string, staff: boolean): Promise<void> {
+		if (staff) {
+			await this.db.query(
+				'INSERT INTO known_staff (user_id) VALUES ($1) ON CONFLICT (user_id) DO UPDATE SET checked_at = now()',
+				[userId],
+			);
+		} else {
+			await this.db.query('DELETE FROM known_staff WHERE user_id = $1', [userId]);
+		}
+	}
+
+	private async isPostingBanned(userId: string): Promise<boolean> {
+		const rows = await this.db.query(
+			`SELECT 1 FROM user_permissions
+			 WHERE user_id = $1 AND banned_at IS NOT NULL AND (banned_until IS NULL OR banned_until > $2)`,
+			[userId, new Date(this.now())],
+		);
+		return rows.length > 0;
 	}
 
 	private async syncBlockSnapshot(userId: string, blockedIds: ReadonlyArray<string>): Promise<void> {

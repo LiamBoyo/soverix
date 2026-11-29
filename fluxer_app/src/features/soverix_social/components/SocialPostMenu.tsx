@@ -131,7 +131,9 @@ const POLICIES: ReadonlyArray<{value: CommentPolicy; label: typeof S.policyEvery
 function postGroups(i18n: I18n, post: SocialPost, onEdit: () => void, onClose: () => void): Array<MenuGroupType> {
 	const own = post.can_edit === true;
 	const main: MenuGroupType['items'] = [];
-	if (own) {
+	// A public post stays editable only while the author may post to Everyone (the service checks it too).
+	const editable = own && (post.visibility !== 'public' || SocialFeed.me?.can_post_public === true);
+	if (editable) {
 		main.push({
 			icon: <EditIcon size={20} data-flx="soverix-social.social-post-menu.post-groups.edit-icon" />,
 			label: i18n._(S.menuEdit),

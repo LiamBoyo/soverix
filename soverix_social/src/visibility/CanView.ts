@@ -35,6 +35,9 @@ export function canView(viewer: Viewer, post: VisibilityFacts): boolean {
 			return viewer.friendIds.has(post.authorUserId);
 		case 'public':
 			// Everyone feed: any Social user who is not blocked either way. Posting it needs a right.
+			// KNOWN GAP (K1, SECURITY-REVIEW-social-20261129.md): `blockedEitherWay` only knows a block
+			// once the blocker has used Social after it. Must be fixed with an internal Soverix endpoint in
+			// the Fluxer API before the Everyone feed is opened to everyone (PLAN-social-20261201.3.md).
 			return true;
 		case 'selected':
 		case 'community':

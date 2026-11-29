@@ -13,6 +13,7 @@ export type RateLimitAction =
 	| 'edit'
 	| 'vote'
 	| 'report'
+	| 'moderation'
 	| 'ip_request'
 	| 'auth_lookup';
 

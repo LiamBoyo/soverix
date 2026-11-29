@@ -74,6 +74,8 @@ export interface SocialPostingBan {
 export interface SocialMe {
 	readonly user_id: string;
 	readonly is_admin: boolean;
+	/** SOCIAL_ADMIN_USER_IDS; missing on services before 20261201.3. */
+	readonly is_owner?: boolean;
 	readonly can_post_public: boolean;
 	readonly posting_ban: SocialPostingBan | null;
 	readonly preferences: {readonly default_feed: SocialFeedScope};
@@ -81,8 +83,12 @@ export interface SocialMe {
 	readonly open_reports?: number;
 }
 
+export type SocialRole = 'owner' | 'admin' | 'user';
+
 export interface SocialUserPermissions {
 	readonly user_id: string;
+	/** Missing on services before 20261201.3. */
+	readonly role?: SocialRole;
 	readonly can_post_public: boolean;
 	readonly posting_ban: SocialPostingBan | null;
 	readonly updated_by: string | null;
@@ -341,7 +347,11 @@ export const SocialApi = {
 		user: (userId: string) => request<SocialUserPermissions>('GET', `/mod/users/${userId}`),
 		updateUser: (
 			userId: string,
-			change: {can_post_public?: boolean; ban?: {duration: SocialBanDuration; reason: string} | null},
+			change: {
+				can_post_public?: boolean;
+				ban?: {duration: SocialBanDuration; reason: string} | null;
+				demote_public_posts?: boolean;
+			},
 		) => request<SocialUserPermissions>('PUT', `/mod/users/${userId}`, {json: change}),
 		settings: () => request<{settings: ReadonlyArray<SocialSetting>}>('GET', '/mod/settings'),
 		updateSettings: (values: Record<string, number | null>) =>

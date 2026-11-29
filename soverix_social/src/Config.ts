@@ -52,8 +52,11 @@ const ConfigSchema = z.object({
 		),
 	SOCIAL_SNOWFLAKE_WORKER_ID: intFromEnv(0, 0, 1023),
 	SOCIAL_BETA_USER_IDS: userIdListFromEnv,
-	// Social admins besides Fluxer staff (is_staff): the way back in if the staff flag is lost.
+	// Social owners: admins regardless of the staff flag, cannot be banned from the UI, may ban and
+	// unban admins. Also the way back in if the staff flag is lost.
 	SOCIAL_ADMIN_USER_IDS: userIdListFromEnv,
+	// How old the staff flag may be on /v1/mod requests (the rest use SOCIAL_AUTH_CACHE_TTL_SECONDS).
+	SOCIAL_ADMIN_RECHECK_SECONDS: intFromEnv(15, 0, 600),
 	// Must match the Fluxer API's FLUXER_CLIENT_IP_HEADER_NAME: the header the edge passes on with the
 	// user's IP, which Social forwards unchanged when it calls the API on the user's behalf.
 	SOCIAL_CLIENT_IP_HEADER: z
@@ -79,7 +82,8 @@ const ConfigSchema = z.object({
 	SOCIAL_IMAGE_QUEUE_MAX_WAITING: intFromEnv(8, 0, 1000),
 
 	SOCIAL_MEDIA_SIGNING_SECRET: z.string().min(32),
-	SOCIAL_MEDIA_URL_TTL_SECONDS: intFromEnv(3600, 60, 86_400),
+	// A signed link lives between 1x and 2x this; the ceiling keeps a leaked link short-lived (12 h at most).
+	SOCIAL_MEDIA_URL_TTL_SECONDS: intFromEnv(3600, 60, 21_600),
 	SOCIAL_MEDIA_ORPHAN_TTL_SECONDS: intFromEnv(3600, 60, 7 * 86_400),
 	SOCIAL_MEDIA_CLEANUP_INTERVAL_SECONDS: intFromEnv(600, 10, 86_400),
 	SOCIAL_DELETED_MEDIA_RETENTION_DAYS: intFromEnv(30, 0, 3650),
@@ -105,6 +109,8 @@ const ConfigSchema = z.object({
 	SOCIAL_RATE_EDITS_PER_HOUR: intFromEnv(60, 1, 10_000),
 	SOCIAL_RATE_VOTES_PER_HOUR: intFromEnv(300, 1, 10_000),
 	SOCIAL_RATE_REPORTS_PER_HOUR: intFromEnv(20, 1, 10_000),
+	// Changing /v1/mod requests per admin.
+	SOCIAL_RATE_MODERATION_PER_HOUR: intFromEnv(300, 1, 10_000),
 	// Per client IP (the SOCIAL_CLIENT_IP_HEADER value; IPv6 per /64).
 	SOCIAL_RATE_IP_REQUESTS_PER_MINUTE: intFromEnv(600, 1, 100_000),
 	SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE: intFromEnv(30, 1, 10_000),
@@ -124,7 +130,7 @@ export interface SocialConfig {
 	readonly snowflakeWorkerId: number;
 	/** When set, only these users may use Social (closed beta). `null` means everyone. */
 	readonly betaUserIds: ReadonlySet<string> | null;
-	/** Social admins in addition to Fluxer staff. */
+	/** Social owners (SOCIAL_ADMIN_USER_IDS): admins in addition to Fluxer staff, see the env comment. */
 	readonly adminUserIds: ReadonlySet<string>;
 	/** Lower-case name of the header that carries the user's IP from the edge (see SOCIAL_CLIENT_IP_HEADER). */
 	readonly clientIpHeader: string;
@@ -162,6 +168,8 @@ export interface SocialConfig {
 		readonly authTtlMs: number;
 		readonly relationshipTtlMs: number;
 		readonly negativeAuthTtlMs: number;
+		/** Maximum age of the staff flag on /v1/mod requests. */
+		readonly adminRecheckMs: number;
 	};
 	readonly fluxerTimeoutMs: number;
 	readonly rateLimits: {
@@ -172,6 +180,7 @@ export interface SocialConfig {
 		readonly edit: RateLimitRule;
 		readonly vote: RateLimitRule;
 		readonly report: RateLimitRule;
+		readonly moderation: RateLimitRule;
 		/** Every /v1 request, keyed by client IP. */
 		readonly ip_request: RateLimitRule;
 		/** Token lookups at the Soverix API (cache misses), keyed by client IP. */
@@ -231,6 +240,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			authTtlMs: c.SOCIAL_AUTH_CACHE_TTL_SECONDS * 1000,
 			relationshipTtlMs: c.SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS * 1000,
 			negativeAuthTtlMs: c.SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS * 1000,
+			adminRecheckMs: c.SOCIAL_ADMIN_RECHECK_SECONDS * 1000,
 		},
 		fluxerTimeoutMs: c.SOCIAL_FLUXER_TIMEOUT_MS,
 		rateLimits: {
@@ -241,6 +251,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			edit: {limit: c.SOCIAL_RATE_EDITS_PER_HOUR, windowMs: 60 * 60 * 1000},
 			vote: {limit: c.SOCIAL_RATE_VOTES_PER_HOUR, windowMs: 60 * 60 * 1000},
 			report: {limit: c.SOCIAL_RATE_REPORTS_PER_HOUR, windowMs: 60 * 60 * 1000},
+			moderation: {limit: c.SOCIAL_RATE_MODERATION_PER_HOUR, windowMs: 60 * 60 * 1000},
 			ip_request: {limit: c.SOCIAL_RATE_IP_REQUESTS_PER_MINUTE, windowMs: 60 * 1000},
 			auth_lookup: {limit: c.SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE, windowMs: 60 * 1000},
 		},

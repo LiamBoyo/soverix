@@ -218,6 +218,29 @@ CREATE INDEX reports_status_idx ON reports (status, id DESC);
 CREATE INDEX posts_public_idx ON posts (id DESC) WHERE visibility = 'public' AND deleted_at IS NULL;
 `,
 	},
+	{
+		id: 5,
+		name: 'phase3_security',
+		sql: `
+-- Users the Fluxer API reported as staff when they last used Social. Only owners
+-- (SOCIAL_ADMIN_USER_IDS) may ban or unban them. A staff user who never used Social is unknown here.
+CREATE TABLE known_staff (
+	user_id bigint PRIMARY KEY,
+	checked_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- The moderation log is append-only: the service never changes it, and the database refuses it too.
+CREATE FUNCTION mod_actions_append_only() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+	RAISE EXCEPTION 'mod_actions is append-only (% refused)', TG_OP USING ERRCODE = 'insufficient_privilege';
+END
+$fn$;
+CREATE TRIGGER mod_actions_no_change BEFORE UPDATE OR DELETE ON mod_actions
+	FOR EACH ROW EXECUTE FUNCTION mod_actions_append_only();
+CREATE TRIGGER mod_actions_no_truncate BEFORE TRUNCATE ON mod_actions
+	FOR EACH STATEMENT EXECUTE FUNCTION mod_actions_append_only();
+`,
+	},
 ];
 
 export async function runMigrations(db: Database): Promise<Array<number>> {

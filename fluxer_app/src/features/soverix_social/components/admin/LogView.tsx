@@ -41,7 +41,7 @@ type Category = '' | 'deletes' | 'bans' | 'unbans' | 'public' | 'settings' | 're
 const CATEGORIES: ReadonlyArray<{value: Category; label: MessageDescriptor; actions: ReadonlyArray<string>}> = [
 	{value: '', label: S.adminLogAllActions, actions: []},
 	{value: 'deletes', label: S.logDeletes, actions: ['delete_post', 'delete_comment']},
-	{value: 'bans', label: S.logBans, actions: ['ban']},
+	{value: 'bans', label: S.logBans, actions: ['ban', 'ban_denied']},
 	{value: 'unbans', label: S.logUnbans, actions: ['unban']},
 	{value: 'public', label: S.logPublic, actions: ['grant_public', 'revoke_public']},
 	{value: 'settings', label: S.logSettings, actions: ['update_settings']},
@@ -58,6 +58,7 @@ const ACTION_LABELS: Readonly<Record<string, MessageDescriptor>> = {
 	update_settings: S.actionUpdateSettings,
 	resolve_report: S.actionResolveReport,
 	dismiss_report: S.actionDismissReport,
+	ban_denied: S.actionBanDenied,
 };
 
 const ACTION_ICON: Readonly<Record<string, {icon: Icon; tone?: string}>> = {
@@ -70,6 +71,7 @@ const ACTION_ICON: Readonly<Record<string, {icon: Icon; tone?: string}>> = {
 	update_settings: {icon: SlidersHorizontalIcon},
 	resolve_report: {icon: FlagIcon, tone: styles.logIconPositive},
 	dismiss_report: {icon: FlagIcon},
+	ban_denied: {icon: ProhibitIcon},
 };
 
 const BAN_LABELS: Readonly<Record<SocialBanDuration, MessageDescriptor>> = {
@@ -86,8 +88,19 @@ function describeChange(i18n: I18n, action: SocialModAction): string | null {
 	switch (action.action) {
 		case 'grant_public':
 			return i18n._(S.logChangePublicOn);
-		case 'revoke_public':
-			return i18n._(S.logChangePublicOff);
+		case 'revoke_public': {
+			const demoted = action.details?.demoted_posts;
+			const off = i18n._(S.logChangePublicOff);
+			return typeof demoted === 'number' && demoted > 0
+				? `${off} · ${i18n._(S.logChangeDemoted, {count: demoted})}`
+				: off;
+		}
+		case 'ban_denied': {
+			const code = action.details?.code;
+			if (code === 'CANNOT_BAN_OWNER') return i18n._(S.errorCannotBanOwner);
+			if (code === 'ADMIN_BAN_REQUIRES_OWNER') return i18n._(S.errorAdminBanRequiresOwner);
+			return null;
+		}
 		case 'ban': {
 			const duration = action.details?.duration as SocialBanDuration | undefined;
 			return duration && BAN_LABELS[duration] ? i18n._(S.logChangeBan, {duration: i18n._(BAN_LABELS[duration])}) : null;

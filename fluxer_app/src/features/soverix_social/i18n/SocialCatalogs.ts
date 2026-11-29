@@ -260,7 +260,15 @@ export type SocialKey =
 	| 'logTargetPost'
 	| 'logTargetComment'
 	| 'logReason'
-	| 'adminHandled';
+	| 'adminHandled'
+	| 'errorCannotBanOwner'
+	| 'errorAdminBanRequiresOwner'
+	| 'roleOwner'
+	| 'roleAdmin'
+	| 'modDemotePublic'
+	| 'actionBanDenied'
+	| 'logChangeDemoted'
+	| 'settingRateModeration';
 
 export type SocialCatalog = Record<SocialKey, CompiledMessage>;
 
@@ -515,6 +523,14 @@ export const EN_CATALOG: SocialCatalog = {
 	logTargetComment: ['comment ', ['id']],
 	logReason: ['Reason: ', ['reason']],
 	adminHandled: [['status'], ' by'],
+	errorCannotBanOwner: ['Owners cannot be banned.'],
+	errorAdminBanRequiresOwner: ['Only an owner can ban or unban an admin.'],
+	roleOwner: ['Owner'],
+	roleAdmin: ['Admin'],
+	modDemotePublic: ['When turning it off, make their public posts friends-only'],
+	actionBanDenied: ['Tried to change a ban (refused)'],
+	logChangeDemoted: [['count'], ' public posts became friends-only'],
+	settingRateModeration: ['Admin actions per hour'],
 };
 
 export const HU_CATALOG: SocialCatalog = {
@@ -776,4 +792,12 @@ export const HU_CATALOG: SocialCatalog = {
 	logTargetComment: ['komment ', ['id']],
 	logReason: ['Indok: ', ['reason']],
 	adminHandled: [['status'], ', kezelte:'],
+	errorCannotBanOwner: ['Tulajdonost nem lehet letiltani.'],
+	errorAdminBanRequiresOwner: ['Admint csak tulajdonos tilthat le vagy oldhat fel.'],
+	roleOwner: ['Tulajdonos'],
+	roleAdmin: ['Admin'],
+	modDemotePublic: ['Kikapcsoláskor a meglévő nyilvános posztjai legyenek barátiak'],
+	actionBanDenied: ['Tiltás módosítását kísérelte meg (elutasítva)'],
+	logChangeDemoted: [['count'], ' nyilvános poszt barátira állítva'],
+	settingRateModeration: ['Admin-művelet óránként'],
 };

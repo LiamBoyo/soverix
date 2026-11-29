@@ -8,6 +8,7 @@ import type {AuthService, Viewer} from './auth/AuthService.ts';
 import {POST_MAX_LENGTH_CEILING, type SocialConfig} from './Config.ts';
 import type {CommentService} from './comments/CommentService.ts';
 import type {Database} from './db/Database.ts';
+import {errorForLog} from './ErrorLog.ts';
 import {Errors, SocialError} from './Errors.ts';
 import type {Logger} from './Logger.ts';
 import {ACCEPTED_IMAGE_TYPES} from './media/ImageProcessor.ts';
@@ -21,7 +22,7 @@ import {clientIpKey, type RateLimiter} from './RateLimiter.ts';
 import {isSnowflake} from './Snowflake.ts';
 
 export interface AppDependencies {
-	readonly config: Pick<SocialConfig, 'allowedOrigins' | 'limits' | 'clientIpHeader'>;
+	readonly config: Pick<SocialConfig, 'allowedOrigins' | 'limits' | 'clientIpHeader' | 'cache'>;
 	readonly db: Database;
 	readonly auth: AuthService;
 	readonly posts: PostService;
@@ -156,6 +157,8 @@ const ModUserBody = z
 			.strict()
 			.nullable()
 			.optional(),
+		// With can_post_public: false. Default true: the user's public posts become friends posts.
+		demote_public_posts: z.boolean().optional(),
 	})
 	.strict()
 	.refine((value) => value.can_post_public !== undefined || value.ban !== undefined, 'Nothing to change');
@@ -168,6 +171,7 @@ const MOD_ACTIONS = [
 	'grant_public',
 	'revoke_public',
 	'ban',
+	'ban_denied',
 	'unban',
 	'update_settings',
 	'resolve_report',
@@ -247,10 +251,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			}
 			return c.json({code: error.code, message: error.message, ...error.extra}, error.status);
 		}
-		deps.logger.error('unhandled error', {
-			path: c.req.path,
-			error: error instanceof Error ? error.stack : String(error),
-		});
+		// No values from the database or the request end up in the log (errorForLog).
+		deps.logger.error('unhandled error', {path: c.req.routePath, ...errorForLog(error)});
 		return c.json({code: 'INTERNAL_ERROR', message: 'Something went wrong'}, 500);
 	});
 
@@ -385,9 +387,11 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	app.patch('/v1/posts/:postId', jsonLimit, async (c) => {
 		const postId = idParam(c, 'postId', Errors.postUnavailable);
 		const body = parseWith(EditPostBody, await readJson(c));
-		await deps.permissions.assertCanWrite(c.get('viewer'));
+		const viewer = c.get('viewer');
+		await deps.permissions.assertCanWrite(viewer);
 		return c.json(
-			await deps.posts.edit(c.get('viewer'), postId, {
+			await deps.posts.edit(viewer, postId, {
+				canPostPublic: await deps.permissions.canPostPublic(viewer),
 				body: body.body,
 				mediaIds: body.media_ids,
 				commentPolicy: body.comment_policy,
@@ -496,7 +500,14 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 
 	// Admin page (Social admins: Fluxer staff or SOCIAL_ADMIN_USER_IDS). Everything else answers 403.
 	app.use('/v1/mod/*', async (c, next) => {
-		deps.moderation.assertAdmin(c.get('viewer'));
+		// A fresher staff flag than the general auth cache, so a revoked admin is out within seconds.
+		const viewer = await deps.auth.authenticate(
+			c.req.header('Authorization'),
+			c.req.header(deps.config.clientIpHeader),
+			{maxUserAgeMs: deps.config.cache.adminRecheckMs},
+		);
+		deps.moderation.assertAdmin(viewer);
+		c.set('viewer', viewer);
 		await next();
 	});
 
@@ -542,7 +553,11 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 		const userId = idParam(c, 'userId', () => Errors.validation('Unknown user id', {field: 'userId'}));
 		const body = parseWith(ModUserBody, await readJson(c));
 		return c.json(
-			await deps.moderation.updateUser(c.get('viewer'), userId, {canPostPublic: body.can_post_public, ban: body.ban}),
+			await deps.moderation.updateUser(c.get('viewer'), userId, {
+				canPostPublic: body.can_post_public,
+				ban: body.ban,
+				demotePublicPosts: body.demote_public_posts,
+			}),
 		);
 	});
 
@@ -586,6 +601,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			if (!(file instanceof File)) {
 				throw Errors.validation('Expected a multipart/form-data body with a "file" field', {field: 'file'});
 			}
+			// A banned user may not upload either (the images could not be posted anyway).
+			await deps.permissions.assertCanWrite(c.get('viewer'));
 			const media = await deps.media.upload(c.get('viewer'), new Uint8Array(await file.arrayBuffer()));
 			return c.json(media, 201);
 		},

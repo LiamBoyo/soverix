@@ -885,3 +885,14 @@
 .numberInput {
 	width: 7rem;
 }
+
+/* Role tag in the moderation dialog (20261201.3) */
+.roleTag {
+	margin-inline-start: 0.375rem;
+	padding: 0.0625rem 0.5rem;
+	border-radius: var(--radius-full, 9999px);
+	background-color: var(--background-modifier-accent);
+	color: var(--text-primary);
+	font-size: 0.75rem;
+	font-weight: 600;
+}

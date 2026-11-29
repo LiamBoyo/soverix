@@ -27,6 +27,13 @@ export class FakeFluxer implements FluxerApi {
 		return token;
 	}
 
+	/** Grants or takes the Fluxer staff flag (what /users/@me reports as is_staff). */
+	public setStaff(id: string, staff: boolean): void {
+		for (const [token, user] of this.tokens) {
+			if (user.id === id) this.tokens.set(token, {...user, staff});
+		}
+	}
+
 	public befriend(a: string, b: string): void {
 		this.set(this.friends, a).add(b);
 		this.set(this.friends, b).add(a);

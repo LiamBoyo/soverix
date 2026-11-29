@@ -49,7 +49,7 @@ async function main(): Promise<void> {
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, logger);
-	const permissions = new PermissionService(db);
+	const permissions = new PermissionService(db, Date.now, config.adminUserIds);
 	const settings = new SettingsService(db, config.limits, config.rateLimits);
 	await settings.load();
 	const moderation = new ModerationService(db, ids, posts, comments, permissions, settings, signer, rateLimiter);

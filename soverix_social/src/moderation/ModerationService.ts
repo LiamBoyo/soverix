@@ -3,7 +3,7 @@
 import type {Viewer} from '../auth/AuthService.ts';
 import type {CommentService} from '../comments/CommentService.ts';
 import type {Database, Queryable} from '../db/Database.ts';
-import {Errors} from '../Errors.ts';
+import {Errors, type SocialError} from '../Errors.ts';
 import type {MediaSigner} from '../media/MediaSigner.ts';
 import {mediaJson} from '../posts/PostHydrator.ts';
 import type {PostService} from '../posts/PostService.ts';
@@ -189,6 +189,7 @@ export class ModerationService {
 		input: {status: Exclude<ReportStatus, 'open'>; resolution: string | null},
 	): Promise<ReportJson> {
 		this.assertAdmin(viewer);
+		this.rateLimiter.consume('moderation', viewer.userId);
 		const resolution = cleanText(input.resolution, 'resolution', MOD_REASON_MAX_LENGTH);
 		return await this.db.transaction(async (tx) => {
 			const [row] = await tx.query<ReportRow>(`SELECT ${REPORT_COLUMNS} FROM reports WHERE id = $1 FOR UPDATE`, [
@@ -219,6 +220,7 @@ export class ModerationService {
 	/** Deletes any post; open reports about it are resolved. */
 	public async deletePost(viewer: Viewer, postId: string, reason: string | null): Promise<void> {
 		this.assertAdmin(viewer);
+		this.rateLimiter.consume('moderation', viewer.userId);
 		const text = cleanText(reason, 'reason', MOD_REASON_MAX_LENGTH);
 		await this.db.transaction(async (tx) => {
 			const row = await this.posts.moderatorDelete(tx, viewer.userId, postId);
@@ -237,6 +239,7 @@ export class ModerationService {
 
 	public async deleteComment(viewer: Viewer, commentId: string, reason: string | null): Promise<void> {
 		this.assertAdmin(viewer);
+		this.rateLimiter.consume('moderation', viewer.userId);
 		const text = cleanText(reason, 'reason', MOD_REASON_MAX_LENGTH);
 		await this.db.transaction(async (tx) => {
 			const row = await this.comments.moderatorDelete(tx, viewer.userId, commentId);
@@ -263,13 +266,26 @@ export class ModerationService {
 		return await this.permissions.get(userId);
 	}
 
-	/** Grants or revokes Everyone posting, bans or lifts a ban. Each change is logged. */
+	/**
+	 * Grants or revokes Everyone posting, bans or lifts a ban. Each change is logged.
+	 * - Owners (SOCIAL_ADMIN_USER_IDS) cannot be banned here.
+	 * - Admins (known staff) are banned and unbanned by owners only; a banned admin is not an admin
+	 *   for the ban's duration (AuthService), so cannot lift their own ban.
+	 * - Revoking Everyone posting turns the user's public posts into friends posts unless
+	 *   `demotePublicPosts` is false (staff and owners keep theirs).
+	 * Refused bans are logged too (`ban_denied`).
+	 */
 	public async updateUser(
 		viewer: Viewer,
 		userId: string,
-		input: {canPostPublic?: boolean; ban?: {duration: BanDuration; reason: string} | null},
+		input: {
+			canPostPublic?: boolean;
+			ban?: {duration: BanDuration; reason: string} | null;
+			demotePublicPosts?: boolean;
+		},
 	): Promise<UserPermissionsJson> {
 		this.assertAdmin(viewer);
+		this.rateLimiter.consume('moderation', viewer.userId);
 		let ban: {until: Date | null; reason: string} | null | undefined;
 		if (input.ban === null) {
 			ban = null;
@@ -285,23 +301,61 @@ export class ModerationService {
 				input.ban.duration === 'permanent' ? null : new Date(this.now() + BAN_DAYS[input.ban.duration] * DAY_MS);
 			ban = {until, reason};
 		}
+		const actorRole = viewer.isOwner ? 'owner' : 'admin';
+		const targetRole = await this.permissions.role(userId);
+		if (ban !== undefined) {
+			let refusal: SocialError | null = null;
+			if (targetRole === 'owner' && ban !== null) {
+				refusal = Errors.cannotBanOwner();
+			} else if (targetRole === 'admin' && actorRole !== 'owner') {
+				refusal = Errors.adminBanRequiresOwner();
+			}
+			if (refusal !== null) {
+				await this.log(this.db, viewer.userId, 'ban_denied', {
+					targetType: 'user',
+					targetId: userId,
+					reason: ban?.reason ?? null,
+					details: {code: refusal.code, actor_role: actorRole, target_role: targetRole, lift: ban === null},
+				});
+				throw refusal;
+			}
+		}
 		return await this.db.transaction(async (tx) => {
 			const before = await this.permissions.get(userId, tx);
 			const after = await this.permissions.set(tx, viewer.userId, userId, {canPostPublic: input.canPostPublic, ban});
 			if (before.can_post_public !== after.can_post_public) {
+				let demoted = 0;
+				if (!after.can_post_public && input.demotePublicPosts !== false && targetRole === 'user') {
+					const rows = await tx.query(
+						`UPDATE posts SET visibility = 'friends'
+						 WHERE author_user_id = $1 AND visibility = 'public' AND deleted_at IS NULL RETURNING id`,
+						[userId],
+					);
+					demoted = rows.length;
+				}
 				await this.log(tx, viewer.userId, after.can_post_public ? 'grant_public' : 'revoke_public', {
 					targetType: 'user',
 					targetId: userId,
+					details: after.can_post_public ? undefined : {demoted_posts: demoted},
 				});
 			}
 			if (ban === null && before.posting_ban !== null) {
-				await this.log(tx, viewer.userId, 'unban', {targetType: 'user', targetId: userId});
+				await this.log(tx, viewer.userId, 'unban', {
+					targetType: 'user',
+					targetId: userId,
+					details: {actor_role: actorRole, target_role: targetRole},
+				});
 			} else if (ban) {
 				await this.log(tx, viewer.userId, 'ban', {
 					targetType: 'user',
 					targetId: userId,
 					reason: ban.reason,
-					details: {until: ban.until?.toISOString() ?? null, duration: input.ban?.duration},
+					details: {
+						until: ban.until?.toISOString() ?? null,
+						duration: input.ban?.duration,
+						actor_role: actorRole,
+						target_role: targetRole,
+					},
 				});
 			}
 			return after;
@@ -318,6 +372,7 @@ export class ModerationService {
 		changes: Readonly<Record<string, number | null>>,
 	): Promise<Array<SettingJson>> {
 		this.assertAdmin(viewer);
+		this.rateLimiter.consume('moderation', viewer.userId);
 		const applied = await this.db.transaction(async (tx) => {
 			const result = await this.settings.update(tx, viewer.userId, changes);
 			if (Object.keys(result).length > 0) {

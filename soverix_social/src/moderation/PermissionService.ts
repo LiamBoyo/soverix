@@ -12,8 +12,12 @@ export interface PostingBanJson {
 	readonly since: string;
 }
 
+/** owner: SOCIAL_ADMIN_USER_IDS; admin: Fluxer staff as last seen by Social; user: everyone else. */
+export type SocialRole = 'owner' | 'admin' | 'user';
+
 export interface UserPermissionsJson {
 	readonly user_id: string;
+	readonly role: SocialRole;
 	/** Granted by an admin; admins can post to Everyone regardless. */
 	readonly can_post_public: boolean;
 	/** Null while the user is not banned (an expired ban reads as null). */
@@ -25,6 +29,7 @@ export interface UserPermissionsJson {
 export interface MeJson {
 	readonly user_id: string;
 	readonly is_admin: boolean;
+	readonly is_owner: boolean;
 	readonly can_post_public: boolean;
 	readonly posting_ban: PostingBanJson | null;
 	readonly preferences: {readonly default_feed: FeedScope};
@@ -50,11 +55,23 @@ export class PermissionService {
 	public constructor(
 		private readonly db: Queryable,
 		private readonly now: () => number = Date.now,
+		/** SOCIAL_ADMIN_USER_IDS. */
+		private readonly owners: ReadonlySet<string> = new Set(),
 	) {}
+
+	public isOwner(userId: string): boolean {
+		return this.owners.has(userId);
+	}
+
+	public async role(userId: string, db: Queryable = this.db): Promise<SocialRole> {
+		if (this.owners.has(userId)) return 'owner';
+		const rows = await db.query('SELECT 1 FROM known_staff WHERE user_id = $1', [userId]);
+		return rows.length > 0 ? 'admin' : 'user';
+	}
 
 	public async get(userId: string, db: Queryable = this.db): Promise<UserPermissionsJson> {
 		const [row] = await db.query<PermissionRow>(`SELECT ${COLUMNS} FROM user_permissions WHERE user_id = $1`, [userId]);
-		return this.toJson(userId, row);
+		return this.toJson(userId, row, await this.role(userId, db));
 	}
 
 	/** Users with a grant or a ban on record, most recently changed first. */
@@ -65,9 +82,21 @@ export class PermissionService {
 			 ORDER BY updated_at DESC, user_id DESC LIMIT $1`,
 			[limit],
 		);
+		const staff = new Set(
+			(
+				await this.db.query<{user_id: string}>(
+					'SELECT user_id::text AS user_id FROM known_staff WHERE user_id = ANY($1::bigint[])',
+					[rows.map((row) => row.user_id)],
+				)
+			).map((row) => row.user_id),
+		);
+		const roleOf = (userId: string): SocialRole => {
+			if (this.owners.has(userId)) return 'owner';
+			return staff.has(userId) ? 'admin' : 'user';
+		};
 		// An expired ban without a grant is history, not a current right.
 		return rows
-			.map((row) => this.toJson(row.user_id, row))
+			.map((row) => this.toJson(row.user_id, row, roleOf(row.user_id)))
 			.filter((entry) => entry.can_post_public || entry.posting_ban !== null);
 	}
 
@@ -97,6 +126,7 @@ export class PermissionService {
 			...(openReports === undefined ? {} : {open_reports: openReports}),
 			user_id: viewer.userId,
 			is_admin: viewer.isAdmin,
+			is_owner: viewer.isOwner,
 			can_post_public: viewer.isAdmin || permissions.can_post_public,
 			posting_ban: permissions.posting_ban,
 			preferences,
@@ -150,13 +180,18 @@ export class PermissionService {
 			 RETURNING ${COLUMNS}`,
 			[userId, canPostPublic, bannedAt, bannedUntil, reason, actorUserId],
 		);
-		return this.toJson(userId, row);
+		return this.toJson(userId, row, await this.role(userId, db));
 	}
 
-	private toJson(userId: string, row: PermissionRow | undefined): UserPermissionsJson {
-		const active = row?.banned_at != null && (row.banned_until === null || row.banned_until.getTime() > this.now());
+	private toJson(userId: string, row: PermissionRow | undefined, role: SocialRole): UserPermissionsJson {
+		// Owners are never banned, whatever an older row says.
+		const active =
+			role !== 'owner' &&
+			row?.banned_at != null &&
+			(row.banned_until === null || row.banned_until.getTime() > this.now());
 		return {
 			user_id: userId,
+			role,
 			can_post_public: row?.can_post_public ?? false,
 			posting_ban:
 				active && row?.banned_at

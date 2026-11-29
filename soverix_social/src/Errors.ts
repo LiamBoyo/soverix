@@ -49,6 +49,9 @@ export const Errors = {
 		new SocialError(403, 'POSTING_BANNED', 'This account may not post on Social', {until, reason}),
 	publicPostingNotAllowed: () =>
 		new SocialError(403, 'PUBLIC_POSTING_NOT_ALLOWED', 'Posting to Everyone needs a right from a Social admin'),
+	cannotBanOwner: () => new SocialError(403, 'CANNOT_BAN_OWNER', 'Owners cannot be banned from Social'),
+	adminBanRequiresOwner: () =>
+		new SocialError(403, 'ADMIN_BAN_REQUIRES_OWNER', 'Only an owner can ban or unban an admin'),
 	notModerator: () => new SocialError(403, 'NOT_MODERATOR', 'Only Social admins can do this'),
 	cannotReportOwn: () => new SocialError(400, 'CANNOT_REPORT_OWN', 'You cannot report your own content'),
 	reportNotFound: () => new SocialError(404, 'REPORT_NOT_FOUND', 'The report does not exist'),

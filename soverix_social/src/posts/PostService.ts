@@ -42,6 +42,11 @@ export interface EditPostInput {
 	readonly commentPolicy?: CommentPolicy;
 	/** The whole poll (options and settings). Only for a post that has one, and only before the first vote. */
 	readonly poll?: PollInput;
+	/**
+	 * Whether the author may post to Everyone right now. A public post stays editable only with the
+	 * right; after it is revoked the post can still be deleted.
+	 */
+	readonly canPostPublic?: boolean;
 }
 
 export interface PageInput {
@@ -114,6 +119,9 @@ export class PostService {
 				throw canView(viewer, visibilityFacts(current))
 					? Errors.forbidden('NOT_POST_AUTHOR', 'Only the author can edit this post')
 					: Errors.postUnavailable();
+			}
+			if (current.visibility === 'public' && input.canPostPublic !== true) {
+				throw Errors.publicPostingNotAllowed();
 			}
 			const currentMedia = await this.currentMedia(tx, postId);
 			const body = input.body === undefined ? current.body : input.body.trim();
