@@ -36,8 +36,14 @@ export const Errors = {
 	mediaNotFound: () => new SocialError(404, 'MEDIA_NOT_FOUND', 'The media does not exist'),
 	forbidden: (code: string, message: string) => new SocialError(403, code, message),
 	tooLarge: (message: string) => new SocialError(413, 'PAYLOAD_TOO_LARGE', message),
+	imageTooManyPixels: (maxPixels: number) =>
+		new SocialError(413, 'IMAGE_TOO_MANY_PIXELS', `An image may have at most ${maxPixels} pixels`, {
+			max_pixels: maxPixels,
+		}),
 	unsupportedMedia: (message: string) => new SocialError(415, 'UNSUPPORTED_MEDIA', message),
 	rateLimited: (retryAfterSeconds: number) =>
 		new SocialError(429, 'RATE_LIMITED', 'Too many requests', {retry_after: retryAfterSeconds}),
 	upstream: (message: string) => new SocialError(502, 'UPSTREAM_UNAVAILABLE', message),
+	mediaBusy: () =>
+		new SocialError(503, 'MEDIA_BUSY', 'Too many images are being processed, try again shortly', {retry_after: 5}),
 };

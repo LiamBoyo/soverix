@@ -22,7 +22,7 @@ import {useRef, useState} from 'react';
 
 const DEFAULT_POST_MAX_LENGTH = 2000;
 const DEFAULT_MAX_MEDIA = 4;
-const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/heif';
+const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp';
 
 function countCharacters(text: string): number {
 	let length = 0;

@@ -12,8 +12,12 @@ import type {SnowflakeGenerator} from '../Snowflake.ts';
 import {processImage} from './ImageProcessor.ts';
 import type {MediaSigner} from './MediaSigner.ts';
 import type {MediaStorage} from './MediaStorage.ts';
+import {WorkQueue} from './WorkQueue.ts';
 
 export class MediaService {
+	/** One image is decoded at a time (see ImageProcessor: sharp.concurrency(1), cache off). */
+	private readonly imageQueue: WorkQueue;
+
 	public constructor(
 		private readonly db: Database,
 		private readonly ids: SnowflakeGenerator,
@@ -23,7 +27,9 @@ export class MediaService {
 		private readonly limits: SocialConfig['limits'],
 		private readonly retention: Pick<SocialConfig['media'], 'orphanTtlSeconds' | 'deletedRetentionDays'>,
 		private readonly logger: Logger,
-	) {}
+	) {
+		this.imageQueue = new WorkQueue(1, limits.imageQueueMaxWaiting);
+	}
 
 	/** Stores an image that is not attached to a post yet. Unattached uploads expire. */
 	public async upload(viewer: Viewer, bytes: Uint8Array): Promise<MediaJson> {
@@ -34,10 +40,12 @@ export class MediaService {
 			throw Errors.validation('The file is empty', {field: 'file'});
 		}
 		this.rateLimiter.consume('upload', viewer.userId);
-		const image = await processImage(bytes, {
-			maxDimension: this.limits.maxImageDimension,
-			maxInputPixels: this.limits.maxImageInputPixels,
-		});
+		const image = await this.imageQueue.run(() =>
+			processImage(bytes, {
+				maxDimension: this.limits.maxImageDimension,
+				maxInputPixels: this.limits.maxImageInputPixels,
+			}),
+		);
 		const id = this.ids.next();
 		const storageKey = `media/${viewer.userId}/${id}.webp`;
 		await this.storage.put(storageKey, image.bytes, image.mime);

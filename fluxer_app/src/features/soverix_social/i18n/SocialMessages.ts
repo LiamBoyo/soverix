@@ -85,6 +85,11 @@ export const S = {
 		message: 'The image is too large (max {size} MB).',
 	}),
 	errorImageType: msg({id: 'soverix.social.error.image_type', message: 'This file type is not supported.'}),
+	errorImageTooManyPixels: msg({
+		id: 'soverix.social.error.image_too_many_pixels',
+		message: 'The image resolution is too high (max {mp} megapixels).',
+	}),
+	errorPayloadTooLarge: msg({id: 'soverix.social.error.payload_too_large', message: 'This is too large to send.'}),
 	errorTooManyImages: msg({id: 'soverix.social.error.too_many_images', message: 'At most {max} images per post.'}),
 	unknownUser: msg({id: 'soverix.social.unknown_user', message: 'Unknown user'}),
 } as const satisfies Record<SocialKey, MessageDescriptor>;

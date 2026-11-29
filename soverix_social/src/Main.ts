@@ -36,14 +36,16 @@ async function main(): Promise<void> {
 		{
 			authTtlMs: config.cache.authTtlMs,
 			relationshipTtlMs: config.cache.relationshipTtlMs,
+			negativeAuthTtlMs: config.cache.negativeAuthTtlMs,
 			betaUserIds: config.betaUserIds,
+			rateLimiter,
 		},
 	);
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, logger);
 
-	const app = createApp({config, db, auth, posts, comments, media, signer, logger});
+	const app = createApp({config, db, auth, posts, comments, media, signer, rateLimiter, logger});
 	const server = serve({fetch: app.fetch, port: config.port, hostname: config.host}, (info) => {
 		logger.info('listening', {port: info.port});
 	});

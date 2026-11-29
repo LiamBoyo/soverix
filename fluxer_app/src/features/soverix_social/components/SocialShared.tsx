@@ -16,7 +16,14 @@ export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLen
 	if (!(error instanceof SocialApiError)) return i18n._(S.errorGeneric);
 	switch (error.code) {
 		case 'RATE_LIMITED':
+		case 'MEDIA_BUSY':
 			return i18n._(S.errorRateLimited);
+		case 'IMAGE_TOO_MANY_PIXELS':
+			return typeof error.body.max_pixels === 'number'
+				? i18n._(S.errorImageTooManyPixels, {mp: Math.floor(error.body.max_pixels / 1_000_000)})
+				: i18n._(S.errorImageType);
+		case 'PAYLOAD_TOO_LARGE':
+			return i18n._(S.errorPayloadTooLarge);
 		case 'POST_UNAVAILABLE':
 			return i18n._(S.errorUnavailable);
 		case 'UNSUPPORTED_MEDIA':

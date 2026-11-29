@@ -37,8 +37,8 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | --- | --- | --- |
 | `SOCIAL_DATABASE_URL` | – (kötelező) | Postgres, saját `soverix_social` adatbázis |
 | `SOCIAL_MEDIA_SIGNING_SECRET` | – (kötelező, ≥ 32 karakter) | HMAC a média-URL-ekhez |
-| `SOCIAL_S3_ENDPOINT`, `SOCIAL_S3_ACCESS_KEY_ID`, `SOCIAL_S3_SECRET_ACCESS_KEY` | – (kötelező) | SeaweedFS S3 |
-| `SOCIAL_S3_BUCKET` | `soverix-social` | Induláskor létrehozza, ha `SOCIAL_S3_CREATE_BUCKET=true` |
+| `SOCIAL_S3_ENDPOINT`, `SOCIAL_S3_ACCESS_KEY_ID`, `SOCIAL_S3_SECRET_ACCESS_KEY` | – (kötelező) | S3 (élesben 2026-11-29 óta a Cloudflare R2 EU, `SOCIAL_S3_REGION=auto`) |
+| `SOCIAL_S3_BUCKET` | `soverix-social` | Induláskor létrehozza, ha `SOCIAL_S3_CREATE_BUCKET=true` (R2-n `false`: a bucket kézzel készül) |
 | `SOCIAL_FLUXER_API_URL` | `http://api:8080` | Belső Fluxer API (a `/v1` előtag nélkül) |
 | `SOCIAL_ALLOWED_ORIGINS` | `https://web.soverix.chat,fluxer-app://app` | CORS, cookie nélkül |
 | `SOCIAL_BETA_USER_IDS` | üres | Vesszővel vagy szóközzel elválasztott user ID-k. Ha be van állítva, csak ezek a userek használhatják a Socialt (a többiek `403 SOCIAL_NOT_ENABLED`-et kapnak, a kliens elrejti a menüpontot). Üresen mindenkié. |
@@ -48,10 +48,15 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_MAX_MEDIA_PER_POST` | `4` (0–10) | |
 | `SOCIAL_MAX_IMAGE_BYTES` | `10485760` | Feltöltési méretkorlát |
 | `SOCIAL_MAX_IMAGE_DIMENSION` | `4096` | Ennél nagyobb képet arányosan lekicsinyít |
+| `SOCIAL_MAX_IMAGE_INPUT_PIXELS` | `40000000` (1M–100M) | A bemeneti kép legfeljebb ennyi pixel lehet (~40 MP). Fölötte `413 IMAGE_TOO_MANY_PIXELS`, dekódolás előtt |
+| `SOCIAL_IMAGE_QUEUE_MAX_WAITING` | `8` (0–1000) | Egyszerre egy kép dolgozódik fel (`sharp.concurrency(1)`, cache kikapcsolva); ennyi várakozhat, a többi `503 MEDIA_BUSY` |
 | `SOCIAL_MEDIA_URL_TTL_SECONDS` | `3600` | Egy aláírt URL 1–2 TTL-ig érvényes |
 | `SOCIAL_MEDIA_ORPHAN_TTL_SECONDS` | `3600` | Ennyi idő után törli a poszthoz nem csatolt feltöltést |
 | `SOCIAL_DELETED_MEDIA_RETENTION_DAYS` | `30` (0–3650) | A törölt posztok képei ennyi ideig maradnak meg (rejtve), utána a takarító job törli őket |
 | `SOCIAL_AUTH_CACHE_TTL_SECONDS` / `SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS` | `60` / `45` | |
+| `SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS` | `300` (0–3600) | Az API által elutasított (401) és a bot tokeneket ennyi ideig memóriából válaszolja meg (token-hash szerint) |
+| `SOCIAL_RATE_IP_REQUESTS_PER_MINUTE` | `600` | Kliens IP-nként (a `SOCIAL_CLIENT_IP_HEADER` első címe, IPv6-nál /64) minden `/v1` kérés, a publikusak is |
+| `SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE` | `30` | Kliens IP-nként a Fluxer API-hoz menő token-ellenőrzések (cache-miss) |
 | `SOCIAL_RATE_POSTS_PER_HOUR`, `SOCIAL_RATE_COMMENTS_PER_10_MINUTES`, `SOCIAL_RATE_LIKES_PER_MINUTE`, `SOCIAL_RATE_UPLOADS_PER_HOUR` | `30`, `60`, `120`, `60` | Userenként, memóriában |
 | `SOCIAL_PORT`, `SOCIAL_HOST` | `8080`, `0.0.0.0` | |
 

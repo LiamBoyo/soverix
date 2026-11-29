@@ -10,9 +10,11 @@ import type {CommentService} from './comments/CommentService.ts';
 import type {Database} from './db/Database.ts';
 import {Errors, SocialError} from './Errors.ts';
 import type {Logger} from './Logger.ts';
+import {ACCEPTED_IMAGE_TYPES} from './media/ImageProcessor.ts';
 import type {MediaService} from './media/MediaService.ts';
 import type {MediaSigner} from './media/MediaSigner.ts';
 import type {PostService} from './posts/PostService.ts';
+import {clientIpKey, type RateLimiter} from './RateLimiter.ts';
 import {isSnowflake} from './Snowflake.ts';
 
 export interface AppDependencies {
@@ -23,6 +25,8 @@ export interface AppDependencies {
 	readonly comments: CommentService;
 	readonly media: MediaService;
 	readonly signer: MediaSigner;
+	/** Applies the per-IP `ip_request` limit to every /v1 request. */
+	readonly rateLimiter: RateLimiter;
 	readonly logger: Logger;
 	readonly now?: () => number;
 }
@@ -132,6 +136,13 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 
 	app.notFound((c) => c.json({code: 'NOT_FOUND', message: 'Unknown route'}, 404));
 
+	// Before anything else under /v1, the public routes (config, signed media) included. CORS
+	// preflights are answered by the cors middleware above and never get here.
+	app.use('/v1/*', async (c, next) => {
+		deps.rateLimiter.consume('ip_request', clientIpKey(c.req.header(deps.config.clientIpHeader)));
+		await next();
+	});
+
 	app.get('/_health', (c) => c.text('OK'));
 	app.get('/_health/ready', async (c) => {
 		await deps.db.query('SELECT 1');
@@ -166,7 +177,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			comment_max_length: deps.config.limits.commentMaxLength,
 			max_media_per_post: deps.config.limits.maxMediaPerPost,
 			max_image_bytes: deps.config.limits.maxImageBytes,
-			accepted_image_types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heif'],
+			accepted_image_types: ACCEPTED_IMAGE_TYPES,
 			visibilities: ['friends'],
 			comment_policies: ['everyone', 'friends', 'nobody'],
 			feed_sorts: ['latest'],

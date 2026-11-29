@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import type {Database} from '../db/Database.ts';
 import {Errors} from '../Errors.ts';
 import type {FluxerApi, FluxerCaller, FluxerRelationships} from '../fluxer/FluxerClient.ts';
+import {clientIpKey, type RateLimiter} from '../RateLimiter.ts';
 import {TtlCache} from './TtlCache.ts';
 
 /** Everything visibility decisions need to know about the person making a request. */
@@ -43,10 +44,15 @@ interface CachedRelationships {
 	readonly relationships: FluxerRelationships;
 }
 
+/** Why a token is remembered as unusable: the API rejected it, or it belongs to a bot/system account. */
+type NegativeReason = 'invalid' | 'bot';
+
 export class AuthService {
 	private readonly userByToken: TtlCache<string>;
+	private readonly rejectedTokens: TtlCache<NegativeReason>;
 	private readonly relationshipsByUser: TtlCache<CachedRelationships>;
 	private readonly betaUserIds: ReadonlySet<string> | null;
+	private readonly rateLimiter: RateLimiter | null;
 
 	public constructor(
 		private readonly db: Database,
@@ -54,13 +60,19 @@ export class AuthService {
 		options: {
 			authTtlMs: number;
 			relationshipTtlMs: number;
+			/** How long a rejected or bot token is answered from memory; 0 turns the negative cache off. */
+			negativeAuthTtlMs?: number;
 			/** Closed beta allow-list; `null` lets every (non-bot) user in. */
 			betaUserIds?: ReadonlySet<string> | null;
+			/** Limits token lookups at the Soverix API per client IP (`auth_lookup`). */
+			rateLimiter?: RateLimiter | null;
 			now?: () => number;
 		},
 	) {
 		this.betaUserIds = options.betaUserIds ?? null;
+		this.rateLimiter = options.rateLimiter ?? null;
 		this.userByToken = new TtlCache(options.authTtlMs, CACHE_MAX_ENTRIES, options.now);
+		this.rejectedTokens = new TtlCache(options.negativeAuthTtlMs ?? 0, CACHE_MAX_ENTRIES, options.now);
 		this.relationshipsByUser = new TtlCache(options.relationshipTtlMs, CACHE_MAX_ENTRIES, options.now);
 	}
 
@@ -84,7 +96,9 @@ export class AuthService {
 		if (cached === undefined) {
 			const relationships = await this.fluxer.getRelationships(caller(token, clientIpHeader));
 			if (relationships === null) {
+				// Revoked between the two calls: forget the user and remember the rejection.
 				this.userByToken.delete(tokenKey);
+				this.rejectedTokens.set(tokenKey, 'invalid');
 				throw Errors.unauthorized();
 			}
 			await this.syncBlockSnapshot(userId, relationships.blockedIds);
@@ -109,6 +123,10 @@ export class AuthService {
 	 * Resolves a token to a user id without loading relationships. Returns `null` for a missing or
 	 * invalid token; bot and system accounts are rejected. `clientIpHeader` is the client IP header
 	 * the edge sent (SOCIAL_CLIENT_IP_HEADER); it is required with a token and forwarded to Fluxer.
+	 *
+	 * Only cache misses reach the Soverix API. Those are limited per client IP (`auth_lookup`), and
+	 * rejected or bot tokens are remembered for SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS, so replaying
+	 * a bad token or spraying random ones costs the API at most the lookup limit per IP.
 	 */
 	public async resolveUserId(
 		authorization: string | undefined,
@@ -124,11 +142,21 @@ export class AuthService {
 		if (cached !== undefined) {
 			return cached;
 		}
+		const rejected = this.rejectedTokens.get(tokenKey);
+		if (rejected === 'invalid') {
+			return null;
+		}
+		if (rejected === 'bot') {
+			throw Errors.botsNotAllowed();
+		}
+		this.rateLimiter?.consume('auth_lookup', clientIpKey(call.clientIp));
 		const user = await this.fluxer.getCurrentUser(call);
 		if (user === null) {
+			this.rejectedTokens.set(tokenKey, 'invalid');
 			return null;
 		}
 		if (user.bot || user.system) {
+			this.rejectedTokens.set(tokenKey, 'bot');
 			throw Errors.botsNotAllowed();
 		}
 		this.userByToken.set(tokenKey, user.id);

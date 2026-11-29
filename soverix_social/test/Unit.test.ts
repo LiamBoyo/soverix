@@ -6,7 +6,9 @@ import {ConfigError, loadConfig} from '../src/Config.ts';
 import {HttpFluxerApi} from '../src/fluxer/FluxerClient.ts';
 import {MediaSigner} from '../src/media/MediaSigner.ts';
 import {textLength} from '../src/posts/PostService.ts';
-import {RateLimiter} from '../src/RateLimiter.ts';
+import {sniffImageFormat} from '../src/media/ImageProcessor.ts';
+import {WorkQueue} from '../src/media/WorkQueue.ts';
+import {clientIpKey, RateLimiter, UNKNOWN_CLIENT_IP_KEY} from '../src/RateLimiter.ts';
 import {FLUXER_EPOCH, isSnowflake, SnowflakeGenerator} from '../src/Snowflake.ts';
 import {canComment, canView, type VisibilityFacts} from '../src/visibility/CanView.ts';
 import {BASE_ENV} from './support/Harness.ts';
@@ -87,6 +89,22 @@ describe('config', () => {
 		);
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_CLIENT_IP_HEADER: 'x forwarded'})).toThrow(ConfigError);
 	});
+	test('hardening defaults: 40 MP input, negative token cache, per-IP limits', () => {
+		const required = {
+			SOCIAL_DATABASE_URL: BASE_ENV.SOCIAL_DATABASE_URL,
+			SOCIAL_MEDIA_SIGNING_SECRET: BASE_ENV.SOCIAL_MEDIA_SIGNING_SECRET,
+			SOCIAL_S3_ENDPOINT: BASE_ENV.SOCIAL_S3_ENDPOINT,
+			SOCIAL_S3_ACCESS_KEY_ID: 'k',
+			SOCIAL_S3_SECRET_ACCESS_KEY: 's',
+		};
+		const config = loadConfig(required);
+		expect(config.limits.maxImageInputPixels).toBe(40_000_000);
+		expect(config.limits.imageQueueMaxWaiting).toBe(8);
+		expect(config.cache.negativeAuthTtlMs).toBe(300_000);
+		expect(config.rateLimits.ip_request).toEqual({limit: 600, windowMs: 60_000});
+		expect(config.rateLimits.auth_lookup).toEqual({limit: 30, windowMs: 60_000});
+		expect(() => loadConfig({...required, SOCIAL_MAX_IMAGE_INPUT_PIXELS: '100000001'})).toThrow(ConfigError);
+	});
 	test('a short signing secret is rejected', () => {
 		expect(() => loadConfig({...BASE_ENV, SOCIAL_MEDIA_SIGNING_SECRET: 'short'})).toThrow(ConfigError);
 	});
@@ -153,6 +171,8 @@ describe('rate limiter', () => {
 				comment: {limit: 1, windowMs: 10_000},
 				like: {limit: 1, windowMs: 10_000},
 				upload: {limit: 1, windowMs: 10_000},
+				ip_request: {limit: 1, windowMs: 10_000},
+				auth_lookup: {limit: 1, windowMs: 10_000},
 			},
 			() => now,
 		);
@@ -165,6 +185,82 @@ describe('rate limiter', () => {
 		);
 		now = 10_000;
 		expect(() => limiter.consume('post', 'a')).not.toThrow();
+	});
+});
+
+describe('client IP key', () => {
+	test('IPv4: the address itself, also as the first X-Forwarded-For entry', () => {
+		expect(clientIpKey('203.0.113.7')).toBe('ip4:203.0.113.7');
+		expect(clientIpKey(' 203.0.113.7 , 172.18.0.1')).toBe('ip4:203.0.113.7');
+		expect(clientIpKey('::ffff:203.0.113.7')).toBe('ip4:203.0.113.7');
+	});
+	test('IPv6: one bucket per /64', () => {
+		const key = clientIpKey('2001:db8:1:2::1');
+		expect(key).toBe('ip6:2001:db8:1:2');
+		expect(clientIpKey('2001:0DB8:0001:0002:ffff:ffff:ffff:ffff')).toBe(key);
+		expect(clientIpKey('[2001:db8:1:2::abcd]')).toBe(key);
+		expect(clientIpKey('fe80::1%eth0')).toBe('ip6:fe80:0:0:0');
+		expect(clientIpKey('2001:db8:1:3::1')).not.toBe(key);
+		expect(clientIpKey('::1')).toBe('ip6:0:0:0:0');
+		expect(clientIpKey('64:ff9b::192.0.2.1')).toBe('ip6:64:ff9b:0:0');
+	});
+	test('missing or non-IP values share one bucket', () => {
+		for (const value of [undefined, '', 'unknown', 'evil.example', '999.1.1.1', 'a, b']) {
+			expect(clientIpKey(value)).toBe(UNKNOWN_CLIENT_IP_KEY);
+		}
+	});
+});
+
+describe('image format sniffing', () => {
+	test('only JPEG, PNG and WebP signatures are recognised', () => {
+		const bytes = (...values: Array<number>) => new Uint8Array(values);
+		const ascii = (text: string) => [...text].map((ch) => ch.charCodeAt(0));
+		expect(sniffImageFormat(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('jpeg');
+		expect(sniffImageFormat(bytes(0x89, ...ascii('PNG'), 0x0d, 0x0a, 0x1a, 0x0a))).toBe('png');
+		expect(sniffImageFormat(bytes(...ascii('RIFF'), 0, 0, 0, 0, ...ascii('WEBP')))).toBe('webp');
+		// ISO BMFF (HEIF/AVIF): ....ftypheic / ....ftypavif
+		expect(sniffImageFormat(bytes(0, 0, 0, 0x18, ...ascii('ftypheic')))).toBeNull();
+		expect(sniffImageFormat(bytes(0, 0, 0, 0x1c, ...ascii('ftypavif')))).toBeNull();
+		expect(sniffImageFormat(bytes(...ascii('GIF89a')))).toBeNull();
+		expect(sniffImageFormat(bytes(...ascii('RIFF'), 0, 0, 0, 0, ...ascii('WAVE')))).toBeNull();
+		expect(sniffImageFormat(bytes(0xff, 0xd8))).toBeNull();
+	});
+});
+
+describe('work queue', () => {
+	test('runs one job at a time, keeps order and refuses beyond the waiting limit', async () => {
+		const queue = new WorkQueue(1, 2);
+		const order: Array<string> = [];
+		const gates = new Map<string, () => void>();
+		const job = (name: string) => () =>
+			new Promise<string>((resolve) => {
+				order.push(`start ${name}`);
+				gates.set(name, () => {
+					order.push(`end ${name}`);
+					resolve(name);
+				});
+			});
+		const a = queue.run(job('a'));
+		const b = queue.run(job('b'));
+		const c = queue.run(job('c'));
+		await expect(queue.run(job('d'))).rejects.toMatchObject({status: 503, code: 'MEDIA_BUSY'});
+		expect(queue.activeCount).toBe(1);
+		expect(queue.waitingCount).toBe(2);
+		gates.get('a')?.();
+		await a;
+		await new Promise((resolve) => setImmediate(resolve));
+		gates.get('b')?.();
+		await b;
+		await new Promise((resolve) => setImmediate(resolve));
+		gates.get('c')?.();
+		expect(await c).toBe('c');
+		expect(order).toEqual(['start a', 'end a', 'start b', 'end b', 'start c', 'end c']);
+		expect(queue.activeCount).toBe(0);
+	});
+	test('a failing job frees its slot', async () => {
+		const queue = new WorkQueue(1, 0);
+		await expect(queue.run(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+		expect(await queue.run(() => Promise.resolve(1))).toBe(1);
 	});
 });
 

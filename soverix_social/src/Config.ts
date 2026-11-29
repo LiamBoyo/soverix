@@ -6,6 +6,9 @@ export const POST_MAX_LENGTH_CEILING = 10_000;
 export const COMMENT_MAX_LENGTH_CEILING = 4_000;
 export const MEDIA_PER_POST_CEILING = 10;
 export const IMAGE_BYTES_CEILING = 25 * 1024 * 1024;
+/** Decoded pixels allowed per upload. 40 MP decodes to about 160 MB of RGBA, which still fits the 512 MB container. */
+export const IMAGE_INPUT_PIXELS_DEFAULT = 40_000_000;
+export const IMAGE_INPUT_PIXELS_CEILING = 100_000_000;
 
 const intFromEnv = (fallback: number, min: number, max: number) =>
 	z.coerce.number().int().min(min).max(max).default(fallback);
@@ -63,7 +66,9 @@ const ConfigSchema = z.object({
 	SOCIAL_MAX_MEDIA_PER_POST: intFromEnv(4, 0, MEDIA_PER_POST_CEILING),
 	SOCIAL_MAX_IMAGE_BYTES: intFromEnv(10 * 1024 * 1024, 1024, IMAGE_BYTES_CEILING),
 	SOCIAL_MAX_IMAGE_DIMENSION: intFromEnv(4096, 64, 16_384),
-	SOCIAL_MAX_IMAGE_INPUT_PIXELS: intFromEnv(80_000_000, 1_000_000, 268_402_689),
+	SOCIAL_MAX_IMAGE_INPUT_PIXELS: intFromEnv(IMAGE_INPUT_PIXELS_DEFAULT, 1_000_000, IMAGE_INPUT_PIXELS_CEILING),
+	// Uploads waiting for the (single) image worker; more than this answers 503 MEDIA_BUSY.
+	SOCIAL_IMAGE_QUEUE_MAX_WAITING: intFromEnv(8, 0, 1000),
 
 	SOCIAL_MEDIA_SIGNING_SECRET: z.string().min(32),
 	SOCIAL_MEDIA_URL_TTL_SECONDS: intFromEnv(3600, 60, 86_400),
@@ -81,12 +86,17 @@ const ConfigSchema = z.object({
 
 	SOCIAL_AUTH_CACHE_TTL_SECONDS: intFromEnv(60, 0, 600),
 	SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS: intFromEnv(45, 0, 600),
+	// Tokens the Soverix API rejected (401) or that belong to bots are answered from memory this long.
+	SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS: intFromEnv(300, 0, 3600),
 	SOCIAL_FLUXER_TIMEOUT_MS: intFromEnv(5000, 100, 60_000),
 
 	SOCIAL_RATE_POSTS_PER_HOUR: intFromEnv(30, 1, 10_000),
 	SOCIAL_RATE_COMMENTS_PER_10_MINUTES: intFromEnv(60, 1, 10_000),
 	SOCIAL_RATE_LIKES_PER_MINUTE: intFromEnv(120, 1, 10_000),
 	SOCIAL_RATE_UPLOADS_PER_HOUR: intFromEnv(60, 1, 10_000),
+	// Per client IP (the SOCIAL_CLIENT_IP_HEADER value; IPv6 per /64).
+	SOCIAL_RATE_IP_REQUESTS_PER_MINUTE: intFromEnv(600, 1, 100_000),
+	SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE: intFromEnv(30, 1, 10_000),
 });
 
 export interface RateLimitRule {
@@ -112,6 +122,7 @@ export interface SocialConfig {
 		readonly maxImageBytes: number;
 		readonly maxImageDimension: number;
 		readonly maxImageInputPixels: number;
+		readonly imageQueueMaxWaiting: number;
 	};
 	readonly media: {
 		readonly signingSecret: string;
@@ -133,6 +144,7 @@ export interface SocialConfig {
 	readonly cache: {
 		readonly authTtlMs: number;
 		readonly relationshipTtlMs: number;
+		readonly negativeAuthTtlMs: number;
 	};
 	readonly fluxerTimeoutMs: number;
 	readonly rateLimits: {
@@ -140,6 +152,10 @@ export interface SocialConfig {
 		readonly comment: RateLimitRule;
 		readonly like: RateLimitRule;
 		readonly upload: RateLimitRule;
+		/** Every /v1 request, keyed by client IP. */
+		readonly ip_request: RateLimitRule;
+		/** Token lookups at the Soverix API (cache misses), keyed by client IP. */
+		readonly auth_lookup: RateLimitRule;
 	};
 }
 
@@ -168,6 +184,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			maxImageBytes: c.SOCIAL_MAX_IMAGE_BYTES,
 			maxImageDimension: c.SOCIAL_MAX_IMAGE_DIMENSION,
 			maxImageInputPixels: c.SOCIAL_MAX_IMAGE_INPUT_PIXELS,
+			imageQueueMaxWaiting: c.SOCIAL_IMAGE_QUEUE_MAX_WAITING,
 		},
 		media: {
 			signingSecret: c.SOCIAL_MEDIA_SIGNING_SECRET,
@@ -188,6 +205,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 		cache: {
 			authTtlMs: c.SOCIAL_AUTH_CACHE_TTL_SECONDS * 1000,
 			relationshipTtlMs: c.SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS * 1000,
+			negativeAuthTtlMs: c.SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS * 1000,
 		},
 		fluxerTimeoutMs: c.SOCIAL_FLUXER_TIMEOUT_MS,
 		rateLimits: {
@@ -195,6 +213,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			comment: {limit: c.SOCIAL_RATE_COMMENTS_PER_10_MINUTES, windowMs: 10 * 60 * 1000},
 			like: {limit: c.SOCIAL_RATE_LIKES_PER_MINUTE, windowMs: 60 * 1000},
 			upload: {limit: c.SOCIAL_RATE_UPLOADS_PER_HOUR, windowMs: 60 * 60 * 1000},
+			ip_request: {limit: c.SOCIAL_RATE_IP_REQUESTS_PER_MINUTE, windowMs: 60 * 1000},
+			auth_lookup: {limit: c.SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE, windowMs: 60 * 1000},
 		},
 	};
 }

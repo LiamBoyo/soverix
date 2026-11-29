@@ -24,6 +24,11 @@ export const BASE_ENV: Record<string, string> = {
 	// No caching by default so relationship changes apply to the very next request.
 	SOCIAL_AUTH_CACHE_TTL_SECONDS: '0',
 	SOCIAL_RELATIONSHIP_CACHE_TTL_SECONDS: '0',
+	SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS: '0',
+	// Every harness request comes from the same documentation address; tests that exercise the
+	// per-IP limits lower these again.
+	SOCIAL_RATE_IP_REQUESTS_PER_MINUTE: '100000',
+	SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE: '10000',
 };
 
 /** What the edge puts on every request: the user's IP (a documentation address here). */
@@ -65,13 +70,15 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 	const auth = new AuthService(db, fluxer, {
 		authTtlMs: config.cache.authTtlMs,
 		relationshipTtlMs: config.cache.relationshipTtlMs,
+		negativeAuthTtlMs: config.cache.negativeAuthTtlMs,
 		betaUserIds: config.betaUserIds,
+		rateLimiter,
 		now,
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
-	const app = createApp({config, db, auth, posts, comments, media, signer, logger: silentLogger, now});
+	const app = createApp({config, db, auth, posts, comments, media, signer, rateLimiter, logger: silentLogger, now});
 
 	// Like the edge, every request carries the client IP header unless a test sets it itself.
 	const withClientIp = (headers: Record<string, string>): Record<string, string> => {

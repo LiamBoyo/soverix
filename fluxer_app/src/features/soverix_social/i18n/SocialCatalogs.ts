@@ -60,6 +60,8 @@ export type SocialKey =
 	| 'errorUnavailable'
 	| 'errorImageTooLarge'
 	| 'errorImageType'
+	| 'errorImageTooManyPixels'
+	| 'errorPayloadTooLarge'
 	| 'errorTooManyImages'
 	| 'unknownUser';
 
@@ -115,6 +117,8 @@ export const EN_CATALOG: SocialCatalog = {
 	errorUnavailable: ['This post is not available.'],
 	errorImageTooLarge: ['The image is too large (max ', ['size'], ' MB).'],
 	errorImageType: ['This file type is not supported.'],
+	errorImageTooManyPixels: ['The image resolution is too high (max ', ['mp'], ' megapixels).'],
+	errorPayloadTooLarge: ['This is too large to send.'],
 	errorTooManyImages: ['At most ', ['max'], ' images per post.'],
 	unknownUser: ['Unknown user'],
 };
@@ -167,6 +171,8 @@ export const HU_CATALOG: SocialCatalog = {
 	errorUnavailable: ['A bejegyzés nem érhető el.'],
 	errorImageTooLarge: ['A kép túl nagy (legfeljebb ', ['size'], ' MB).'],
 	errorImageType: ['Ez a fájltípus nem támogatott.'],
+	errorImageTooManyPixels: ['A kép felbontása túl nagy (legfeljebb ', ['mp'], ' megapixel).'],
+	errorPayloadTooLarge: ['Ez túl nagy a küldéshez.'],
 	errorTooManyImages: ['Legfeljebb ', ['max'], ' kép lehet egy posztban.'],
 	unknownUser: ['Ismeretlen felhasználó'],
 };

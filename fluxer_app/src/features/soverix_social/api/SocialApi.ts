@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import SessionManager from '@app/features/platform/state/AuthSession';
+import {pickSocialOrigin, resolveSocialPath, socialApiBase} from '@app/features/soverix_social/api/SocialUrls';
 
 /**
  * Client for the Soverix Social service (soverix_social/), served by the edge at
@@ -97,26 +98,15 @@ export class SocialApiError extends Error {
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
-/** Origin that serves `/social`. Empty string means "same origin as the page" (web client). */
+/** Origin that serves `/social`. Empty string means "same origin as the page" (web client). Never plain http. */
 export function socialOrigin(): string {
-	const candidates = [
-		RuntimeConfig.getSnapshotOrNull()?.webAppEndpoint,
-		RuntimeConfig.getSnapshotOrNull()?.apiPublicEndpoint,
-	];
-	for (const candidate of candidates) {
-		if (!candidate) continue;
-		try {
-			const url = new URL(candidate, window.location.href);
-			if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
-			return url.origin === window.location.origin ? '' : url.origin;
-		} catch {}
-	}
-	return '';
+	const snapshot = RuntimeConfig.getSnapshotOrNull();
+	return pickSocialOrigin([snapshot?.webAppEndpoint, snapshot?.apiPublicEndpoint], window.location.href);
 }
 
-/** Turns a service-relative path such as `/social/v1/media/1?exp=..` into a loadable URL. */
+/** Turns a service-relative path such as `/social/v1/media/1?exp=..` into a loadable URL ('' if not acceptable). */
 export function resolveSocialUrl(path: string): string {
-	return /^https?:\/\//iu.test(path) ? path : `${socialOrigin()}${path}`;
+	return resolveSocialPath(path, socialOrigin());
 }
 
 async function request<T>(
@@ -124,7 +114,11 @@ async function request<T>(
 	path: string,
 	options: {json?: unknown; form?: FormData; query?: Record<string, string | number | null | undefined>} = {},
 ): Promise<T> {
-	const url = new URL(`${socialOrigin() || window.location.origin}/social/v1${path}`);
+	const base = socialApiBase(socialOrigin(), window.location);
+	if (base === null) {
+		throw new SocialApiError(0, 'NO_SECURE_ORIGIN', 'Social has no https origin to talk to');
+	}
+	const url = new URL(`${base}/social/v1${path}`);
 	for (const [key, value] of Object.entries(options.query ?? {})) {
 		if (value !== null && value !== undefined) url.searchParams.set(key, String(value));
 	}
