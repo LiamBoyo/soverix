@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {SocialApiError} from '@app/features/soverix_social/api/SocialApi';
+import {type CommentPolicy, SocialApiError} from '@app/features/soverix_social/api/SocialApi';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
@@ -26,6 +26,10 @@ export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLen
 			return i18n._(S.errorPayloadTooLarge);
 		case 'POST_UNAVAILABLE':
 			return i18n._(S.errorUnavailable);
+		case 'EDIT_LIMIT_REACHED':
+			return typeof error.body.max_revisions === 'number'
+				? i18n._(S.errorEditLimit, {max: error.body.max_revisions})
+				: i18n._(S.errorGeneric);
 		case 'UNSUPPORTED_MEDIA':
 			return i18n._(S.errorImageType);
 		case 'VALIDATION_FAILED': {
@@ -80,3 +84,34 @@ export const SocialAvatar = observer(({userId, size}: {userId: string; size: num
 	}
 	return <Avatar user={user} size={size} data-flx="soverix-social.social-avatar.avatar" />;
 });
+
+export const SocialCommentPolicySelect = ({
+	value,
+	onChange,
+}: {
+	value: CommentPolicy;
+	onChange: (policy: CommentPolicy) => void;
+}) => {
+	const {i18n} = useLingui();
+	return (
+		<label className={styles.policyLabel} data-flx="soverix-social.social-comment-policy-select.policy-label">
+			<span data-flx="soverix-social.social-comment-policy-select.span">{i18n._(S.composerCommentPolicy)}</span>
+			<select
+				className={styles.select}
+				value={value}
+				onChange={(event) => onChange(event.target.value as CommentPolicy)}
+				data-flx="soverix-social.social-comment-policy-select.select"
+			>
+				<option value="everyone" data-flx="soverix-social.social-comment-policy-select.option.everyone">
+					{i18n._(S.policyEveryone)}
+				</option>
+				<option value="friends" data-flx="soverix-social.social-comment-policy-select.option.friends">
+					{i18n._(S.policyFriends)}
+				</option>
+				<option value="nobody" data-flx="soverix-social.social-comment-policy-select.option.nobody">
+					{i18n._(S.policyNobody)}
+				</option>
+			</select>
+		</label>
+	);
+};

@@ -8,13 +8,30 @@ import type {MediaSigner} from '../media/MediaSigner.ts';
 import type {RateLimiter} from '../RateLimiter.ts';
 import type {SnowflakeGenerator} from '../Snowflake.ts';
 import {type CommentPolicy, canView, isBlockedEitherWay} from '../visibility/CanView.ts';
-import {hydratePosts} from './PostHydrator.ts';
-import {POST_COLUMNS, type PostJson, type PostPage, type PostRow, visibilityFacts} from './PostTypes.ts';
+import {hydratePosts, mediaJson} from './PostHydrator.ts';
+import {
+	type MediaSnapshotItem,
+	POST_COLUMNS,
+	type PostJson,
+	type PostPage,
+	type PostRevisionsJson,
+	type PostRow,
+	type PostVersionJson,
+	visibilityFacts,
+} from './PostTypes.ts';
 
 export interface CreatePostInput {
 	readonly body: string;
 	readonly mediaIds: ReadonlyArray<string>;
 	readonly commentPolicy: CommentPolicy;
+}
+
+/** Fields left out stay as they are. */
+export interface EditPostInput {
+	readonly body?: string;
+	/** The complete new list in display order: kept, re-ordered and newly uploaded images. */
+	readonly mediaIds?: ReadonlyArray<string>;
+	readonly commentPolicy?: CommentPolicy;
 }
 
 export interface PageInput {
@@ -43,21 +60,7 @@ export class PostService {
 	public async create(viewer: Viewer, input: CreatePostInput): Promise<PostJson> {
 		const body = input.body.trim();
 		const mediaIds = [...new Set(input.mediaIds)];
-		if (textLength(body) > this.limits.postMaxLength) {
-			throw Errors.validation(`The post may be at most ${this.limits.postMaxLength} characters long`, {
-				field: 'body',
-				max_length: this.limits.postMaxLength,
-			});
-		}
-		if (mediaIds.length > this.limits.maxMediaPerPost) {
-			throw Errors.validation(`A post may have at most ${this.limits.maxMediaPerPost} images`, {
-				field: 'media_ids',
-				max_items: this.limits.maxMediaPerPost,
-			});
-		}
-		if (body.length === 0 && mediaIds.length === 0) {
-			throw Errors.validation('A post needs text or at least one image', {field: 'body'});
-		}
+		this.validateContent(body, mediaIds);
 		this.rateLimiter.consume('post', viewer.userId);
 
 		const postId = this.ids.next();
@@ -86,6 +89,137 @@ export class PostService {
 		});
 		const [json] = await hydratePosts(this.db, this.signer, viewer, [row]);
 		return json;
+	}
+
+	/**
+	 * Edits the author's own post (SOVERIX-SOCIAL-SPEC.md, "Szerkesztés"). When the text or the images
+	 * change, the version being replaced goes to post_revisions and edited_at is set; likes and comments
+	 * stay. Images taken out stay attached (detached_at) so the history can still show them. A change
+	 * of the comment policy alone is a setting, not a new version.
+	 */
+	public async edit(viewer: Viewer, postId: string, input: EditPostInput): Promise<PostJson> {
+		this.rateLimiter.consume('edit', viewer.userId);
+		const row = await this.db.transaction(async (tx) => {
+			const current = await this.loadRow(tx, postId, true);
+			if (current === null || current.deleted_at !== null) {
+				throw Errors.postUnavailable();
+			}
+			if (current.author_user_id !== viewer.userId) {
+				throw canView(viewer, visibilityFacts(current))
+					? Errors.forbidden('NOT_POST_AUTHOR', 'Only the author can edit this post')
+					: Errors.postUnavailable();
+			}
+			const currentMedia = await this.currentMedia(tx, postId);
+			const body = input.body === undefined ? current.body : input.body.trim();
+			const mediaIds = input.mediaIds === undefined ? currentMedia.map((m) => m.id) : [...new Set(input.mediaIds)];
+			this.validateContent(body, mediaIds);
+
+			const contentChanged =
+				body !== current.body ||
+				mediaIds.length !== currentMedia.length ||
+				mediaIds.some((id, index) => id !== currentMedia[index].id);
+			const commentPolicy = input.commentPolicy ?? current.comment_policy;
+			if (!contentChanged && commentPolicy === current.comment_policy) {
+				return current;
+			}
+			if (!contentChanged) {
+				const [updated] = await tx.query<PostRow>(
+					`UPDATE posts AS p SET comment_policy = $2 WHERE p.id = $1 RETURNING ${POST_COLUMNS}`,
+					[postId, commentPolicy],
+				);
+				return updated;
+			}
+
+			const [{n: revisions}] = await tx.query<{n: number}>(
+				'SELECT count(*)::int AS n FROM post_revisions WHERE post_id = $1',
+				[postId],
+			);
+			if (revisions >= this.limits.maxRevisionsPerPost) {
+				throw Errors.editLimitReached(this.limits.maxRevisionsPerPost);
+			}
+			await tx.query(
+				`INSERT INTO post_revisions (post_id, revision, body, media_snapshot, written_at)
+				 VALUES ($1, $2, $3, $4::jsonb, $5)`,
+				[postId, revisions + 1, current.body, JSON.stringify(currentMedia), current.edited_at ?? current.created_at],
+			);
+			await tx.query(
+				`UPDATE post_media SET detached_at = now()
+				 WHERE post_id = $1 AND detached_at IS NULL AND deleted_at IS NULL AND NOT (id = ANY($2::bigint[]))`,
+				[postId, mediaIds],
+			);
+			if (mediaIds.length > 0) {
+				// New uploads of the author, or images this post had before (re-added from an older version).
+				const attached = await tx.query<{id: string}>(
+					`UPDATE post_media AS m
+					 SET post_id = $1, detached_at = NULL, sort = array_position($2::bigint[], m.id) - 1
+					 WHERE m.id = ANY($2::bigint[]) AND m.deleted_at IS NULL
+					   AND (m.post_id = $1 OR (m.post_id IS NULL AND m.uploader_user_id = $3))
+					 RETURNING m.id::text AS id`,
+					[postId, mediaIds, viewer.userId],
+				);
+				if (attached.length !== mediaIds.length) {
+					// Rolls back the revision and the detaching as well.
+					throw Errors.validation('Some media ids are unknown, already used or not yours', {field: 'media_ids'});
+				}
+			}
+			const [updated] = await tx.query<PostRow>(
+				`UPDATE posts AS p SET body = $2, comment_policy = $3, edited_at = now()
+				 WHERE p.id = $1 RETURNING ${POST_COLUMNS}`,
+				[postId, body, commentPolicy],
+			);
+			return updated;
+		});
+		const [json] = await hydratePosts(this.db, this.signer, viewer, [row]);
+		return json;
+	}
+
+	/** Every version of a post the viewer may see, newest (current) first. */
+	public async revisions(viewer: Viewer, postId: string): Promise<PostRevisionsJson> {
+		const row = await this.loadViewable(this.db, viewer, postId);
+		const [current, revisions] = await Promise.all([
+			this.currentMedia(this.db, postId),
+			this.db.query<{
+				revision: number;
+				body: string;
+				media_snapshot: Array<MediaSnapshotItem>;
+				written_at: Date;
+				edited_at: Date;
+			}>(
+				`SELECT revision, body, media_snapshot, written_at, edited_at FROM post_revisions
+				 WHERE post_id = $1 ORDER BY revision DESC`,
+				[postId],
+			),
+		]);
+		// Images still stored for this post (detached ones included); anything else is left out.
+		const stored = new Set(
+			(
+				await this.db.query<{id: string}>(
+					'SELECT id::text AS id FROM post_media WHERE post_id = $1 AND deleted_at IS NULL',
+					[postId],
+				)
+			).map((media) => media.id),
+		);
+		const media = (items: ReadonlyArray<MediaSnapshotItem>) =>
+			items.filter((item) => stored.has(item.id)).map((item) => mediaJson(this.signer, item));
+		const versions: Array<PostVersionJson> = [
+			{
+				version: revisions.length + 1,
+				current: true,
+				body: row.body,
+				media: media(current),
+				written_at: (row.edited_at ?? row.created_at).toISOString(),
+				replaced_at: null,
+			},
+			...revisions.map((revision) => ({
+				version: revision.revision,
+				current: false,
+				body: revision.body,
+				media: media(revision.media_snapshot),
+				written_at: revision.written_at.toISOString(),
+				replaced_at: revision.edited_at.toISOString(),
+			})),
+		];
+		return {post_id: row.id, versions};
 	}
 
 	public async get(viewer: Viewer, postId: string): Promise<PostJson> {
@@ -180,6 +314,33 @@ export class PostService {
 			throw Errors.postUnavailable();
 		}
 		return row;
+	}
+
+	private validateContent(body: string, mediaIds: ReadonlyArray<string>): void {
+		if (textLength(body) > this.limits.postMaxLength) {
+			throw Errors.validation(`The post may be at most ${this.limits.postMaxLength} characters long`, {
+				field: 'body',
+				max_length: this.limits.postMaxLength,
+			});
+		}
+		if (mediaIds.length > this.limits.maxMediaPerPost) {
+			throw Errors.validation(`A post may have at most ${this.limits.maxMediaPerPost} images`, {
+				field: 'media_ids',
+				max_items: this.limits.maxMediaPerPost,
+			});
+		}
+		if (body.length === 0 && mediaIds.length === 0) {
+			throw Errors.validation('A post needs text or at least one image', {field: 'body'});
+		}
+	}
+
+	/** The images of the current version, in display order. */
+	private async currentMedia(db: Queryable, postId: string): Promise<Array<MediaSnapshotItem>> {
+		return await db.query<MediaSnapshotItem>(
+			`SELECT id::text AS id, type, mime, width, height FROM post_media
+			 WHERE post_id = $1 AND deleted_at IS NULL AND detached_at IS NULL ORDER BY sort, id`,
+			[postId],
+		);
 	}
 
 	private async loadRow(db: Queryable, postId: string, forUpdate: boolean): Promise<PostRow | null> {

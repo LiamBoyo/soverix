@@ -5,7 +5,7 @@ import type {RateLimitRule} from './Config.ts';
 import {Errors} from './Errors.ts';
 
 /** Per-user actions are keyed by user id, `ip_request` and `auth_lookup` by {@link clientIpKey}. */
-export type RateLimitAction = 'post' | 'comment' | 'like' | 'upload' | 'ip_request' | 'auth_lookup';
+export type RateLimitAction = 'post' | 'comment' | 'like' | 'upload' | 'edit' | 'ip_request' | 'auth_lookup';
 
 /**
  * Fixed-window counters kept in memory. Good enough for one Social instance; counters reset

@@ -91,6 +91,25 @@ export const S = {
 	}),
 	errorPayloadTooLarge: msg({id: 'soverix.social.error.payload_too_large', message: 'This is too large to send.'}),
 	errorTooManyImages: msg({id: 'soverix.social.error.too_many_images', message: 'At most {max} images per post.'}),
+	editPost: msg({id: 'soverix.social.post.edit', message: 'Edit post'}),
+	edited: msg({
+		id: 'soverix.social.post.edited',
+		message: 'edited',
+		comment: 'Label after the post time when the post was edited; opens the edit history.',
+	}),
+	editedAt: msg({id: 'soverix.social.post.edited_at', message: 'Edited {date}. Show the edit history'}),
+	save: msg({id: 'soverix.social.save', message: 'Save'}),
+	cancel: msg({id: 'soverix.social.cancel', message: 'Cancel'}),
+	historyTitle: msg({id: 'soverix.social.history.title', message: 'Edit history'}),
+	historyVersion: msg({id: 'soverix.social.history.version', message: 'Version {version}'}),
+	historyCurrent: msg({id: 'soverix.social.history.current', message: 'Current'}),
+	historyOriginal: msg({id: 'soverix.social.history.original', message: 'Original'}),
+	historyEmptyBody: msg({id: 'soverix.social.history.empty_body', message: 'No text'}),
+	close: msg({id: 'soverix.social.close', message: 'Close'}),
+	errorEditLimit: msg({
+		id: 'soverix.social.error.edit_limit',
+		message: 'This post cannot be edited again (it keeps at most {max} earlier versions).',
+	}),
 	unknownUser: msg({id: 'soverix.social.unknown_user', message: 'Unknown user'}),
 } as const satisfies Record<SocialKey, MessageDescriptor>;
 

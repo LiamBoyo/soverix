@@ -53,7 +53,7 @@ export interface Harness {
 	reset(): Promise<void>;
 }
 
-const TABLES = ['comments', 'post_likes', 'post_media', 'posts', 'user_blocks'];
+const TABLES = ['comments', 'post_likes', 'post_media', 'post_revisions', 'posts', 'user_blocks'];
 
 export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
 	const config = loadConfig({...BASE_ENV, ...env});

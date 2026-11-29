@@ -35,6 +35,10 @@ export const Errors = {
 	commentNotFound: () => new SocialError(404, 'COMMENT_NOT_FOUND', 'The comment does not exist'),
 	mediaNotFound: () => new SocialError(404, 'MEDIA_NOT_FOUND', 'The media does not exist'),
 	forbidden: (code: string, message: string) => new SocialError(403, code, message),
+	editLimitReached: (maxRevisions: number) =>
+		new SocialError(409, 'EDIT_LIMIT_REACHED', `A post keeps at most ${maxRevisions} earlier versions`, {
+			max_revisions: maxRevisions,
+		}),
 	tooLarge: (message: string) => new SocialError(413, 'PAYLOAD_TOO_LARGE', message),
 	imageTooManyPixels: (maxPixels: number) =>
 		new SocialError(413, 'IMAGE_TOO_MANY_PIXELS', `An image may have at most ${maxPixels} pixels`, {

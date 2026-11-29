@@ -63,6 +63,18 @@ export type SocialKey =
 	| 'errorImageTooManyPixels'
 	| 'errorPayloadTooLarge'
 	| 'errorTooManyImages'
+	| 'editPost'
+	| 'edited'
+	| 'editedAt'
+	| 'save'
+	| 'cancel'
+	| 'historyTitle'
+	| 'historyVersion'
+	| 'historyCurrent'
+	| 'historyOriginal'
+	| 'historyEmptyBody'
+	| 'close'
+	| 'errorEditLimit'
 	| 'unknownUser';
 
 export type SocialCatalog = Record<SocialKey, CompiledMessage>;
@@ -120,6 +132,18 @@ export const EN_CATALOG: SocialCatalog = {
 	errorImageTooManyPixels: ['The image resolution is too high (max ', ['mp'], ' megapixels).'],
 	errorPayloadTooLarge: ['This is too large to send.'],
 	errorTooManyImages: ['At most ', ['max'], ' images per post.'],
+	editPost: ['Edit post'],
+	edited: ['edited'],
+	editedAt: ['Edited ', ['date'], '. Show the edit history'],
+	save: ['Save'],
+	cancel: ['Cancel'],
+	historyTitle: ['Edit history'],
+	historyVersion: ['Version ', ['version']],
+	historyCurrent: ['Current'],
+	historyOriginal: ['Original'],
+	historyEmptyBody: ['No text'],
+	close: ['Close'],
+	errorEditLimit: ['This post cannot be edited again (it keeps at most ', ['max'], ' earlier versions).'],
 	unknownUser: ['Unknown user'],
 };
 
@@ -174,5 +198,21 @@ export const HU_CATALOG: SocialCatalog = {
 	errorImageTooManyPixels: ['A kép felbontása túl nagy (legfeljebb ', ['mp'], ' megapixel).'],
 	errorPayloadTooLarge: ['Ez túl nagy a küldéshez.'],
 	errorTooManyImages: ['Legfeljebb ', ['max'], ' kép lehet egy posztban.'],
+	editPost: ['Poszt szerkesztése'],
+	edited: ['szerkesztve'],
+	editedAt: ['Szerkesztve: ', ['date'], '. Előzmények megnyitása'],
+	save: ['Mentés'],
+	cancel: ['Mégse'],
+	historyTitle: ['Szerkesztési előzmények'],
+	historyVersion: [['version'], '. verzió'],
+	historyCurrent: ['Jelenlegi'],
+	historyOriginal: ['Eredeti'],
+	historyEmptyBody: ['Nincs szöveg'],
+	close: ['Bezárás'],
+	errorEditLimit: [
+		'Ezt a posztot már nem lehet tovább szerkeszteni (legfeljebb ',
+		['max'],
+		' korábbi verziót őriz meg).',
+	],
 	unknownUser: ['Ismeretlen felhasználó'],
 };

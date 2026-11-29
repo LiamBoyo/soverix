@@ -64,6 +64,8 @@ const ConfigSchema = z.object({
 	SOCIAL_POST_MAX_LENGTH: intFromEnv(2000, 1, POST_MAX_LENGTH_CEILING),
 	SOCIAL_COMMENT_MAX_LENGTH: intFromEnv(1000, 1, COMMENT_MAX_LENGTH_CEILING),
 	SOCIAL_MAX_MEDIA_PER_POST: intFromEnv(4, 0, MEDIA_PER_POST_CEILING),
+	// Earlier versions kept per post; one more edit answers 409 EDIT_LIMIT_REACHED.
+	SOCIAL_MAX_REVISIONS_PER_POST: intFromEnv(50, 1, 500),
 	SOCIAL_MAX_IMAGE_BYTES: intFromEnv(10 * 1024 * 1024, 1024, IMAGE_BYTES_CEILING),
 	SOCIAL_MAX_IMAGE_DIMENSION: intFromEnv(4096, 64, 16_384),
 	SOCIAL_MAX_IMAGE_INPUT_PIXELS: intFromEnv(IMAGE_INPUT_PIXELS_DEFAULT, 1_000_000, IMAGE_INPUT_PIXELS_CEILING),
@@ -94,6 +96,7 @@ const ConfigSchema = z.object({
 	SOCIAL_RATE_COMMENTS_PER_10_MINUTES: intFromEnv(60, 1, 10_000),
 	SOCIAL_RATE_LIKES_PER_MINUTE: intFromEnv(120, 1, 10_000),
 	SOCIAL_RATE_UPLOADS_PER_HOUR: intFromEnv(60, 1, 10_000),
+	SOCIAL_RATE_EDITS_PER_HOUR: intFromEnv(60, 1, 10_000),
 	// Per client IP (the SOCIAL_CLIENT_IP_HEADER value; IPv6 per /64).
 	SOCIAL_RATE_IP_REQUESTS_PER_MINUTE: intFromEnv(600, 1, 100_000),
 	SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE: intFromEnv(30, 1, 10_000),
@@ -119,6 +122,7 @@ export interface SocialConfig {
 		readonly postMaxLength: number;
 		readonly commentMaxLength: number;
 		readonly maxMediaPerPost: number;
+		readonly maxRevisionsPerPost: number;
 		readonly maxImageBytes: number;
 		readonly maxImageDimension: number;
 		readonly maxImageInputPixels: number;
@@ -152,6 +156,7 @@ export interface SocialConfig {
 		readonly comment: RateLimitRule;
 		readonly like: RateLimitRule;
 		readonly upload: RateLimitRule;
+		readonly edit: RateLimitRule;
 		/** Every /v1 request, keyed by client IP. */
 		readonly ip_request: RateLimitRule;
 		/** Token lookups at the Soverix API (cache misses), keyed by client IP. */
@@ -181,6 +186,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			postMaxLength: c.SOCIAL_POST_MAX_LENGTH,
 			commentMaxLength: c.SOCIAL_COMMENT_MAX_LENGTH,
 			maxMediaPerPost: c.SOCIAL_MAX_MEDIA_PER_POST,
+			maxRevisionsPerPost: c.SOCIAL_MAX_REVISIONS_PER_POST,
 			maxImageBytes: c.SOCIAL_MAX_IMAGE_BYTES,
 			maxImageDimension: c.SOCIAL_MAX_IMAGE_DIMENSION,
 			maxImageInputPixels: c.SOCIAL_MAX_IMAGE_INPUT_PIXELS,
@@ -213,6 +219,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			comment: {limit: c.SOCIAL_RATE_COMMENTS_PER_10_MINUTES, windowMs: 10 * 60 * 1000},
 			like: {limit: c.SOCIAL_RATE_LIKES_PER_MINUTE, windowMs: 60 * 1000},
 			upload: {limit: c.SOCIAL_RATE_UPLOADS_PER_HOUR, windowMs: 60 * 60 * 1000},
+			edit: {limit: c.SOCIAL_RATE_EDITS_PER_HOUR, windowMs: 60 * 60 * 1000},
 			ip_request: {limit: c.SOCIAL_RATE_IP_REQUESTS_PER_MINUTE, windowMs: 60 * 1000},
 			auth_lookup: {limit: c.SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE, windowMs: 60 * 1000},
 		},

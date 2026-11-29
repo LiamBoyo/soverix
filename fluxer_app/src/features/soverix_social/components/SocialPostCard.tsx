@@ -3,9 +3,12 @@
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
-import {resolveSocialUrl, SocialApi, type SocialPost} from '@app/features/soverix_social/api/SocialApi';
+import {SocialApi, type SocialPost} from '@app/features/soverix_social/api/SocialApi';
 import {SocialComments} from '@app/features/soverix_social/components/SocialComments';
+import {SocialMediaGrid} from '@app/features/soverix_social/components/SocialMediaGrid';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
+import {SocialPostEditor} from '@app/features/soverix_social/components/SocialPostEditor';
+import {SocialPostHistoryModal} from '@app/features/soverix_social/components/SocialPostHistoryModal';
 import {
 	describeSocialError,
 	formatAbsolute,
@@ -21,43 +24,10 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {useLingui} from '@lingui/react/macro';
-import {ChatCircleIcon, HeartIcon, TrashIcon} from '@phosphor-icons/react';
+import {ChatCircleIcon, HeartIcon, PencilSimpleIcon, TrashIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
-
-const SocialMediaGrid = ({post}: {post: SocialPost}) => {
-	if (post.media.length === 0) return null;
-	return (
-		<div
-			className={clsx(styles.mediaGrid, post.media.length === 1 && styles.mediaGridSingle)}
-			data-flx="soverix-social.social-media-grid.media-grid"
-		>
-			{post.media.map((item) => {
-				const url = resolveSocialUrl(item.url);
-				return (
-					<a
-						key={item.id}
-						href={url}
-						target="_blank"
-						rel="noreferrer noopener"
-						className={styles.mediaItem}
-						data-flx="soverix-social.social-media-grid.media-item"
-					>
-						<img
-							src={url}
-							alt=""
-							loading="lazy"
-							width={item.width}
-							height={item.height}
-							data-flx="soverix-social.social-media-grid.img"
-						/>
-					</a>
-				);
-			})}
-		</div>
-	);
-};
 
 const SocialLikers = observer(({postId, onClose}: {postId: string; onClose: () => void}) => {
 	const {i18n} = useLingui();
@@ -110,10 +80,19 @@ const SocialLikers = observer(({postId, onClose}: {postId: string; onClose: () =
 export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 	const {i18n} = useLingui();
 	const [showLikers, setShowLikers] = useState(false);
+	const [editing, setEditing] = useState(false);
 	const threadOpen = SocialFeed.openThreads.has(post.id);
 
 	const toggleLike = () => {
 		SocialFeed.toggleLike(post).catch((error: unknown) => ToastCommands.error(describeSocialError(i18n, error)));
+	};
+
+	const openHistory = () => {
+		ModalCommands.push(
+			modal(() => (
+				<SocialPostHistoryModal postId={post.id} data-flx="soverix-social.social-post-card.social-post-history-modal" />
+			)),
+		);
 	};
 
 	const confirmDelete = () => {
@@ -151,7 +130,30 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 					>
 						{formatRelative(i18n.locale, post.created_at)}
 					</time>
+					{post.edited_at !== null && (
+						<button
+							type="button"
+							className={clsx(styles.linkButton, styles.editedLabel)}
+							onClick={openHistory}
+							title={i18n._(S.editedAt, {date: formatAbsolute(i18n.locale, post.edited_at)})}
+							data-flx="soverix-social.social-post-card.link-button.open-history"
+						>
+							{i18n._(S.edited)}
+						</button>
+					)}
 				</div>
+				{post.can_edit && !editing && (
+					<button
+						type="button"
+						className={styles.iconButton}
+						onClick={() => setEditing(true)}
+						aria-label={i18n._(S.editPost)}
+						title={i18n._(S.editPost)}
+						data-flx="soverix-social.social-post-card.icon-button.edit"
+					>
+						<PencilSimpleIcon data-flx="soverix-social.social-post-card.pencil-simple-icon" />
+					</button>
+				)}
 				{post.can_delete && (
 					<button
 						type="button"
@@ -165,19 +167,29 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 					</button>
 				)}
 			</header>
-			{post.body.length > 0 && (
-				<div
-					className={clsx(markupStyles.markup, styles.postBody)}
-					data-flx="soverix-social.social-post-card.post-body"
-				>
-					<SafeMarkdown
-						content={post.body}
-						options={{context: MarkdownContext.STANDARD_WITHOUT_JUMBO}}
-						data-flx="soverix-social.social-post-card.safe-markdown"
-					/>
-				</div>
+			{editing ? (
+				<SocialPostEditor
+					post={post}
+					onDone={() => setEditing(false)}
+					data-flx="soverix-social.social-post-card.social-post-editor"
+				/>
+			) : (
+				<>
+					{post.body.length > 0 && (
+						<div
+							className={clsx(markupStyles.markup, styles.postBody)}
+							data-flx="soverix-social.social-post-card.post-body"
+						>
+							<SafeMarkdown
+								content={post.body}
+								options={{context: MarkdownContext.STANDARD_WITHOUT_JUMBO}}
+								data-flx="soverix-social.social-post-card.safe-markdown"
+							/>
+						</div>
+					)}
+					<SocialMediaGrid media={post.media} data-flx="soverix-social.social-post-card.social-media-grid" />
+				</>
 			)}
-			<SocialMediaGrid post={post} data-flx="soverix-social.social-post-card.social-media-grid" />
 			<footer className={styles.postActions} data-flx="soverix-social.social-post-card.post-actions">
 				<button
 					type="button"

@@ -46,6 +46,7 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_POST_MAX_LENGTH` | `2000` (1–10000) | Karakterben (Unicode kódpont) |
 | `SOCIAL_COMMENT_MAX_LENGTH` | `1000` (1–4000) | |
 | `SOCIAL_MAX_MEDIA_PER_POST` | `4` (0–10) | |
+| `SOCIAL_MAX_REVISIONS_PER_POST` | `50` (1–500) | Ennyi korábbi verziót őriz meg egy poszt; utána `409 EDIT_LIMIT_REACHED` |
 | `SOCIAL_MAX_IMAGE_BYTES` | `10485760` | Feltöltési méretkorlát |
 | `SOCIAL_MAX_IMAGE_DIMENSION` | `4096` | Ennél nagyobb képet arányosan lekicsinyít |
 | `SOCIAL_MAX_IMAGE_INPUT_PIXELS` | `40000000` (1M–100M) | A bemeneti kép legfeljebb ennyi pixel lehet (~40 MP). Fölötte `413 IMAGE_TOO_MANY_PIXELS`, dekódolás előtt |
@@ -57,12 +58,12 @@ A média-URL-ek a publikus `/social/v1/media/...` alakot adják vissza.
 | `SOCIAL_NEGATIVE_AUTH_CACHE_TTL_SECONDS` | `300` (0–3600) | Az API által elutasított (401) és a bot tokeneket ennyi ideig memóriából válaszolja meg (token-hash szerint) |
 | `SOCIAL_RATE_IP_REQUESTS_PER_MINUTE` | `600` | Kliens IP-nként (a `SOCIAL_CLIENT_IP_HEADER` első címe, IPv6-nál /64) minden `/v1` kérés, a publikusak is |
 | `SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE` | `30` | Kliens IP-nként a Fluxer API-hoz menő token-ellenőrzések (cache-miss) |
-| `SOCIAL_RATE_POSTS_PER_HOUR`, `SOCIAL_RATE_COMMENTS_PER_10_MINUTES`, `SOCIAL_RATE_LIKES_PER_MINUTE`, `SOCIAL_RATE_UPLOADS_PER_HOUR` | `30`, `60`, `120`, `60` | Userenként, memóriában |
+| `SOCIAL_RATE_POSTS_PER_HOUR`, `SOCIAL_RATE_COMMENTS_PER_10_MINUTES`, `SOCIAL_RATE_LIKES_PER_MINUTE`, `SOCIAL_RATE_UPLOADS_PER_HOUR`, `SOCIAL_RATE_EDITS_PER_HOUR` | `30`, `60`, `120`, `60`, `60` | Userenként, memóriában |
 | `SOCIAL_PORT`, `SOCIAL_HOST` | `8080`, `0.0.0.0` | |
 
 Healthcheck: `GET /_health` (él), `GET /_health/ready` (adatbázis).
 
-## API (1. fázis)
+## API (1. fázis, 2. fázisból a szerkesztés)
 
 Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécben. Kivétel a `/v1/config` és az aláírt `/v1/media/{id}`.
 
@@ -73,6 +74,8 @@ Minden `/v1` hívás a Fluxer session tokent várja az `Authorization` fejlécbe
 | GET | `/v1/users/{userId}/posts?before=&limit=` | User fala |
 | POST | `/v1/posts` | `{body, media_ids?, comment_policy?}` |
 | GET / DELETE | `/v1/posts/{id}` | |
+| PATCH | `/v1/posts/{id}` | Szerkesztés, csak a szerzőnek: `{body?, media_ids?, comment_policy?}` (a `media_ids` a teljes új lista sorrendben). Szöveg- vagy képváltozásnál a régi verzió a `post_revisions`-be kerül, és beállítódik az `edited_at`. Csak a `comment_policy` változása nem új verzió. A like-ok és a kommentek megmaradnak. Idegen poszt: `403 NOT_POST_AUTHOR` (ha látja) vagy `404`; a verziólimit fölött `409 EDIT_LIMIT_REACHED` |
+| GET | `/v1/posts/{id}/revisions` | Az összes verzió, a legújabb (jelenlegi) elöl: `{post_id, versions: [{version, current, body, media, written_at, replaced_at}]}`. Ugyanaz a `canView`, mint a posztnál |
 | PUT / DELETE | `/v1/posts/{id}/like` | Idempotens |
 | GET | `/v1/posts/{id}/likes?limit=&offset=` | Likeolók |
 | GET | `/v1/posts/{id}/comments?parent_id=&after=&limit=` | `parent_id` nélkül a felső szint az első 3 válasszal; vele a válaszok |

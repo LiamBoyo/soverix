@@ -35,7 +35,8 @@ export async function hydratePosts(
 	const [media, liked, hiddenLikes, hiddenComments] = await Promise.all([
 		db.query<MediaRow>(
 			`SELECT id::text AS id, post_id::text AS post_id, type, mime, width, height
-			 FROM post_media WHERE post_id = ANY($1::bigint[]) AND deleted_at IS NULL ORDER BY post_id, sort`,
+			 FROM post_media WHERE post_id = ANY($1::bigint[]) AND deleted_at IS NULL AND detached_at IS NULL
+			 ORDER BY post_id, sort`,
 			[postIds],
 		),
 		db.query<{post_id: string}>(
@@ -80,6 +81,7 @@ export async function hydratePosts(
 		comment_count: Math.max(0, row.comment_count - (hiddenCommentCount.get(row.id) ?? 0)),
 		liked_by_me: likedSet.has(row.id),
 		can_comment: canComment(viewer, visibilityFacts(row)),
+		can_edit: row.author_user_id === viewer.userId,
 		can_delete: row.author_user_id === viewer.userId,
 		created_at: row.created_at.toISOString(),
 		edited_at: row.edited_at?.toISOString() ?? null,

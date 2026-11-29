@@ -8,6 +8,7 @@ import {
 	type SocialComment,
 	type SocialConfig,
 	type SocialPost,
+	type SocialPostEdit,
 } from '@app/features/soverix_social/api/SocialApi';
 import {SocialAccess} from '@app/features/soverix_social/state/SocialAccess';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
@@ -257,6 +258,21 @@ class SocialFeedStore {
 		runInAction(() => {
 			this.posts = [post, ...this.posts.filter((existing) => existing.id !== post.id)];
 		});
+	}
+
+	/** Saves an edit and shows the server's version (with `edited_at`) in place. */
+	async editPost(postId: string, edit: SocialPostEdit): Promise<SocialPost> {
+		let post: SocialPost;
+		try {
+			post = await SocialApi.editPost(postId, edit);
+		} catch (error) {
+			this.handleUnavailable(postId, error);
+			throw error;
+		}
+		runInAction(() => {
+			this.posts = this.posts.map((existing) => (existing.id === postId ? post : existing));
+		});
+		return post;
 	}
 
 	async deletePost(postId: string): Promise<void> {

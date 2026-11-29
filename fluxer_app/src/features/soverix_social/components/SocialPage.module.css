@@ -412,3 +412,57 @@
 	align-items: flex-end;
 	gap: 0.5rem;
 }
+
+/* Edit (phase 2) */
+.editedLabel {
+	font-size: 0.8125rem;
+	align-self: flex-start;
+}
+
+.editor {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.editorFooter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+}
+
+.history {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding-block-end: 1rem;
+}
+
+.historyVersion {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-block-end: 1rem;
+	border-bottom: 1px solid var(--background-modifier-accent);
+}
+
+.historyVersion:last-child {
+	border-bottom: none;
+}
+
+.historyMeta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+
+.versionBadge {
+	padding: 0 0.375rem;
+	border-radius: 0.25rem;
+	background: var(--background-modifier-accent);
+	color: var(--text-primary-muted);
+	font-size: 0.75rem;
+	font-weight: 600;
+}

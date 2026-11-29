@@ -51,6 +51,21 @@ const CreatePostBody = z
 	})
 	.strict();
 
+const EditPostBody = z
+	.object({
+		body: z
+			.string()
+			.max(POST_MAX_LENGTH_CEILING * 4)
+			.optional(),
+		media_ids: z.array(SnowflakeString).max(50).optional(),
+		comment_policy: z.enum(['everyone', 'friends', 'nobody']).optional(),
+	})
+	.strict()
+	.refine(
+		(value) => value.body !== undefined || value.media_ids !== undefined || value.comment_policy !== undefined,
+		'Nothing to change: send body, media_ids or comment_policy',
+	);
+
 const CreateCommentBody = z
 	.object({
 		body: z.string().max(POST_MAX_LENGTH_CEILING * 4),
@@ -176,6 +191,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			post_max_length: deps.config.limits.postMaxLength,
 			comment_max_length: deps.config.limits.commentMaxLength,
 			max_media_per_post: deps.config.limits.maxMediaPerPost,
+			max_revisions_per_post: deps.config.limits.maxRevisionsPerPost,
 			max_image_bytes: deps.config.limits.maxImageBytes,
 			accepted_image_types: ACCEPTED_IMAGE_TYPES,
 			visibilities: ['friends'],
@@ -241,6 +257,23 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	app.get('/v1/posts/:postId', async (c) => {
 		const postId = idParam(c, 'postId', Errors.postUnavailable);
 		return c.json(await deps.posts.get(c.get('viewer'), postId));
+	});
+
+	app.patch('/v1/posts/:postId', jsonLimit, async (c) => {
+		const postId = idParam(c, 'postId', Errors.postUnavailable);
+		const body = parseWith(EditPostBody, await readJson(c));
+		return c.json(
+			await deps.posts.edit(c.get('viewer'), postId, {
+				body: body.body,
+				mediaIds: body.media_ids,
+				commentPolicy: body.comment_policy,
+			}),
+		);
+	});
+
+	app.get('/v1/posts/:postId/revisions', async (c) => {
+		const postId = idParam(c, 'postId', Errors.postUnavailable);
+		return c.json(await deps.posts.revisions(c.get('viewer'), postId));
 	});
 
 	app.delete('/v1/posts/:postId', async (c) => {

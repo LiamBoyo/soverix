@@ -58,9 +58,40 @@ export interface PostJson {
 	readonly comment_count: number;
 	readonly liked_by_me: boolean;
 	readonly can_comment: boolean;
+	/** Only the author edits (SOVERIX-SOCIAL-SPEC.md, "Jogosultságok"). */
+	readonly can_edit: boolean;
 	readonly can_delete: boolean;
 	readonly created_at: string;
+	/** Time of the latest edit; set means the client shows "edited" and can open the history. */
 	readonly edited_at: string | null;
+}
+
+/** One entry of `post_revisions.media_snapshot`. */
+export interface MediaSnapshotItem {
+	readonly id: string;
+	readonly type: 'image' | 'gif';
+	readonly mime: string;
+	readonly width: number;
+	readonly height: number;
+}
+
+export interface PostVersionJson {
+	/** 1 is the original post; the highest number is the current version. */
+	readonly version: number;
+	readonly current: boolean;
+	readonly body: string;
+	/** Images the version showed. One that is gone from storage is left out. */
+	readonly media: ReadonlyArray<MediaJson>;
+	/** When this version was published. */
+	readonly written_at: string;
+	/** When an edit replaced it; null for the current version. */
+	readonly replaced_at: string | null;
+}
+
+export interface PostRevisionsJson {
+	readonly post_id: string;
+	/** Newest first, the current version included. */
+	readonly versions: ReadonlyArray<PostVersionJson>;
 }
 
 export interface PostPage {

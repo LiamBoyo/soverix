@@ -86,6 +86,30 @@ CREATE TABLE user_blocks (
 CREATE INDEX user_blocks_blocked_idx ON user_blocks (blocked_user_id);
 `,
 	},
+	{
+		id: 2,
+		name: 'phase2_post_revisions',
+		sql: `
+-- Earlier versions of edited posts (SOVERIX-SOCIAL-SPEC.md, "Szerkesztés"). One row per replaced
+-- version: revision 1 is the original, the current version lives in posts and is number count + 1.
+CREATE TABLE post_revisions (
+	post_id bigint NOT NULL REFERENCES posts (id),
+	revision integer NOT NULL CHECK (revision >= 1),
+	body text NOT NULL,
+	-- [{id, type, mime, width, height}] in display order, as the version showed them.
+	media_snapshot jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(media_snapshot) = 'array'),
+	-- When this version was published (the post's created_at, or the edit that produced it).
+	written_at timestamptz NOT NULL,
+	-- When an edit replaced it.
+	edited_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (post_id, revision)
+);
+
+-- An image removed by an edit stays attached to the post (and in storage) for the history; it is only
+-- hidden from the current version. Deleting the post marks it deleted like the others.
+ALTER TABLE post_media ADD COLUMN detached_at timestamptz NULL;
+`,
+	},
 ];
 
 export async function runMigrations(db: Database): Promise<Array<number>> {

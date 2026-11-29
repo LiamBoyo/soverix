@@ -38,9 +38,33 @@ export interface SocialPost {
 	readonly comment_count: number;
 	readonly liked_by_me: boolean;
 	readonly can_comment: boolean;
+	/** Missing on services before the edit release. */
+	readonly can_edit?: boolean;
 	readonly can_delete: boolean;
 	readonly created_at: string;
 	readonly edited_at: string | null;
+}
+
+export interface SocialPostVersion {
+	/** 1 is the original post; the highest number is the current version. */
+	readonly version: number;
+	readonly current: boolean;
+	readonly body: string;
+	readonly media: ReadonlyArray<SocialMedia>;
+	readonly written_at: string;
+	readonly replaced_at: string | null;
+}
+
+export interface SocialPostRevisions {
+	readonly post_id: string;
+	/** Newest first, the current version included. */
+	readonly versions: ReadonlyArray<SocialPostVersion>;
+}
+
+export interface SocialPostEdit {
+	readonly body?: string;
+	readonly media_ids?: ReadonlyArray<string>;
+	readonly comment_policy?: CommentPolicy;
 }
 
 export interface SocialPostPage {
@@ -74,6 +98,7 @@ export interface SocialConfig {
 	readonly post_max_length: number;
 	readonly comment_max_length: number;
 	readonly max_media_per_post: number;
+	readonly max_revisions_per_post?: number;
 	readonly max_image_bytes: number;
 	readonly accepted_image_types: ReadonlyArray<string>;
 	readonly comment_policies: ReadonlyArray<CommentPolicy>;
@@ -110,7 +135,7 @@ export function resolveSocialUrl(path: string): string {
 }
 
 async function request<T>(
-	method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+	method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
 	path: string,
 	options: {json?: unknown; form?: FormData; query?: Record<string, string | number | null | undefined>} = {},
 ): Promise<T> {
@@ -173,6 +198,8 @@ export const SocialApi = {
 	getPost: (postId: string) => request<SocialPost>('GET', `/posts/${postId}`),
 	createPost: (input: {body: string; media_ids: ReadonlyArray<string>; comment_policy: CommentPolicy}) =>
 		request<SocialPost>('POST', '/posts', {json: input}),
+	editPost: (postId: string, edit: SocialPostEdit) => request<SocialPost>('PATCH', `/posts/${postId}`, {json: edit}),
+	revisions: (postId: string) => request<SocialPostRevisions>('GET', `/posts/${postId}/revisions`),
 	deletePost: (postId: string) => request<void>('DELETE', `/posts/${postId}`),
 	like: (postId: string) => request<{liked: true; like_count: number}>('PUT', `/posts/${postId}/like`),
 	unlike: (postId: string) => request<{liked: false; like_count: number}>('DELETE', `/posts/${postId}/like`),
