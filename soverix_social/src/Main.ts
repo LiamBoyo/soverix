@@ -12,6 +12,7 @@ import {jsonLogger as logger} from './Logger.ts';
 import {MediaService} from './media/MediaService.ts';
 import {MediaSigner} from './media/MediaSigner.ts';
 import {S3MediaStorage} from './media/MediaStorage.ts';
+import {PollService} from './polls/PollService.ts';
 import {PostService} from './posts/PostService.ts';
 import {RateLimiter} from './RateLimiter.ts';
 import {SnowflakeGenerator} from './Snowflake.ts';
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
 			rateLimiter,
 		},
 	);
-	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
+	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, logger);
 

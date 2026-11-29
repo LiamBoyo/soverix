@@ -39,6 +39,12 @@ export const Errors = {
 		new SocialError(409, 'EDIT_LIMIT_REACHED', `A post keeps at most ${maxRevisions} earlier versions`, {
 			max_revisions: maxRevisions,
 		}),
+	pollClosed: () => new SocialError(409, 'POLL_CLOSED', 'The poll is closed'),
+	pollHasVotes: () =>
+		new SocialError(409, 'POLL_HAS_VOTES', 'The poll already has votes; its options can no longer change'),
+	pollResultsHidden: () =>
+		new SocialError(403, 'POLL_RESULTS_HIDDEN', 'The results show after you vote or when the poll closes'),
+	pollVotersHidden: () => new SocialError(403, 'POLL_VOTERS_HIDDEN', 'The author keeps the voters private'),
 	tooLarge: (message: string) => new SocialError(413, 'PAYLOAD_TOO_LARGE', message),
 	imageTooManyPixels: (maxPixels: number) =>
 		new SocialError(413, 'IMAGE_TOO_MANY_PIXELS', `An image may have at most ${maxPixels} pixels`, {

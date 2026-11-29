@@ -9,6 +9,7 @@ import {silentLogger} from '../../src/Logger.ts';
 import {MediaService} from '../../src/media/MediaService.ts';
 import {MediaSigner} from '../../src/media/MediaSigner.ts';
 import {MemoryMediaStorage} from '../../src/media/MediaStorage.ts';
+import {PollService} from '../../src/polls/PollService.ts';
 import {PostService} from '../../src/posts/PostService.ts';
 import {RateLimiter} from '../../src/RateLimiter.ts';
 import {SnowflakeGenerator} from '../../src/Snowflake.ts';
@@ -53,7 +54,17 @@ export interface Harness {
 	reset(): Promise<void>;
 }
 
-const TABLES = ['comments', 'post_likes', 'post_media', 'post_revisions', 'posts', 'user_blocks'];
+const TABLES = [
+	'comments',
+	'post_likes',
+	'post_media',
+	'post_revisions',
+	'poll_votes',
+	'poll_options',
+	'posts',
+	'polls',
+	'user_blocks',
+];
 
 export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
 	const config = loadConfig({...BASE_ENV, ...env});
@@ -75,7 +86,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 		rateLimiter,
 		now,
 	});
-	const posts = new PostService(db, ids, signer, rateLimiter, config.limits);
+	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits, now));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
 	const app = createApp({config, db, auth, posts, comments, media, signer, rateLimiter, logger: silentLogger, now});

@@ -13,6 +13,7 @@ import type {Logger} from './Logger.ts';
 import {ACCEPTED_IMAGE_TYPES} from './media/ImageProcessor.ts';
 import type {MediaService} from './media/MediaService.ts';
 import type {MediaSigner} from './media/MediaSigner.ts';
+import {POLL_MAX_OPTIONS, POLL_MIN_OPTIONS} from './polls/PollService.ts';
 import type {PostService} from './posts/PostService.ts';
 import {clientIpKey, type RateLimiter} from './RateLimiter.ts';
 import {isSnowflake} from './Snowflake.ts';
@@ -38,6 +39,33 @@ const MULTIPART_OVERHEAD = 64 * 1024;
 
 const SnowflakeString = z.string().refine(isSnowflake, 'Expected a snowflake id');
 
+const PollBody = z
+	.object({
+		// The count (2-10) and the lengths are checked by PollService for clearer errors.
+		options: z.array(z.string().max(1000)).max(50),
+		multiple_choice: z.boolean().default(false),
+		show_voters: z.boolean().default(false),
+		ends_at: z.iso.datetime({offset: true}).nullable().default(null),
+	})
+	.strict();
+
+function pollInput(poll: z.infer<typeof PollBody>) {
+	return {
+		options: poll.options,
+		multipleChoice: poll.multiple_choice,
+		showVoters: poll.show_voters,
+		endsAt: poll.ends_at,
+	};
+}
+
+const VoteBody = z.object({option_ids: z.array(SnowflakeString).max(50)}).strict();
+
+const VotersQuery = z.object({
+	option_id: SnowflakeString,
+	limit: z.coerce.number().int().min(1).max(100).default(50),
+	offset: z.coerce.number().int().min(0).max(100_000).default(0),
+});
+
 const CreatePostBody = z
 	.object({
 		body: z
@@ -46,6 +74,7 @@ const CreatePostBody = z
 			.default(''),
 		media_ids: z.array(SnowflakeString).max(50).default([]),
 		comment_policy: z.enum(['everyone', 'friends', 'nobody']).default('everyone'),
+		poll: PollBody.nullable().default(null),
 		// Only `friends` exists in phase 1; anything else is rejected rather than ignored.
 		visibility: z.literal('friends').default('friends'),
 	})
@@ -59,11 +88,16 @@ const EditPostBody = z
 			.optional(),
 		media_ids: z.array(SnowflakeString).max(50).optional(),
 		comment_policy: z.enum(['everyone', 'friends', 'nobody']).optional(),
+		poll: PollBody.optional(),
 	})
 	.strict()
 	.refine(
-		(value) => value.body !== undefined || value.media_ids !== undefined || value.comment_policy !== undefined,
-		'Nothing to change: send body, media_ids or comment_policy',
+		(value) =>
+			value.body !== undefined ||
+			value.media_ids !== undefined ||
+			value.comment_policy !== undefined ||
+			value.poll !== undefined,
+		'Nothing to change: send body, media_ids, comment_policy or poll',
 	);
 
 const CreateCommentBody = z
@@ -196,6 +230,13 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			accepted_image_types: ACCEPTED_IMAGE_TYPES,
 			visibilities: ['friends'],
 			comment_policies: ['everyone', 'friends', 'nobody'],
+			poll: {
+				min_options: POLL_MIN_OPTIONS,
+				max_options: POLL_MAX_OPTIONS,
+				option_max_length: deps.config.limits.pollOptionMaxLength,
+				min_duration_seconds: deps.config.limits.pollMinDurationSeconds,
+				max_duration_seconds: deps.config.limits.pollMaxDurationSeconds,
+			},
 			feed_sorts: ['latest'],
 		});
 	});
@@ -250,6 +291,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			body: body.body,
 			mediaIds: body.media_ids,
 			commentPolicy: body.comment_policy,
+			poll: body.poll === null ? null : pollInput(body.poll),
 		});
 		return c.json(post, 201);
 	});
@@ -267,6 +309,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 				body: body.body,
 				mediaIds: body.media_ids,
 				commentPolicy: body.comment_policy,
+				poll: body.poll === undefined ? undefined : pollInput(body.poll),
 			}),
 		);
 	});
@@ -321,6 +364,30 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 		const commentId = idParam(c, 'commentId', Errors.commentNotFound);
 		await deps.comments.delete(c.get('viewer'), commentId);
 		return c.body(null, 204);
+	});
+
+	app.post('/v1/polls/:pollId/votes', jsonLimit, async (c) => {
+		const pollId = idParam(c, 'pollId', Errors.postUnavailable);
+		const body = parseWith(VoteBody, await readJson(c));
+		return c.json(await deps.posts.vote(c.get('viewer'), pollId, body.option_ids));
+	});
+
+	app.delete('/v1/polls/:pollId/votes', async (c) => {
+		const pollId = idParam(c, 'pollId', Errors.postUnavailable);
+		return c.json(await deps.posts.unvote(c.get('viewer'), pollId));
+	});
+
+	app.get('/v1/polls/:pollId/votes', async (c) => {
+		const pollId = idParam(c, 'pollId', Errors.postUnavailable);
+		const query = parseWith(VotersQuery, c.req.query());
+		return c.json(
+			await deps.posts.pollVoters(c.get('viewer'), pollId, query.option_id, {limit: query.limit, offset: query.offset}),
+		);
+	});
+
+	app.post('/v1/polls/:pollId/close', async (c) => {
+		const pollId = idParam(c, 'pollId', Errors.postUnavailable);
+		return c.json(await deps.posts.closePoll(c.get('viewer'), pollId));
 	});
 
 	app.post(

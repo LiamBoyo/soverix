@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import {SocialApi, type SocialPost} from '@app/features/soverix_social/api/SocialApi';
 import {SocialComments} from '@app/features/soverix_social/components/SocialComments';
 import {SocialMediaGrid} from '@app/features/soverix_social/components/SocialMediaGrid';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
+import {SocialPoll} from '@app/features/soverix_social/components/SocialPoll';
 import {SocialPostEditor} from '@app/features/soverix_social/components/SocialPostEditor';
 import {SocialPostHistoryModal} from '@app/features/soverix_social/components/SocialPostHistoryModal';
+import {SocialPostMenuButton} from '@app/features/soverix_social/components/SocialPostMenu';
 import {
 	describeSocialError,
 	formatAbsolute,
 	formatRelative,
+	isBlockedByMe,
 	SocialAvatar,
+	SocialProfileLink,
 	SocialUserName,
 } from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
@@ -24,10 +27,10 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {useLingui} from '@lingui/react/macro';
-import {ChatCircleIcon, HeartIcon, PencilSimpleIcon, TrashIcon} from '@phosphor-icons/react';
+import {ChatCircleIcon, HeartIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 
 const SocialLikers = observer(({postId, onClose}: {postId: string; onClose: () => void}) => {
 	const {i18n} = useLingui();
@@ -67,12 +70,19 @@ const SocialLikers = observer(({postId, onClose}: {postId: string; onClose: () =
 					{i18n._(S.errorGeneric)}
 				</span>
 			)}
-			{users?.map((userId) => (
-				<div key={userId} className={styles.likerRow} data-flx="soverix-social.social-likers.liker-row">
-					<SocialAvatar userId={userId} size={24} data-flx="soverix-social.social-likers.social-avatar" />
-					<SocialUserName userId={userId} data-flx="soverix-social.social-likers.social-user-name" />
-				</div>
-			))}
+			{users
+				?.filter((userId) => !isBlockedByMe(userId))
+				.map((userId) => (
+					<SocialProfileLink
+						key={userId}
+						userId={userId}
+						className={styles.likerRow}
+						data-flx="soverix-social.social-likers.liker-row"
+					>
+						<SocialAvatar userId={userId} size={24} data-flx="soverix-social.social-likers.social-avatar" />
+						<SocialUserName userId={userId} data-flx="soverix-social.social-likers.social-user-name" />
+					</SocialProfileLink>
+				))}
 		</div>
 	);
 });
@@ -95,33 +105,18 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 		);
 	};
 
-	const confirmDelete = () => {
-		ModalCommands.push(
-			modal(() => (
-				<ConfirmModal
-					title={i18n._(S.deletePostTitle)}
-					description={i18n._(S.deletePostBody)}
-					primaryText={i18n._(S.delete)}
-					primaryVariant="danger"
-					onPrimary={async () => {
-						try {
-							await SocialFeed.deletePost(post.id);
-						} catch (error) {
-							ToastCommands.error(describeSocialError(i18n, error));
-						}
-					}}
-					data-flx="soverix-social.social-post-card.confirm-delete.confirm-modal"
-				/>
-			)),
-		);
-	};
+	const startEditing = useCallback(() => setEditing(true), []);
 
 	return (
 		<article className={styles.card} data-flx="soverix-social.social-post-card.card">
 			<header className={styles.postHeader} data-flx="soverix-social.social-post-card.post-header">
-				<SocialAvatar userId={post.author_id} size={40} data-flx="soverix-social.social-post-card.social-avatar" />
+				<SocialProfileLink userId={post.author_id} data-flx="soverix-social.social-post-card.avatar-link">
+					<SocialAvatar userId={post.author_id} size={40} data-flx="soverix-social.social-post-card.social-avatar" />
+				</SocialProfileLink>
 				<div className={styles.postMeta} data-flx="soverix-social.social-post-card.post-meta">
-					<SocialUserName userId={post.author_id} data-flx="soverix-social.social-post-card.social-user-name" />
+					<SocialProfileLink userId={post.author_id} data-flx="soverix-social.social-post-card.name-link">
+						<SocialUserName userId={post.author_id} data-flx="soverix-social.social-post-card.social-user-name" />
+					</SocialProfileLink>
 					<time
 						className={styles.muted}
 						dateTime={post.created_at}
@@ -142,29 +137,12 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 						</button>
 					)}
 				</div>
-				{post.can_edit && !editing && (
-					<button
-						type="button"
-						className={styles.iconButton}
-						onClick={() => setEditing(true)}
-						aria-label={i18n._(S.editPost)}
-						title={i18n._(S.editPost)}
-						data-flx="soverix-social.social-post-card.icon-button.edit"
-					>
-						<PencilSimpleIcon data-flx="soverix-social.social-post-card.pencil-simple-icon" />
-					</button>
-				)}
-				{post.can_delete && (
-					<button
-						type="button"
-						className={styles.iconButton}
-						onClick={confirmDelete}
-						aria-label={i18n._(S.deletePost)}
-						title={i18n._(S.deletePost)}
-						data-flx="soverix-social.social-post-card.icon-button.confirm-delete"
-					>
-						<TrashIcon data-flx="soverix-social.social-post-card.trash-icon" />
-					</button>
+				{!editing && (
+					<SocialPostMenuButton
+						post={post}
+						onEdit={startEditing}
+						data-flx="soverix-social.social-post-card.social-post-menu-button"
+					/>
 				)}
 			</header>
 			{editing ? (
@@ -188,6 +166,9 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 						</div>
 					)}
 					<SocialMediaGrid media={post.media} data-flx="soverix-social.social-post-card.social-media-grid" />
+					{post.poll && (
+						<SocialPoll post={post} poll={post.poll} data-flx="soverix-social.social-post-card.social-poll" />
+					)}
 				</>
 			)}
 			<footer className={styles.postActions} data-flx="soverix-social.social-post-card.post-actions">

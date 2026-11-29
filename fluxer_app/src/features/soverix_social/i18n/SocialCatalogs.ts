@@ -75,7 +75,56 @@ export type SocialKey =
 	| 'historyEmptyBody'
 	| 'close'
 	| 'errorEditLimit'
-	| 'unknownUser';
+	| 'unknownUser'
+	| 'moreOptions'
+	| 'menuEdit'
+	| 'menuCommentSettings'
+	| 'menuCopyLink'
+	| 'menuBlockUser'
+	| 'menuClosePoll'
+	| 'deleteCommentTitle'
+	| 'deleteCommentBody'
+	| 'closePollTitle'
+	| 'closePollBody'
+	| 'backToFeed'
+	| 'singlePostTitle'
+	| 'wallEmpty'
+	| 'wallFriendsOnly'
+	| 'viewProfile'
+	| 'showPosts'
+	| 'composerAddPoll'
+	| 'composerRemovePoll'
+	| 'pollOptionPlaceholder'
+	| 'pollAddOption'
+	| 'pollRemoveOption'
+	| 'pollMultiple'
+	| 'pollShowVoters'
+	| 'pollDuration'
+	| 'pollDurationNone'
+	| 'pollDuration1h'
+	| 'pollDuration1d'
+	| 'pollDuration3d'
+	| 'pollDuration7d'
+	| 'pollDurationCustom'
+	| 'pollDeadlineInvalid'
+	| 'pollNeedsOptions'
+	| 'pollVote'
+	| 'pollVoterCount'
+	| 'pollEndsIn'
+	| 'pollFinal'
+	| 'pollClosedAt'
+	| 'pollResultsHidden'
+	| 'pollVotersPublic'
+	| 'pollChangeVote'
+	| 'pollWithdraw'
+	| 'pollYourChoice'
+	| 'pollMultipleHint'
+	| 'pollVotersOf'
+	| 'pollShowVotersOf'
+	| 'pollLocked'
+	| 'pollTitle'
+	| 'errorPollClosed'
+	| 'errorPollOptions';
 
 export type SocialCatalog = Record<SocialKey, CompiledMessage>;
 
@@ -145,6 +194,55 @@ export const EN_CATALOG: SocialCatalog = {
 	close: ['Close'],
 	errorEditLimit: ['This post cannot be edited again (it keeps at most ', ['max'], ' earlier versions).'],
 	unknownUser: ['Unknown user'],
+	moreOptions: ['More options'],
+	menuEdit: ['Edit'],
+	menuCommentSettings: ['Comment settings'],
+	menuCopyLink: ['Copy link'],
+	menuBlockUser: ['Block user'],
+	menuClosePoll: ['Close poll'],
+	deleteCommentTitle: ['Delete this comment?'],
+	deleteCommentBody: ['The comment disappears for everyone; replies to it stay. This cannot be undone.'],
+	closePollTitle: ['Close the poll now?'],
+	closePollBody: ['Nobody can vote after this, and everyone sees the final results. This cannot be undone.'],
+	backToFeed: ['Back to the feed'],
+	singlePostTitle: ['Post'],
+	wallEmpty: ['No posts to show.'],
+	wallFriendsOnly: ['You only see the posts of your friends.'],
+	viewProfile: ['View profile'],
+	showPosts: ['Show posts'],
+	composerAddPoll: ['Add poll'],
+	composerRemovePoll: ['Remove poll'],
+	pollOptionPlaceholder: ['Option ', ['number']],
+	pollAddOption: ['Add option'],
+	pollRemoveOption: ['Remove option'],
+	pollMultiple: ['Allow multiple answers'],
+	pollShowVoters: ['Show who voted for what'],
+	pollDuration: ['Deadline'],
+	pollDurationNone: ['None'],
+	pollDuration1h: ['1 hour'],
+	pollDuration1d: ['1 day'],
+	pollDuration3d: ['3 days'],
+	pollDuration7d: ['7 days'],
+	pollDurationCustom: ['Custom'],
+	pollDeadlineInvalid: ['Pick a time at least ', ['minutes'], ' minutes and at most ', ['days'], ' days from now.'],
+	pollNeedsOptions: ['Fill in at least ', ['min'], ' different options.'],
+	pollVote: ['Vote'],
+	pollVoterCount: plural('count', ['#', ' voter'], ['#', ' voters']),
+	pollEndsIn: ['Ends ', ['time']],
+	pollFinal: ['Final results'],
+	pollClosedAt: ['Closed ', ['date']],
+	pollResultsHidden: ['The results show after you vote.'],
+	pollVotersPublic: ['Your vote is visible to others.'],
+	pollChangeVote: ['Change vote'],
+	pollWithdraw: ['Remove vote'],
+	pollYourChoice: ['Your choice'],
+	pollMultipleHint: ['You can choose more than one.'],
+	pollVotersOf: ['Voted for “', ['option'], '”'],
+	pollShowVotersOf: ['Show who voted for this'],
+	pollLocked: ['The poll already has votes, so its options cannot change.'],
+	pollTitle: ['Poll'],
+	errorPollClosed: ['The poll is already closed.'],
+	errorPollOptions: ['Every poll option must be filled in, and no two may be the same.'],
 };
 
 export const HU_CATALOG: SocialCatalog = {
@@ -215,4 +313,59 @@ export const HU_CATALOG: SocialCatalog = {
 		' korábbi verziót őriz meg).',
 	],
 	unknownUser: ['Ismeretlen felhasználó'],
+	moreOptions: ['További lehetőségek'],
+	menuEdit: ['Szerkesztés'],
+	menuCommentSettings: ['Kommentelés beállítása'],
+	menuCopyLink: ['Link másolása'],
+	menuBlockUser: ['Felhasználó letiltása'],
+	menuClosePoll: ['Szavazás lezárása'],
+	deleteCommentTitle: ['Törlöd a kommentet?'],
+	deleteCommentBody: ['A komment mindenki elől eltűnik, a rá adott válaszok megmaradnak. Ez nem vonható vissza.'],
+	closePollTitle: ['Lezárod most a szavazást?'],
+	closePollBody: ['Ezután senki nem szavazhat, és mindenki látja a végeredményt. Ez nem vonható vissza.'],
+	backToFeed: ['Vissza a feedhez'],
+	singlePostTitle: ['Bejegyzés'],
+	wallEmpty: ['Nincs megjeleníthető bejegyzés.'],
+	wallFriendsOnly: ['Csak a barátaid bejegyzéseit látod.'],
+	viewProfile: ['Profil megtekintése'],
+	showPosts: ['Bejegyzések megtekintése'],
+	composerAddPoll: ['Szavazás hozzáadása'],
+	composerRemovePoll: ['Szavazás eltávolítása'],
+	pollOptionPlaceholder: [['number'], '. opció'],
+	pollAddOption: ['Opció hozzáadása'],
+	pollRemoveOption: ['Opció törlése'],
+	pollMultiple: ['Több válasz is megjelölhető'],
+	pollShowVoters: ['Látszik, ki mire szavazott'],
+	pollDuration: ['Határidő'],
+	pollDurationNone: ['Nincs'],
+	pollDuration1h: ['1 óra'],
+	pollDuration1d: ['1 nap'],
+	pollDuration3d: ['3 nap'],
+	pollDuration7d: ['7 nap'],
+	pollDurationCustom: ['Egyéni'],
+	pollDeadlineInvalid: [
+		'Olyan időpontot válassz, ami legalább ',
+		['minutes'],
+		' perc és legfeljebb ',
+		['days'],
+		' nap múlva van.',
+	],
+	pollNeedsOptions: ['Adj meg legalább ', ['min'], ' különböző opciót.'],
+	pollVote: ['Szavazok'],
+	pollVoterCount: [['count'], ' szavazó'],
+	pollEndsIn: ['Lezárul ', ['time']],
+	pollFinal: ['Végeredmény'],
+	pollClosedAt: ['Lezárva: ', ['date']],
+	pollResultsHidden: ['Az eredmény szavazás után látható.'],
+	pollVotersPublic: ['A szavazatod mások számára látható.'],
+	pollChangeVote: ['Szavazat módosítása'],
+	pollWithdraw: ['Szavazat visszavonása'],
+	pollYourChoice: ['A te választásod'],
+	pollMultipleHint: ['Többet is választhatsz.'],
+	pollVotersOf: ['Erre szavaztak: „', ['option'], '”'],
+	pollShowVotersOf: ['Kik szavaztak erre'],
+	pollLocked: ['A szavazás már kapott szavazatot, ezért az opciói nem módosíthatók.'],
+	pollTitle: ['Szavazás'],
+	errorPollClosed: ['A szavazás már lezárult.'],
+	errorPollOptions: ['Minden opciót ki kell tölteni, és nem lehet két egyforma.'],
 };

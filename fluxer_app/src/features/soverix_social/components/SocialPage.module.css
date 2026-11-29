@@ -466,3 +466,273 @@
 	font-size: 0.75rem;
 	font-weight: 600;
 }
+
+/* ⋯ menu, profile links, single post and wall views (phase 2) */
+
+.profileLink {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	max-width: 100%;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.profileLink:hover .userName {
+	text-decoration: underline;
+}
+
+.profileLink:focus-visible {
+	outline: 0.125rem solid var(--brand-primary);
+	outline-offset: 0.125rem;
+	border-radius: var(--radius-sm, 0.25rem);
+}
+
+.menuButton {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	align-self: flex-start;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-sm, 0.25rem);
+	background: transparent;
+	color: var(--text-primary-muted);
+	font-size: 1rem;
+	cursor: pointer;
+}
+
+.menuButton:hover,
+.menuButtonOpen {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.menuButtonSmall {
+	width: 1.25rem;
+	height: 1.25rem;
+	font-size: 0.875rem;
+}
+
+/* On pointer devices the comment menu shows on hover and focus; touch layouts always show it. */
+@media (hover: hover) {
+	.comment .menuButtonSmall:not(.menuButtonOpen) {
+		opacity: 0;
+	}
+
+	.comment:hover .menuButtonSmall,
+	.comment:focus-within .menuButtonSmall {
+		opacity: 1;
+	}
+}
+
+.iconButtonActive {
+	background-color: var(--background-modifier-selected, var(--background-modifier-hover));
+	color: var(--text-primary);
+}
+
+.wallHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+/* Poll editor */
+
+.input {
+	min-width: 0;
+	padding: 0.375rem 0.625rem;
+	border-radius: var(--radius-md, 0.5rem);
+	border: 0.0625rem solid var(--background-header-secondary);
+	background-color: var(--background-secondary);
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 0.875rem;
+}
+
+.input:focus-visible {
+	outline: 0.125rem solid var(--brand-primary);
+	outline-offset: -0.0625rem;
+}
+
+.pollEditor {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+	padding: 0.75rem;
+	border-radius: var(--radius-md, 0.5rem);
+	border: 0.0625rem solid var(--background-header-secondary);
+}
+
+.pollEditorRow {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	align-self: stretch;
+}
+
+.pollEditorRow .input {
+	flex: 1;
+}
+
+.checkboxLabel {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.8125rem;
+	color: var(--text-primary);
+	cursor: pointer;
+}
+
+.pollDeadline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.chip {
+	padding: 0.1875rem 0.625rem;
+	border-radius: var(--radius-full, 9999px);
+	border: 0.0625rem solid var(--background-header-secondary);
+	background: transparent;
+	color: var(--text-primary-muted);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+.chip:hover {
+	color: var(--text-primary);
+}
+
+.chipActive {
+	border-color: var(--brand-primary);
+	background-color: var(--brand-primary);
+	color: var(--white, #fff);
+}
+
+.chipActive:hover {
+	color: var(--white, #fff);
+}
+
+/* Poll on a post */
+
+.poll {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.pollOptions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pollOptionRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.pollOption {
+	position: relative;
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	min-width: 0;
+	min-height: 2.25rem;
+	padding: 0.375rem 0.75rem;
+	overflow: hidden;
+	border-radius: var(--radius-md, 0.5rem);
+	border: 0.0625rem solid var(--background-header-secondary);
+	background: transparent;
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: start;
+}
+
+.pollOptionInteractive {
+	cursor: pointer;
+}
+
+.pollOptionInteractive:hover:not(:disabled) {
+	border-color: var(--brand-primary);
+}
+
+.pollBar {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	background-color: var(--background-modifier-hover);
+	pointer-events: none;
+}
+
+.pollBarMine {
+	background-color: color-mix(in srgb, var(--brand-primary) 25%, transparent);
+}
+
+.pollLabel {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.pollMine {
+	flex-shrink: 0;
+	color: var(--brand-primary);
+}
+
+.pollShare {
+	position: relative;
+	flex-shrink: 0;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.pollFooter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+}
+
+.pollActions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin-inline-start: auto;
+}
+
+.historyPoll {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.historyPollOptions {
+	margin: 0;
+	padding-inline-start: 1.25rem;
+	font-size: 0.875rem;
+	color: var(--text-primary);
+}

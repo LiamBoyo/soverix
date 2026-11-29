@@ -4,11 +4,14 @@ import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import type {SocialComment, SocialPost} from '@app/features/soverix_social/api/SocialApi';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
+import {SocialCommentMenuButton} from '@app/features/soverix_social/components/SocialPostMenu';
 import {
 	describeSocialError,
 	formatAbsolute,
 	formatRelative,
+	isBlockedByMe,
 	SocialAvatar,
+	SocialProfileLink,
 	SocialUserName,
 } from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
@@ -18,7 +21,7 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowBendDownRightIcon, TrashIcon} from '@phosphor-icons/react';
+import {ArrowBendDownRightIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useState} from 'react';
@@ -105,9 +108,13 @@ const CommentInput = observer(
 const CommentRow = observer(
 	({post, comment, onReply}: {post: SocialPost; comment: SocialComment; onReply?: () => void}) => {
 		const {i18n} = useLingui();
-		const [deleting, setDeleting] = useState(false);
 
-		if (comment.state !== 'visible' || comment.author_id === null || comment.body === null) {
+		if (
+			comment.state !== 'visible' ||
+			comment.author_id === null ||
+			comment.body === null ||
+			isBlockedByMe(comment.author_id)
+		) {
 			return (
 				<div className={clsx(styles.comment, styles.commentPlaceholder)} data-flx="soverix-social.comment-row.comment">
 					<span className={styles.muted} data-flx="soverix-social.comment-row.muted">
@@ -117,22 +124,16 @@ const CommentRow = observer(
 			);
 		}
 
-		const remove = async () => {
-			setDeleting(true);
-			try {
-				await SocialFeed.deleteComment(post.id, comment.id);
-			} catch (error) {
-				ToastCommands.error(describeSocialError(i18n, error));
-				setDeleting(false);
-			}
-		};
-
 		return (
 			<div className={styles.comment} data-flx="soverix-social.comment-row.comment--2">
-				<SocialAvatar userId={comment.author_id} size={28} data-flx="soverix-social.comment-row.social-avatar" />
+				<SocialProfileLink userId={comment.author_id} data-flx="soverix-social.comment-row.avatar-link">
+					<SocialAvatar userId={comment.author_id} size={28} data-flx="soverix-social.comment-row.social-avatar" />
+				</SocialProfileLink>
 				<div className={styles.commentBody} data-flx="soverix-social.comment-row.comment-body">
 					<div className={styles.commentMeta} data-flx="soverix-social.comment-row.comment-meta">
-						<SocialUserName userId={comment.author_id} data-flx="soverix-social.comment-row.social-user-name" />
+						<SocialProfileLink userId={comment.author_id} data-flx="soverix-social.comment-row.name-link">
+							<SocialUserName userId={comment.author_id} data-flx="soverix-social.comment-row.social-user-name" />
+						</SocialProfileLink>
 						<time
 							className={styles.muted}
 							dateTime={comment.created_at}
@@ -160,21 +161,13 @@ const CommentRow = observer(
 								{i18n._(S.reply)}
 							</button>
 						)}
-						{comment.can_delete && (
-							<button
-								type="button"
-								className={styles.linkButton}
-								onClick={() => void remove()}
-								disabled={deleting}
-								aria-label={i18n._(S.deleteComment)}
-								title={i18n._(S.deleteComment)}
-								data-flx="soverix-social.comment-row.link-button.remove"
-							>
-								<TrashIcon data-flx="soverix-social.comment-row.trash-icon" />
-							</button>
-						)}
 					</div>
 				</div>
+				<SocialCommentMenuButton
+					post={post}
+					comment={comment}
+					data-flx="soverix-social.comment-row.social-comment-menu-button"
+				/>
 			</div>
 		);
 	},
@@ -185,10 +178,14 @@ const CommentThreadItem = observer(
 		const {i18n} = useLingui();
 		const [replying, setReplying] = useState(false);
 		const extra = thread.extraReplies.get(comment.id);
-		const replies = [...(comment.replies ?? []), ...(extra?.replies ?? [])];
+		// Authors the viewer just blocked in Fluxer, before Social's own snapshot catches up.
+		const replies = [...(comment.replies ?? []), ...(extra?.replies ?? [])].filter(
+			(reply) => !isBlockedByMe(reply.author_id),
+		);
 		const hidden = Math.max(0, (comment.reply_count ?? 0) - thread.repliesShown(comment));
 		// Replies to placeholders are not possible (the server rejects them too).
-		const canReply = post.can_comment && comment.state === 'visible';
+		const canReply = post.can_comment && comment.state === 'visible' && !isBlockedByMe(comment.author_id);
+		if (isBlockedByMe(comment.author_id) && replies.length === 0 && hidden === 0) return null;
 
 		return (
 			<div className={styles.threadItem} data-flx="soverix-social.comment-thread-item.thread-item">

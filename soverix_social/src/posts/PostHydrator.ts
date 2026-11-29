@@ -3,6 +3,7 @@
 import type {Viewer} from '../auth/AuthService.ts';
 import type {Queryable} from '../db/Database.ts';
 import type {MediaSigner} from '../media/MediaSigner.ts';
+import type {PollService} from '../polls/PollService.ts';
 import {canComment} from '../visibility/CanView.ts';
 import {type MediaJson, type PostJson, type PostRow, visibilityFacts} from './PostTypes.ts';
 
@@ -23,6 +24,7 @@ export function mediaJson(signer: MediaSigner, row: Omit<MediaRow, 'post_id'>): 
 export async function hydratePosts(
 	db: Queryable,
 	signer: MediaSigner,
+	polls: PollService,
 	viewer: Viewer,
 	rows: ReadonlyArray<PostRow>,
 ): Promise<Array<PostJson>> {
@@ -32,7 +34,10 @@ export async function hydratePosts(
 	const postIds = rows.map((row) => row.id);
 	const blocked = [...viewer.blockedEitherWay];
 
-	const [media, liked, hiddenLikes, hiddenComments] = await Promise.all([
+	const pollOwners = rows.flatMap((row) =>
+		row.poll_id === null ? [] : [{postId: row.id, pollId: row.poll_id, authorUserId: row.author_user_id}],
+	);
+	const [media, liked, hiddenLikes, hiddenComments, pollByPost] = await Promise.all([
 		db.query<MediaRow>(
 			`SELECT id::text AS id, post_id::text AS post_id, type, mime, width, height
 			 FROM post_media WHERE post_id = ANY($1::bigint[]) AND deleted_at IS NULL AND detached_at IS NULL
@@ -58,6 +63,7 @@ export async function hydratePosts(
 					 GROUP BY post_id`,
 					[postIds, blocked],
 				),
+		polls.hydrate(db, viewer, pollOwners),
 	]);
 
 	const mediaByPost = new Map<string, Array<MediaJson>>();
@@ -77,6 +83,7 @@ export async function hydratePosts(
 		visibility: row.visibility,
 		comment_policy: row.comment_policy,
 		media: mediaByPost.get(row.id) ?? [],
+		poll: pollByPost.get(row.id) ?? null,
 		like_count: Math.max(0, row.like_count - (hiddenLikeCount.get(row.id) ?? 0)),
 		comment_count: Math.max(0, row.comment_count - (hiddenCommentCount.get(row.id) ?? 0)),
 		liked_by_me: likedSet.has(row.id),

@@ -172,6 +172,7 @@ describe('rate limiter', () => {
 				like: {limit: 1, windowMs: 10_000},
 				upload: {limit: 1, windowMs: 10_000},
 				edit: {limit: 1, windowMs: 10_000},
+				vote: {limit: 1, windowMs: 10_000},
 				ip_request: {limit: 1, windowMs: 10_000},
 				auth_lookup: {limit: 1, windowMs: 10_000},
 			},

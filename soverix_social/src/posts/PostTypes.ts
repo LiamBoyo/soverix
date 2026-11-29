@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {PollJson} from '../polls/PollService.ts';
 import type {CommentPolicy, PostVisibility, VisibilityFacts} from '../visibility/CanView.ts';
 
 export const POST_COLUMNS = `
@@ -8,6 +9,7 @@ export const POST_COLUMNS = `
 	p.visibility,
 	p.body,
 	p.comment_policy,
+	p.poll_id::text AS poll_id,
 	p.like_count,
 	p.comment_count,
 	p.edited_at,
@@ -20,6 +22,7 @@ export interface PostRow {
 	readonly visibility: PostVisibility;
 	readonly body: string;
 	readonly comment_policy: CommentPolicy;
+	readonly poll_id: string | null;
 	readonly like_count: number;
 	readonly comment_count: number;
 	readonly edited_at: Date | null;
@@ -53,6 +56,8 @@ export interface PostJson {
 	readonly visibility: PostVisibility;
 	readonly comment_policy: CommentPolicy;
 	readonly media: ReadonlyArray<MediaJson>;
+	/** Null when the post has no poll. */
+	readonly poll: PollJson | null;
 	/** Counts exclude likes and comments from users blocked in either direction. */
 	readonly like_count: number;
 	readonly comment_count: number;
@@ -82,6 +87,8 @@ export interface PostVersionJson {
 	readonly body: string;
 	/** Images the version showed. One that is gone from storage is left out. */
 	readonly media: ReadonlyArray<MediaJson>;
+	/** The poll options this version showed (labels only); null when it had no poll. */
+	readonly poll: {readonly options: ReadonlyArray<{readonly id: string; readonly label: string}>} | null;
 	/** When this version was published. */
 	readonly written_at: string;
 	/** When an edit replaced it; null for the current version. */

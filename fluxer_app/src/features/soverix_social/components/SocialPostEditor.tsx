@@ -8,6 +8,7 @@ import {
 	useSocialMediaDraft,
 } from '@app/features/soverix_social/components/SocialMediaDraft';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
+import {SocialPollEditor, useSocialPollDraft} from '@app/features/soverix_social/components/SocialPollDraft';
 import {describeSocialError, SocialCommentPolicySelect} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
@@ -30,10 +31,19 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 	const draft = useSocialMediaDraft(post.media);
 	const [policy, setPolicy] = useState<CommentPolicy>(post.comment_policy);
 	const [saving, setSaving] = useState(false);
+	// The options only change before the first vote; afterwards the poll is shown read-only.
+	const editablePoll = post.poll?.can_edit ? post.poll : null;
+	const poll = useSocialPollDraft(editablePoll);
+	const pollReady = editablePoll === null || poll.problem(i18n) === null;
 
 	const length = countCharacters(body.trim());
 	const tooLong = length > maxLength;
-	const canSave = !saving && draft.uploading === 0 && !tooLong && (length > 0 || draft.media.length > 0);
+	const canSave =
+		!saving &&
+		draft.uploading === 0 &&
+		!tooLong &&
+		pollReady &&
+		(length > 0 || draft.media.length > 0 || Boolean(post.poll));
 
 	const save = async () => {
 		if (!canSave) return;
@@ -43,6 +53,7 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 				body: body.trim(),
 				media_ids: draft.media.map((item) => item.id),
 				comment_policy: policy,
+				...(editablePoll !== null && poll.changed() ? {poll: poll.toInput()} : {}),
 			});
 			onDone();
 		} catch (error) {
@@ -75,6 +86,14 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 				data-flx="soverix-social.social-post-editor.textarea"
 			/>
 			<SocialDraftThumbnails draft={draft} data-flx="soverix-social.social-post-editor.social-draft-thumbnails" />
+			{editablePoll !== null && (
+				<SocialPollEditor draft={poll} data-flx="soverix-social.social-post-editor.social-poll-editor" />
+			)}
+			{post.poll && editablePoll === null && (
+				<span className={styles.muted} data-flx="soverix-social.social-post-editor.poll-locked">
+					{i18n._(post.poll.closed ? S.errorPollClosed : S.pollLocked)}
+				</span>
+			)}
 			<div className={styles.editorFooter} data-flx="soverix-social.social-post-editor.editor-footer">
 				<SocialAddImageButton draft={draft} data-flx="soverix-social.social-post-editor.social-add-image-button" />
 				<SocialCommentPolicySelect

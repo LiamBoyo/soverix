@@ -5,8 +5,10 @@ import type {SocialConfig} from '../Config.ts';
 import type {Database, Queryable} from '../db/Database.ts';
 import {Errors} from '../Errors.ts';
 import type {MediaSigner} from '../media/MediaSigner.ts';
+import type {NormalizedPoll, PollInput, PollService, PollSnapshotItem} from '../polls/PollService.ts';
 import type {RateLimiter} from '../RateLimiter.ts';
 import type {SnowflakeGenerator} from '../Snowflake.ts';
+import {textLength} from '../Text.ts';
 import {type CommentPolicy, canView, isBlockedEitherWay} from '../visibility/CanView.ts';
 import {hydratePosts, mediaJson} from './PostHydrator.ts';
 import {
@@ -24,6 +26,7 @@ export interface CreatePostInput {
 	readonly body: string;
 	readonly mediaIds: ReadonlyArray<string>;
 	readonly commentPolicy: CommentPolicy;
+	readonly poll?: PollInput | null;
 }
 
 /** Fields left out stay as they are. */
@@ -32,6 +35,8 @@ export interface EditPostInput {
 	/** The complete new list in display order: kept, re-ordered and newly uploaded images. */
 	readonly mediaIds?: ReadonlyArray<string>;
 	readonly commentPolicy?: CommentPolicy;
+	/** The whole poll (options and settings). Only for a post that has one, and only before the first vote. */
+	readonly poll?: PollInput;
 }
 
 export interface PageInput {
@@ -39,14 +44,7 @@ export interface PageInput {
 	readonly limit: number;
 }
 
-/** Counts Unicode code points, so an emoji or accented letter counts as one character. */
-export function textLength(text: string): number {
-	let length = 0;
-	for (const _ of text) {
-		length += 1;
-	}
-	return length;
-}
+export {textLength};
 
 export class PostService {
 	public constructor(
@@ -55,21 +53,24 @@ export class PostService {
 		private readonly signer: MediaSigner,
 		private readonly rateLimiter: RateLimiter,
 		private readonly limits: SocialConfig['limits'],
+		private readonly polls: PollService,
 	) {}
 
 	public async create(viewer: Viewer, input: CreatePostInput): Promise<PostJson> {
 		const body = input.body.trim();
 		const mediaIds = [...new Set(input.mediaIds)];
-		this.validateContent(body, mediaIds);
+		const poll = input.poll ? this.polls.normalize(input.poll) : null;
+		this.validateContent(body, mediaIds, poll !== null);
 		this.rateLimiter.consume('post', viewer.userId);
 
 		const postId = this.ids.next();
 		const row = await this.db.transaction(async (tx) => {
+			const pollId = poll === null ? null : await this.polls.insert(tx, poll);
 			const [inserted] = await tx.query<PostRow>(
-				`INSERT INTO posts AS p (id, author_user_id, visibility, body, comment_policy)
-				 VALUES ($1, $2, 'friends', $3, $4)
+				`INSERT INTO posts AS p (id, author_user_id, visibility, body, comment_policy, poll_id)
+				 VALUES ($1, $2, 'friends', $3, $4, $5)
 				 RETURNING ${POST_COLUMNS}`,
-				[postId, viewer.userId, body, input.commentPolicy],
+				[postId, viewer.userId, body, input.commentPolicy, pollId],
 			);
 			if (mediaIds.length > 0) {
 				const attached = await tx.query<{id: string}>(
@@ -87,7 +88,7 @@ export class PostService {
 			}
 			return inserted;
 		});
-		const [json] = await hydratePosts(this.db, this.signer, viewer, [row]);
+		const [json] = await hydratePosts(this.db, this.signer, this.polls, viewer, [row]);
 		return json;
 	}
 
@@ -112,17 +113,23 @@ export class PostService {
 			const currentMedia = await this.currentMedia(tx, postId);
 			const body = input.body === undefined ? current.body : input.body.trim();
 			const mediaIds = input.mediaIds === undefined ? currentMedia.map((m) => m.id) : [...new Set(input.mediaIds)];
-			this.validateContent(body, mediaIds);
+			const pollEdit = await this.preparePollEdit(tx, current, input.poll);
+			this.validateContent(body, mediaIds, current.poll_id !== null);
 
 			const contentChanged =
 				body !== current.body ||
 				mediaIds.length !== currentMedia.length ||
-				mediaIds.some((id, index) => id !== currentMedia[index].id);
+				mediaIds.some((id, index) => id !== currentMedia[index].id) ||
+				pollEdit?.optionsChanged === true;
 			const commentPolicy = input.commentPolicy ?? current.comment_policy;
-			if (!contentChanged && commentPolicy === current.comment_policy) {
+			if (!contentChanged && commentPolicy === current.comment_policy && pollEdit?.settingsChanged !== true) {
 				return current;
 			}
 			if (!contentChanged) {
+				// Settings only (who may comment, poll settings): not a new version.
+				if (pollEdit?.settingsChanged === true && current.poll_id !== null) {
+					await this.polls.update(tx, current.poll_id, pollEdit.poll, false);
+				}
 				const [updated] = await tx.query<PostRow>(
 					`UPDATE posts AS p SET comment_policy = $2 WHERE p.id = $1 RETURNING ${POST_COLUMNS}`,
 					[postId, commentPolicy],
@@ -137,11 +144,23 @@ export class PostService {
 			if (revisions >= this.limits.maxRevisionsPerPost) {
 				throw Errors.editLimitReached(this.limits.maxRevisionsPerPost);
 			}
+			const pollSnapshot =
+				pollEdit?.before ?? (current.poll_id === null ? null : await this.polls.snapshot(tx, current.poll_id));
 			await tx.query(
-				`INSERT INTO post_revisions (post_id, revision, body, media_snapshot, written_at)
-				 VALUES ($1, $2, $3, $4::jsonb, $5)`,
-				[postId, revisions + 1, current.body, JSON.stringify(currentMedia), current.edited_at ?? current.created_at],
+				`INSERT INTO post_revisions (post_id, revision, body, media_snapshot, poll_snapshot, written_at)
+				 VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)`,
+				[
+					postId,
+					revisions + 1,
+					current.body,
+					JSON.stringify(currentMedia),
+					pollSnapshot === null ? null : JSON.stringify(pollSnapshot),
+					current.edited_at ?? current.created_at,
+				],
 			);
+			if (pollEdit !== null && current.poll_id !== null) {
+				await this.polls.update(tx, current.poll_id, pollEdit.poll, pollEdit.optionsChanged);
+			}
 			await tx.query(
 				`UPDATE post_media SET detached_at = now()
 				 WHERE post_id = $1 AND detached_at IS NULL AND deleted_at IS NULL AND NOT (id = ANY($2::bigint[]))`,
@@ -169,23 +188,25 @@ export class PostService {
 			);
 			return updated;
 		});
-		const [json] = await hydratePosts(this.db, this.signer, viewer, [row]);
+		const [json] = await hydratePosts(this.db, this.signer, this.polls, viewer, [row]);
 		return json;
 	}
 
 	/** Every version of a post the viewer may see, newest (current) first. */
 	public async revisions(viewer: Viewer, postId: string): Promise<PostRevisionsJson> {
 		const row = await this.loadViewable(this.db, viewer, postId);
-		const [current, revisions] = await Promise.all([
+		const [current, currentPoll, revisions] = await Promise.all([
 			this.currentMedia(this.db, postId),
+			row.poll_id === null ? Promise.resolve(null) : this.polls.snapshot(this.db, row.poll_id),
 			this.db.query<{
 				revision: number;
 				body: string;
 				media_snapshot: Array<MediaSnapshotItem>;
+				poll_snapshot: Array<PollSnapshotItem> | null;
 				written_at: Date;
 				edited_at: Date;
 			}>(
-				`SELECT revision, body, media_snapshot, written_at, edited_at FROM post_revisions
+				`SELECT revision, body, media_snapshot, poll_snapshot, written_at, edited_at FROM post_revisions
 				 WHERE post_id = $1 ORDER BY revision DESC`,
 				[postId],
 			),
@@ -207,6 +228,7 @@ export class PostService {
 				current: true,
 				body: row.body,
 				media: media(current),
+				poll: pollVersion(currentPoll),
 				written_at: (row.edited_at ?? row.created_at).toISOString(),
 				replaced_at: null,
 			},
@@ -215,6 +237,7 @@ export class PostService {
 				current: false,
 				body: revision.body,
 				media: media(revision.media_snapshot),
+				poll: pollVersion(revision.poll_snapshot),
 				written_at: revision.written_at.toISOString(),
 				replaced_at: revision.edited_at.toISOString(),
 			})),
@@ -224,7 +247,7 @@ export class PostService {
 
 	public async get(viewer: Viewer, postId: string): Promise<PostJson> {
 		const row = await this.loadViewable(this.db, viewer, postId);
-		const [json] = await hydratePosts(this.db, this.signer, viewer, [row]);
+		const [json] = await hydratePosts(this.db, this.signer, this.polls, viewer, [row]);
 		return json;
 	}
 
@@ -307,6 +330,57 @@ export class PostService {
 		};
 	}
 
+	/** Replaces the viewer's vote (SOVERIX-SOCIAL-SPEC.md, "Szavazás"); answers with the updated post. */
+	public async vote(viewer: Viewer, pollId: string, optionIds: ReadonlyArray<string>): Promise<PostJson> {
+		this.rateLimiter.consume('vote', viewer.userId);
+		const row = await this.db.transaction(async (tx) => {
+			const post = await this.loadViewableByPoll(tx, viewer, pollId);
+			await this.polls.vote(tx, viewer, pollId, optionIds);
+			return post;
+		});
+		return await this.get(viewer, row.id);
+	}
+
+	public async unvote(viewer: Viewer, pollId: string): Promise<PostJson> {
+		this.rateLimiter.consume('vote', viewer.userId);
+		const row = await this.db.transaction(async (tx) => {
+			const post = await this.loadViewableByPoll(tx, viewer, pollId);
+			await this.polls.unvote(tx, viewer, pollId);
+			return post;
+		});
+		return await this.get(viewer, row.id);
+	}
+
+	/** The author closes the poll now; from then on nobody can vote and everyone sees the results. */
+	public async closePoll(viewer: Viewer, pollId: string): Promise<PostJson> {
+		this.rateLimiter.consume('edit', viewer.userId);
+		const row = await this.db.transaction(async (tx) => {
+			const post = await this.loadViewableByPoll(tx, viewer, pollId);
+			if (post.author_user_id !== viewer.userId) {
+				throw Errors.forbidden('NOT_POST_AUTHOR', 'Only the author can close this poll');
+			}
+			await this.polls.close(tx, pollId);
+			return post;
+		});
+		return await this.get(viewer, row.id);
+	}
+
+	public async pollVoters(
+		viewer: Viewer,
+		pollId: string,
+		optionId: string,
+		page: {limit: number; offset: number},
+	): Promise<{users: Array<{user_id: string; voted_at: string}>; next_offset: number | null}> {
+		const post = await this.loadViewableByPoll(this.db, viewer, pollId);
+		return await this.polls.voters(
+			this.db,
+			viewer,
+			{postId: post.id, pollId, authorUserId: post.author_user_id},
+			optionId,
+			page,
+		);
+	}
+
 	/** Loads a post the viewer may see, or throws POST_UNAVAILABLE without revealing why. */
 	public async loadViewable(db: Queryable, viewer: Viewer, postId: string, forUpdate = false): Promise<PostRow> {
 		const row = await this.loadRow(db, postId, forUpdate);
@@ -316,7 +390,7 @@ export class PostService {
 		return row;
 	}
 
-	private validateContent(body: string, mediaIds: ReadonlyArray<string>): void {
+	private validateContent(body: string, mediaIds: ReadonlyArray<string>, hasPoll: boolean): void {
 		if (textLength(body) > this.limits.postMaxLength) {
 			throw Errors.validation(`The post may be at most ${this.limits.postMaxLength} characters long`, {
 				field: 'body',
@@ -329,9 +403,56 @@ export class PostService {
 				max_items: this.limits.maxMediaPerPost,
 			});
 		}
-		if (body.length === 0 && mediaIds.length === 0) {
-			throw Errors.validation('A post needs text or at least one image', {field: 'body'});
+		if (body.length === 0 && mediaIds.length === 0 && !hasPoll) {
+			throw Errors.validation('A post needs text, an image or a poll', {field: 'body'});
 		}
+	}
+
+	/** Checks a poll edit against the current poll; null when the edit does not touch the poll. */
+	private async preparePollEdit(
+		tx: Queryable,
+		current: PostRow,
+		input: PollInput | undefined,
+	): Promise<{
+		poll: NormalizedPoll;
+		before: Array<PollSnapshotItem>;
+		optionsChanged: boolean;
+		settingsChanged: boolean;
+	} | null> {
+		if (input === undefined) {
+			return null;
+		}
+		if (current.poll_id === null) {
+			// A poll is only added when the post is created (owner decision, 2026-11-29).
+			throw Errors.validation('This post has no poll', {field: 'poll'});
+		}
+		const row = await this.polls.lock(tx, current.poll_id);
+		if (this.polls.isClosed(row)) {
+			throw Errors.pollClosed();
+		}
+		if (await this.polls.hasVotes(tx, current.poll_id)) {
+			throw Errors.pollHasVotes();
+		}
+		const poll = this.polls.normalize(input);
+		const before = await this.polls.snapshot(tx, current.poll_id);
+		const optionsChanged =
+			before.length !== poll.labels.length || before.some((option, index) => option.label !== poll.labels[index]);
+		const settingsChanged =
+			row.multiple_choice !== poll.multipleChoice ||
+			row.show_voters !== poll.showVoters ||
+			(row.ends_at?.getTime() ?? null) !== (poll.endsAt?.getTime() ?? null);
+		return {poll, before, optionsChanged, settingsChanged};
+	}
+
+	private async loadViewableByPoll(db: Queryable, viewer: Viewer, pollId: string): Promise<PostRow> {
+		const [row] = await db.query<PostRow>(
+			`SELECT ${POST_COLUMNS} FROM posts AS p WHERE p.poll_id = $1 AND p.community_id IS NULL`,
+			[pollId],
+		);
+		if (row === undefined || !canView(viewer, visibilityFacts(row))) {
+			throw Errors.postUnavailable();
+		}
+		return row;
 	}
 
 	/** The images of the current version, in display order. */
@@ -369,7 +490,7 @@ export class PostService {
 		);
 		const visible = rows.filter((row) => canView(viewer, visibilityFacts(row)));
 		return {
-			posts: await hydratePosts(this.db, this.signer, viewer, visible),
+			posts: await hydratePosts(this.db, this.signer, this.polls, viewer, visible),
 			// The cursor follows scanned rows, so a row dropped by canView never stalls paging.
 			next_before: rows.length === page.limit ? rows[rows.length - 1].id : null,
 		};
@@ -383,4 +504,8 @@ export class PostService {
 		);
 		return Math.max(0, row?.n ?? 0);
 	}
+}
+
+function pollVersion(snapshot: ReadonlyArray<PollSnapshotItem> | null): PostVersionJson['poll'] {
+	return snapshot === null ? null : {options: snapshot.map((option) => ({id: option.id, label: option.label}))};
 }

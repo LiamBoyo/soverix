@@ -61,6 +61,20 @@ const VersionEntry = ({version}: {version: SocialPostVersion}) => {
 				</span>
 			)}
 			<SocialMediaGrid media={version.media} data-flx="soverix-social.social-post-history.social-media-grid" />
+			{version.poll && (
+				<div className={styles.historyPoll} data-flx="soverix-social.social-post-history.poll">
+					<span className={styles.muted} data-flx="soverix-social.social-post-history.poll-title">
+						{i18n._(S.pollTitle)}
+					</span>
+					<ul className={styles.historyPollOptions} data-flx="soverix-social.social-post-history.poll-options">
+						{version.poll.options.map((option) => (
+							<li key={option.id} data-flx="soverix-social.social-post-history.poll-option">
+								{option.label}
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
 		</section>
 	);
 };

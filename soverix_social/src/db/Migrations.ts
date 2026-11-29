@@ -110,6 +110,48 @@ CREATE TABLE post_revisions (
 ALTER TABLE post_media ADD COLUMN detached_at timestamptz NULL;
 `,
 	},
+	{
+		id: 3,
+		name: 'phase2_polls',
+		sql: `
+-- Polls (SOVERIX-SOCIAL-SPEC.md, "Szavazás"). The question is the post's text; posts.poll_id points here.
+CREATE TABLE polls (
+	id bigint PRIMARY KEY,
+	multiple_choice boolean NOT NULL DEFAULT false,
+	show_voters boolean NOT NULL DEFAULT false,
+	-- Planned end chosen by the author; NULL means no deadline.
+	ends_at timestamptz NULL,
+	-- Set when the author closes the poll early.
+	closed_at timestamptz NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE poll_options (
+	id bigint PRIMARY KEY,
+	poll_id bigint NOT NULL REFERENCES polls (id),
+	label text NOT NULL,
+	sort integer NOT NULL CHECK (sort >= 0),
+	UNIQUE (poll_id, sort)
+);
+
+CREATE TABLE poll_votes (
+	poll_id bigint NOT NULL REFERENCES polls (id),
+	option_id bigint NOT NULL REFERENCES poll_options (id),
+	user_id bigint NOT NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (option_id, user_id)
+);
+CREATE INDEX poll_votes_poll_user_idx ON poll_votes (poll_id, user_id);
+
+-- posts.poll_id exists since migration 1 (NULL everywhere until now).
+ALTER TABLE posts ADD CONSTRAINT posts_poll_id_fkey FOREIGN KEY (poll_id) REFERENCES polls (id);
+CREATE UNIQUE INDEX posts_poll_id_idx ON posts (poll_id) WHERE poll_id IS NOT NULL;
+
+-- [{id, label}] in display order when the replaced version had a poll.
+ALTER TABLE post_revisions ADD COLUMN poll_snapshot jsonb NULL
+	CHECK (poll_snapshot IS NULL OR jsonb_typeof(poll_snapshot) = 'array');
+`,
+	},
 ];
 
 export async function runMigrations(db: Database): Promise<Array<number>> {

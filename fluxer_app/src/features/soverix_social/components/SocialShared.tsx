@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import Relationships from '@app/features/relationship/state/Relationships';
 import {type CommentPolicy, SocialApiError} from '@app/features/soverix_social/api/SocialApi';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
@@ -9,8 +13,47 @@ import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
+import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
+import type React from 'react';
 import {useEffect} from 'react';
+
+/** Query parameters of `/channels/@social`: `?post=<id>` (single post) and `?user=<id>` (wall). */
+export const SOCIAL_POST_PARAM = 'post';
+export const SOCIAL_USER_PARAM = 'user';
+
+/**
+ * Shareable link of a post. Always on the instance's web origin: in the desktop app the page
+ * origin is `fluxer-app://app`, which nobody else can open.
+ */
+export function socialPostUrl(postId: string): string {
+	const configured = RuntimeConfig.getSnapshotOrNull()?.webAppEndpoint;
+	let origin = window.location.origin;
+	try {
+		if (configured) origin = new URL(configured).origin;
+	} catch {}
+	return `${origin}${Routes.SOCIAL}?${SOCIAL_POST_PARAM}=${encodeURIComponent(postId)}`;
+}
+
+export function openSocialFeed(): void {
+	RouterUtils.transitionTo(Routes.SOCIAL);
+}
+
+export function openSocialWall(userId: string): void {
+	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_USER_PARAM}=${encodeURIComponent(userId)}`);
+}
+
+export function openSocialPost(postId: string): void {
+	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_POST_PARAM}=${encodeURIComponent(postId)}`);
+}
+
+/**
+ * Users the viewer blocked in Fluxer. Social only learns about a new block when its relationship
+ * cache expires; until then the client hides their posts and comments itself.
+ */
+export function isBlockedByMe(userId: string | null): boolean {
+	return userId !== null && Relationships.isBlocked(userId);
+}
 
 export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLength?: number}): string {
 	if (!(error instanceof SocialApiError)) return i18n._(S.errorGeneric);
@@ -32,7 +75,23 @@ export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLen
 				: i18n._(S.errorGeneric);
 		case 'UNSUPPORTED_MEDIA':
 			return i18n._(S.errorImageType);
+		case 'POLL_CLOSED':
+			return i18n._(S.errorPollClosed);
+		case 'POLL_HAS_VOTES':
+			return i18n._(S.pollLocked);
 		case 'VALIDATION_FAILED': {
+			const field = typeof error.body.field === 'string' ? error.body.field : '';
+			if (field === 'poll.ends_at') {
+				const minutes = Number(error.body.min_duration_seconds ?? 300) / 60;
+				const days = Number(error.body.max_duration_seconds ?? 30 * 86_400) / 86_400;
+				return i18n._(S.pollDeadlineInvalid, {minutes, days});
+			}
+			if (field === 'poll.options' && typeof error.body.min_items === 'number') {
+				return i18n._(S.pollNeedsOptions, {min: error.body.min_items});
+			}
+			if (field.startsWith('poll.options.') && typeof error.body.max_length !== 'number') {
+				return i18n._(S.errorPollOptions);
+			}
 			const max = error.body.max_length ?? limits?.maxLength;
 			if (typeof max === 'number') return i18n._(S.errorTooLong, {max});
 			if (typeof error.body.max_items === 'number') return i18n._(S.errorTooManyImages, {max: error.body.max_items});
@@ -69,6 +128,30 @@ export const SocialUserName = observer(({userId}: {userId: string}) => {
 		</span>
 	);
 });
+
+/** Name or avatar that opens the user's Social wall. */
+export const SocialProfileLink = ({
+	userId,
+	className,
+	children,
+}: {
+	userId: string;
+	className?: string;
+	children: React.ReactNode;
+}) => {
+	const {i18n} = useLingui();
+	return (
+		<button
+			type="button"
+			className={clsx(styles.profileLink, className)}
+			onClick={() => openSocialWall(userId)}
+			title={i18n._(S.showPosts)}
+			data-flx="soverix-social.social-profile-link.profile-link"
+		>
+			{children}
+		</button>
+	);
+};
 
 export const SocialAvatar = observer(({userId, size}: {userId: string; size: number}) => {
 	useEffect(() => SocialUsers.ensure([userId]), [userId]);

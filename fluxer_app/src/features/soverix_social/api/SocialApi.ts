@@ -27,6 +27,37 @@ export interface SocialMedia {
 	readonly url: string;
 }
 
+export interface SocialPollOption {
+	readonly id: string;
+	readonly label: string;
+	/** Null while the results are hidden from this viewer. */
+	readonly vote_count: number | null;
+}
+
+export interface SocialPoll {
+	readonly id: string;
+	readonly multiple_choice: boolean;
+	readonly show_voters: boolean;
+	readonly ends_at: string | null;
+	readonly closed_at: string | null;
+	readonly closed: boolean;
+	/** The author, those who voted, and everyone once closed. */
+	readonly results_visible: boolean;
+	readonly voter_count: number | null;
+	readonly options: ReadonlyArray<SocialPollOption>;
+	readonly my_option_ids: ReadonlyArray<string>;
+	readonly can_vote: boolean;
+	readonly can_close: boolean;
+	readonly can_edit: boolean;
+}
+
+export interface SocialPollInput {
+	readonly options: ReadonlyArray<string>;
+	readonly multiple_choice: boolean;
+	readonly show_voters: boolean;
+	readonly ends_at: string | null;
+}
+
 export interface SocialPost {
 	readonly id: string;
 	readonly author_id: string;
@@ -34,6 +65,8 @@ export interface SocialPost {
 	readonly visibility: 'friends';
 	readonly comment_policy: CommentPolicy;
 	readonly media: ReadonlyArray<SocialMedia>;
+	/** Missing on services before the poll release. */
+	readonly poll?: SocialPoll | null;
 	readonly like_count: number;
 	readonly comment_count: number;
 	readonly liked_by_me: boolean;
@@ -51,6 +84,7 @@ export interface SocialPostVersion {
 	readonly current: boolean;
 	readonly body: string;
 	readonly media: ReadonlyArray<SocialMedia>;
+	readonly poll?: {readonly options: ReadonlyArray<{readonly id: string; readonly label: string}>} | null;
 	readonly written_at: string;
 	readonly replaced_at: string | null;
 }
@@ -65,6 +99,7 @@ export interface SocialPostEdit {
 	readonly body?: string;
 	readonly media_ids?: ReadonlyArray<string>;
 	readonly comment_policy?: CommentPolicy;
+	readonly poll?: SocialPollInput;
 }
 
 export interface SocialPostPage {
@@ -102,6 +137,19 @@ export interface SocialConfig {
 	readonly max_image_bytes: number;
 	readonly accepted_image_types: ReadonlyArray<string>;
 	readonly comment_policies: ReadonlyArray<CommentPolicy>;
+	/** Missing on services before the poll release. */
+	readonly poll?: {
+		readonly min_options: number;
+		readonly max_options: number;
+		readonly option_max_length: number;
+		readonly min_duration_seconds: number;
+		readonly max_duration_seconds: number;
+	};
+}
+
+export interface SocialPollVoters {
+	readonly users: ReadonlyArray<{user_id: string; voted_at: string}>;
+	readonly next_offset: number | null;
 }
 
 export interface SocialLikers {
@@ -196,8 +244,12 @@ export const SocialApi = {
 	wall: (userId: string, before: string | null, limit = 20) =>
 		request<SocialPostPage>('GET', `/users/${userId}/posts`, {query: {before, limit}}),
 	getPost: (postId: string) => request<SocialPost>('GET', `/posts/${postId}`),
-	createPost: (input: {body: string; media_ids: ReadonlyArray<string>; comment_policy: CommentPolicy}) =>
-		request<SocialPost>('POST', '/posts', {json: input}),
+	createPost: (input: {
+		body: string;
+		media_ids: ReadonlyArray<string>;
+		comment_policy: CommentPolicy;
+		poll: SocialPollInput | null;
+	}) => request<SocialPost>('POST', '/posts', {json: input}),
 	editPost: (postId: string, edit: SocialPostEdit) => request<SocialPost>('PATCH', `/posts/${postId}`, {json: edit}),
 	revisions: (postId: string) => request<SocialPostRevisions>('GET', `/posts/${postId}/revisions`),
 	deletePost: (postId: string) => request<void>('DELETE', `/posts/${postId}`),
@@ -212,6 +264,12 @@ export const SocialApi = {
 	createComment: (postId: string, body: string, parentId: string | null) =>
 		request<SocialComment>('POST', `/posts/${postId}/comments`, {json: {body, parent_id: parentId}}),
 	deleteComment: (commentId: string) => request<void>('DELETE', `/comments/${commentId}`),
+	vote: (pollId: string, optionIds: ReadonlyArray<string>) =>
+		request<SocialPost>('POST', `/polls/${pollId}/votes`, {json: {option_ids: optionIds}}),
+	unvote: (pollId: string) => request<SocialPost>('DELETE', `/polls/${pollId}/votes`),
+	closePoll: (pollId: string) => request<SocialPost>('POST', `/polls/${pollId}/close`),
+	pollVoters: (pollId: string, optionId: string, offset = 0, limit = 50) =>
+		request<SocialPollVoters>('GET', `/polls/${pollId}/votes`, {query: {option_id: optionId, offset, limit}}),
 	uploadImage: (file: File) => {
 		const form = new FormData();
 		form.append('file', file, file.name);

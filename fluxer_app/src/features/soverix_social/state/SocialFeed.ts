@@ -7,8 +7,10 @@ import {
 	SocialApiError,
 	type SocialComment,
 	type SocialConfig,
+	type SocialPollInput,
 	type SocialPost,
 	type SocialPostEdit,
+	type SocialPostPage,
 } from '@app/features/soverix_social/api/SocialApi';
 import {SocialAccess} from '@app/features/soverix_social/state/SocialAccess';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
@@ -119,69 +121,30 @@ export class PostThread {
 	}
 }
 
-class SocialFeedStore {
+/** A paged list of posts, newest first: the friends feed or one user's wall. */
+export class PostList {
 	posts: Array<SocialPost> = [];
 	nextBefore: string | null = null;
 	loading = false;
 	loadingMore = false;
 	loadedOnce = false;
 	error: string | null = null;
-	threads = new Map<string, PostThread>();
-	openThreads = new Set<string>();
-	private pollTimer: ReturnType<typeof setInterval> | null = null;
-	private viewers = 0;
 
-	constructor() {
-		makeAutoObservable<SocialFeedStore, 'pollTimer' | 'viewers'>(
-			this,
-			{pollTimer: false, viewers: false},
-			{autoBind: true},
-		);
-	}
-
-	get config(): SocialConfig | null {
-		return SocialAccess.current;
+	constructor(private readonly fetchPage: (before: string | null) => Promise<SocialPostPage>) {
+		makeAutoObservable<PostList, 'fetchPage'>(this, {fetchPage: false}, {autoBind: true});
 	}
 
 	get hasMore(): boolean {
 		return this.nextBefore !== null;
 	}
 
-	/** Called by the page on mount; returns the cleanup for unmount. */
-	attach(): () => void {
-		this.viewers += 1;
-		if (!this.loadedOnce && !this.loading) {
-			void this.reload();
-		} else {
-			void this.refresh();
-		}
-		if (this.pollTimer === null) {
-			this.pollTimer = setInterval(() => {
-				if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-				void this.refresh();
-			}, POLL_INTERVAL_MS);
-		}
-		return () => {
-			this.viewers -= 1;
-			if (this.viewers <= 0 && this.pollTimer !== null) {
-				clearInterval(this.pollTimer);
-				this.pollTimer = null;
-			}
-		};
-	}
-
-	loadConfig(): void {
-		SocialAccess.ensure();
-	}
-
-	/** Replaces the feed with its first page. */
+	/** Replaces the list with its first page. */
 	async reload(): Promise<void> {
 		if (SocialAccess.status === 'disabled') return;
 		this.loading = true;
 		this.error = null;
-		this.loadConfig();
 		try {
-			const page = await SocialApi.feed(null, PAGE_SIZE);
+			const page = await this.fetchPage(null);
 			SocialUsers.ensure(page.posts.map((post) => post.author_id));
 			runInAction(() => {
 				this.posts = [...page.posts];
@@ -199,11 +162,11 @@ class SocialFeedStore {
 		}
 	}
 
-	/** Polling: merges the newest page into the loaded feed without losing scrolled-in pages. */
+	/** Polling: merges the newest page into the loaded list without losing scrolled-in pages. */
 	async refresh(): Promise<void> {
 		if (this.loading || !this.loadedOnce || SocialAccess.status === 'disabled') return;
 		try {
-			const page = await SocialApi.feed(null, PAGE_SIZE);
+			const page = await this.fetchPage(null);
 			SocialUsers.ensure(page.posts.map((post) => post.author_id));
 			runInAction(() => {
 				const fresh = new Map(page.posts.map((post) => [post.id, post]));
@@ -227,7 +190,7 @@ class SocialFeedStore {
 		if (this.loadingMore || this.nextBefore === null) return;
 		this.loadingMore = true;
 		try {
-			const page = await SocialApi.feed(this.nextBefore, PAGE_SIZE);
+			const page = await this.fetchPage(this.nextBefore);
 			SocialUsers.ensure(page.posts.map((post) => post.author_id));
 			runInAction(() => {
 				const known = new Set(this.posts.map((post) => post.id));
@@ -245,34 +208,146 @@ class SocialFeedStore {
 		}
 	}
 
+	prepend(post: SocialPost): void {
+		this.posts = [post, ...this.posts.filter((existing) => existing.id !== post.id)];
+	}
+
+	map(update: (post: SocialPost) => SocialPost | null): void {
+		this.posts = this.posts.flatMap((post) => update(post) ?? []);
+	}
+}
+
+/** The single-post view (`/channels/@social?post=<id>`, the target of "Copy link"). */
+export class SinglePost {
+	post: SocialPost | null = null;
+	loading = false;
+	/** Deleted, blocked or not visible to this viewer. */
+	unavailable = false;
+	error: string | null = null;
+
+	constructor(public readonly postId: string) {
+		makeAutoObservable(this, {postId: false}, {autoBind: true});
+	}
+
+	async load(): Promise<void> {
+		if (SocialAccess.status === 'disabled') return;
+		this.loading = true;
+		this.error = null;
+		try {
+			const post = await SocialApi.getPost(this.postId);
+			SocialUsers.ensure([post.author_id]);
+			runInAction(() => {
+				this.post = post;
+				this.unavailable = false;
+			});
+		} catch (error) {
+			runInAction(() => {
+				const code = errorCode(error);
+				if (code === 'POST_UNAVAILABLE') {
+					this.post = null;
+					this.unavailable = true;
+				} else {
+					this.error = code;
+				}
+			});
+		} finally {
+			runInAction(() => {
+				this.loading = false;
+			});
+		}
+	}
+}
+
+class SocialFeedStore {
+	readonly feed = new PostList((before) => SocialApi.feed(before, PAGE_SIZE));
+	/** The wall shown by `?user=<id>`; kept while the same user stays open. */
+	wall: {userId: string; list: PostList} | null = null;
+	single: SinglePost | null = null;
+	threads = new Map<string, PostThread>();
+	openThreads = new Set<string>();
+	private pollTimer: ReturnType<typeof setInterval> | null = null;
+	private viewers = 0;
+
+	constructor() {
+		makeAutoObservable<SocialFeedStore, 'pollTimer' | 'viewers'>(
+			this,
+			{feed: false, pollTimer: false, viewers: false},
+			{autoBind: true},
+		);
+	}
+
+	get config(): SocialConfig | null {
+		return SocialAccess.current;
+	}
+
+	/** Called by the page on mount; returns the cleanup for unmount. */
+	attach(): () => void {
+		this.viewers += 1;
+		if (!this.feed.loadedOnce && !this.feed.loading) {
+			SocialAccess.ensure();
+			void this.feed.reload();
+		} else {
+			void this.feed.refresh();
+		}
+		if (this.pollTimer === null) {
+			this.pollTimer = setInterval(() => {
+				if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+				void this.feed.refresh();
+				void this.wall?.list.refresh();
+			}, POLL_INTERVAL_MS);
+		}
+		return () => {
+			this.viewers -= 1;
+			if (this.viewers <= 0 && this.pollTimer !== null) {
+				clearInterval(this.pollTimer);
+				this.pollTimer = null;
+			}
+		};
+	}
+
+	/** Opens (or refreshes) a user's wall. */
+	showWall(userId: string): PostList {
+		if (this.wall?.userId === userId) {
+			void (this.wall.list.loadedOnce ? this.wall.list.refresh() : this.wall.list.reload());
+			return this.wall.list;
+		}
+		const list = new PostList((before) => SocialApi.wall(userId, before, PAGE_SIZE));
+		this.wall = {userId, list};
+		void list.reload();
+		return list;
+	}
+
+	/** Opens a single post with its comments. */
+	showSingle(postId: string): SinglePost {
+		if (this.single?.postId !== postId) {
+			this.single = new SinglePost(postId);
+		}
+		void this.single.load();
+		if (!this.openThreads.has(postId)) this.toggleThread(postId);
+		return this.single;
+	}
+
 	async createPost(input: {
 		body: string;
 		mediaIds: ReadonlyArray<string>;
 		commentPolicy: CommentPolicy;
+		poll: SocialPollInput | null;
 	}): Promise<void> {
 		const post = await SocialApi.createPost({
 			body: input.body,
 			media_ids: input.mediaIds,
 			comment_policy: input.commentPolicy,
+			poll: input.poll,
 		});
 		runInAction(() => {
-			this.posts = [post, ...this.posts.filter((existing) => existing.id !== post.id)];
+			this.feed.prepend(post);
+			if (this.wall?.userId === post.author_id) this.wall.list.prepend(post);
 		});
 	}
 
 	/** Saves an edit and shows the server's version (with `edited_at`) in place. */
 	async editPost(postId: string, edit: SocialPostEdit): Promise<SocialPost> {
-		let post: SocialPost;
-		try {
-			post = await SocialApi.editPost(postId, edit);
-		} catch (error) {
-			this.handleUnavailable(postId, error);
-			throw error;
-		}
-		runInAction(() => {
-			this.posts = this.posts.map((existing) => (existing.id === postId ? post : existing));
-		});
-		return post;
+		return await this.withPostResult(postId, () => SocialApi.editPost(postId, edit));
 	}
 
 	async deletePost(postId: string): Promise<void> {
@@ -280,6 +355,18 @@ class SocialFeedStore {
 		runInAction(() => {
 			this.removePost(postId);
 		});
+	}
+
+	async vote(postId: string, pollId: string, optionIds: ReadonlyArray<string>): Promise<SocialPost> {
+		return await this.withPostResult(postId, () => SocialApi.vote(pollId, optionIds));
+	}
+
+	async unvote(postId: string, pollId: string): Promise<SocialPost> {
+		return await this.withPostResult(postId, () => SocialApi.unvote(pollId));
+	}
+
+	async closePoll(postId: string, pollId: string): Promise<SocialPost> {
+		return await this.withPostResult(postId, () => SocialApi.closePoll(pollId));
 	}
 
 	async toggleLike(post: SocialPost): Promise<void> {
@@ -334,12 +421,23 @@ class SocialFeedStore {
 	async reloadPost(postId: string): Promise<void> {
 		try {
 			const post = await SocialApi.getPost(postId);
-			runInAction(() => {
-				this.posts = this.posts.map((existing) => (existing.id === postId ? post : existing));
-			});
+			runInAction(() => this.replacePost(post));
 		} catch (error) {
 			this.handleUnavailable(postId, error);
 		}
+	}
+
+	/** Runs a call that answers with the updated post, and shows it everywhere the post is listed. */
+	private async withPostResult(postId: string, call: () => Promise<SocialPost>): Promise<SocialPost> {
+		let post: SocialPost;
+		try {
+			post = await call();
+		} catch (error) {
+			this.handleUnavailable(postId, error);
+			throw error;
+		}
+		runInAction(() => this.replacePost(post));
+		return post;
 	}
 
 	private handleUnavailable(postId: string, error: unknown): void {
@@ -348,15 +446,29 @@ class SocialFeedStore {
 		}
 	}
 
+	private eachList(update: (post: SocialPost) => SocialPost | null): void {
+		this.feed.map(update);
+		this.wall?.list.map(update);
+		if (this.single?.post) {
+			const next = update(this.single.post);
+			this.single.post = next;
+			if (next === null) this.single.unavailable = true;
+		}
+	}
+
+	private replacePost(post: SocialPost): void {
+		this.eachList((existing) => (existing.id === post.id ? post : existing));
+	}
+
 	private removePost(postId: string): void {
-		this.posts = this.posts.filter((post) => post.id !== postId);
+		this.eachList((post) => (post.id === postId ? null : post));
 		this.threads.delete(postId);
 		this.openThreads.delete(postId);
 	}
 
 	private patchPost(postId: string, patch: Partial<SocialPost>): void {
 		runInAction(() => {
-			this.posts = this.posts.map((post) => (post.id === postId ? {...post, ...patch} : post));
+			this.eachList((post) => (post.id === postId ? {...post, ...patch} : post));
 		});
 	}
 }

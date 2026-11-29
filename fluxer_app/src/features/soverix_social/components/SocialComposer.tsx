@@ -8,6 +8,7 @@ import {
 	useSocialMediaDraft,
 } from '@app/features/soverix_social/components/SocialMediaDraft';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
+import {SocialPollEditor, useSocialPollDraft} from '@app/features/soverix_social/components/SocialPollDraft';
 import {
 	describeSocialError,
 	SocialAvatar,
@@ -19,6 +20,8 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Users from '@app/features/user/state/Users';
 import {useLingui} from '@lingui/react/macro';
+import {ChartBarIcon} from '@phosphor-icons/react';
+import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useState} from 'react';
 
@@ -30,12 +33,16 @@ export const SocialComposer = observer(() => {
 	const [body, setBody] = useState('');
 	const draft = useSocialMediaDraft();
 	const [policy, setPolicy] = useState<CommentPolicy>('everyone');
+	const [withPoll, setWithPoll] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const currentUserId = Users.currentUserId;
 
 	const length = countCharacters(body.trim());
 	const tooLong = length > maxLength;
-	const canSubmit = !submitting && draft.uploading === 0 && !tooLong && (length > 0 || draft.media.length > 0);
+	const poll = useSocialPollDraft();
+	const pollReady = !withPoll || poll.problem(i18n) === null;
+	const canSubmit =
+		!submitting && draft.uploading === 0 && !tooLong && pollReady && (length > 0 || draft.media.length > 0 || withPoll);
 
 	const submit = async () => {
 		if (!canSubmit) return;
@@ -45,10 +52,13 @@ export const SocialComposer = observer(() => {
 				body: body.trim(),
 				mediaIds: draft.media.map((item) => item.id),
 				commentPolicy: policy,
+				poll: withPoll ? poll.toInput() : null,
 			});
 			setBody('');
 			draft.reset();
 			setPolicy('everyone');
+			setWithPoll(false);
+			poll.reset();
 		} catch (error) {
 			ToastCommands.error(describeSocialError(i18n, error, {maxLength}));
 		} finally {
@@ -79,8 +89,20 @@ export const SocialComposer = observer(() => {
 				/>
 			</div>
 			<SocialDraftThumbnails draft={draft} data-flx="soverix-social.social-composer.social-draft-thumbnails" />
+			{withPoll && <SocialPollEditor draft={poll} data-flx="soverix-social.social-composer.social-poll-editor" />}
 			<div className={styles.composerFooter} data-flx="soverix-social.social-composer.composer-footer">
 				<SocialAddImageButton draft={draft} data-flx="soverix-social.social-composer.social-add-image-button" />
+				<button
+					type="button"
+					className={clsx(styles.iconButton, withPoll && styles.iconButtonActive)}
+					onClick={() => setWithPoll((value) => !value)}
+					aria-pressed={withPoll}
+					aria-label={i18n._(withPoll ? S.composerRemovePoll : S.composerAddPoll)}
+					title={i18n._(withPoll ? S.composerRemovePoll : S.composerAddPoll)}
+					data-flx="soverix-social.social-composer.icon-button.toggle-poll"
+				>
+					<ChartBarIcon data-flx="soverix-social.social-composer.chart-bar-icon" />
+				</button>
 				<SocialCommentPolicySelect
 					value={policy}
 					onChange={setPolicy}

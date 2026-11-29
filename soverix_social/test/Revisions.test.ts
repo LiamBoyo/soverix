@@ -103,7 +103,7 @@ describe('editing', () => {
 		const post = await createPost(a.token, 'only');
 		const history = await h.json(a.token, 'GET', `/v1/posts/${post.id}/revisions`);
 		expect(history.body.versions).toEqual([
-			{version: 1, current: true, body: 'only', media: [], written_at: post.created_at, replaced_at: null},
+			{version: 1, current: true, body: 'only', media: [], poll: null, written_at: post.created_at, replaced_at: null},
 		]);
 	});
 
@@ -305,7 +305,7 @@ describe('edit rate limit', () => {
 	});
 });
 
-describe('migration 2 on a phase 1 database', () => {
+describe('migrations 2-3 on a phase 1 database', () => {
 	test('existing posts and images keep working after the upgrade', async () => {
 		const db = new PgliteDatabase();
 		try {
@@ -318,7 +318,7 @@ describe('migration 2 on a phase 1 database', () => {
 			await db.query(`INSERT INTO post_media (id, post_id, uploader_user_id, type, storage_key, mime, width, height, size)
 				VALUES (20, 10, 1, 'image', 'media/1/20.webp', 'image/webp', 4, 4, 100)`);
 
-			expect(await runMigrations(db)).toEqual([2]);
+			expect(await runMigrations(db)).toEqual([2, 3]);
 			expect(await runMigrations(db)).toEqual([]);
 			const [media] = await db.query<{detached_at: Date | null}>('SELECT detached_at FROM post_media WHERE id = 20');
 			expect(media.detached_at).toBeNull();
