@@ -124,7 +124,95 @@ export type SocialKey =
 	| 'pollLocked'
 	| 'pollTitle'
 	| 'errorPollClosed'
-	| 'errorPollOptions';
+	| 'errorPollOptions'
+	| 'feedTabEveryone'
+	| 'feedTabFriends'
+	| 'feedTabs'
+	| 'feedEveryoneEmptyDescription'
+	| 'composerVisibility'
+	| 'visibilityFriends'
+	| 'visibilityPublic'
+	| 'postPublic'
+	| 'addEmoji'
+	| 'postingBannedTitle'
+	| 'postingBannedUntil'
+	| 'postingBannedForever'
+	| 'errorPostingBanned'
+	| 'errorPublicNotAllowed'
+	| 'errorCannotReportOwn'
+	| 'errorReportHandled'
+	| 'menuReport'
+	| 'menuModDelete'
+	| 'menuModerateUser'
+	| 'modDeletePostBody'
+	| 'modDeleteCommentBody'
+	| 'reportTitlePost'
+	| 'reportTitleComment'
+	| 'reportReasonNsfw'
+	| 'reportReasonSpam'
+	| 'reportReasonHarassment'
+	| 'reportReasonOther'
+	| 'reportNote'
+	| 'reportNoteRequired'
+	| 'reportSend'
+	| 'reportThanks'
+	| 'modUserTitle'
+	| 'modCanPostPublic'
+	| 'modBanSection'
+	| 'modBanDuration'
+	| 'modBan30d'
+	| 'modBanPermanent'
+	| 'modBanReason'
+	| 'modBanApply'
+	| 'modUnban'
+	| 'modBannedUntil'
+	| 'modBannedForever'
+	| 'modNotBanned'
+	| 'modSaved'
+	| 'adminTitle'
+	| 'adminTabReports'
+	| 'adminTabUsers'
+	| 'adminTabSettings'
+	| 'adminTabLog'
+	| 'adminStatusOpen'
+	| 'adminStatusResolved'
+	| 'adminStatusDismissed'
+	| 'adminNoReports'
+	| 'adminReportedBy'
+	| 'adminAuthor'
+	| 'adminOpenReports'
+	| 'adminContentDeleted'
+	| 'adminDeleteContent'
+	| 'adminDismiss'
+	| 'adminResolve'
+	| 'adminOpenPost'
+	| 'adminUsersEmpty'
+	| 'adminUserIdPlaceholder'
+	| 'adminUserOpen'
+	| 'adminSettingHint'
+	| 'adminSettingReset'
+	| 'adminLogEmpty'
+	| 'settingPostMaxLength'
+	| 'settingCommentMaxLength'
+	| 'settingMaxMedia'
+	| 'settingMaxRevisions'
+	| 'settingPollOptionMaxLength'
+	| 'settingRatePosts'
+	| 'settingRateComments'
+	| 'settingRateLikes'
+	| 'settingRateEdits'
+	| 'settingRateVotes'
+	| 'settingRateReports'
+	| 'actionDeletePost'
+	| 'actionDeleteComment'
+	| 'actionGrantPublic'
+	| 'actionRevokePublic'
+	| 'actionBan'
+	| 'actionUnban'
+	| 'actionUpdateSettings'
+	| 'actionResolveReport'
+	| 'actionDismissReport'
+	| 'adminTargetComment';
 
 export type SocialCatalog = Record<SocialKey, CompiledMessage>;
 
@@ -243,6 +331,94 @@ export const EN_CATALOG: SocialCatalog = {
 	pollTitle: ['Poll'],
 	errorPollClosed: ['The poll is already closed.'],
 	errorPollOptions: ['Every poll option must be filled in, and no two may be the same.'],
+	feedTabEveryone: ['Everyone'],
+	feedTabFriends: ['Friends'],
+	feedTabs: ['Feed'],
+	feedEveryoneEmptyDescription: ["Public posts on Soverix and your friends' posts show up here."],
+	composerVisibility: ['Visible to'],
+	visibilityFriends: ['Your friends'],
+	visibilityPublic: ['Everyone'],
+	postPublic: ['Visible to everyone'],
+	addEmoji: ['Add emoji'],
+	postingBannedTitle: ['You cannot post on Social'],
+	postingBannedUntil: ['Until ', ['date'], '. Reason: ', ['reason']],
+	postingBannedForever: ['Permanently. Reason: ', ['reason']],
+	errorPostingBanned: ['You cannot post on Social right now.'],
+	errorPublicNotAllowed: ['Only staff and invited users can post to Everyone.'],
+	errorCannotReportOwn: ['You cannot report your own content.'],
+	errorReportHandled: ['This report has already been handled.'],
+	menuReport: ['Report'],
+	menuModDelete: ['Delete (moderator)'],
+	menuModerateUser: ['Moderate user…'],
+	modDeletePostBody: ['The post disappears for everyone. The action is logged.'],
+	modDeleteCommentBody: ['The comment disappears for everyone. The action is logged.'],
+	reportTitlePost: ['Report post'],
+	reportTitleComment: ['Report comment'],
+	reportReasonNsfw: ['NSFW content'],
+	reportReasonSpam: ['Spam'],
+	reportReasonHarassment: ['Harassment'],
+	reportReasonOther: ['Other'],
+	reportNote: ['Details (optional)'],
+	reportNoteRequired: ['Describe the problem'],
+	reportSend: ['Send report'],
+	reportThanks: ['Thanks, the moderators got your report.'],
+	modUserTitle: ['Moderate ', ['name']],
+	modCanPostPublic: ['Can post to Everyone'],
+	modBanSection: ['Posting ban'],
+	modBanDuration: ['Duration'],
+	modBan30d: ['30 days'],
+	modBanPermanent: ['Permanent'],
+	modBanReason: ['Reason (the user sees it)'],
+	modBanApply: ['Ban from posting'],
+	modUnban: ['Lift the ban'],
+	modBannedUntil: ['Banned until ', ['date'], '. Reason: ', ['reason']],
+	modBannedForever: ['Banned permanently. Reason: ', ['reason']],
+	modNotBanned: ['Not banned.'],
+	modSaved: ['Saved.'],
+	adminTitle: ['Moderation'],
+	adminTabReports: ['Reports'],
+	adminTabUsers: ['Users'],
+	adminTabSettings: ['Settings'],
+	adminTabLog: ['Log'],
+	adminStatusOpen: ['Open'],
+	adminStatusResolved: ['Resolved'],
+	adminStatusDismissed: ['Dismissed'],
+	adminNoReports: ['No reports here.'],
+	adminReportedBy: ['Reported by'],
+	adminAuthor: ['Author'],
+	adminOpenReports: plural('count', ['#', ' open report'], ['#', ' open reports']),
+	adminContentDeleted: ['The content has been deleted.'],
+	adminDeleteContent: ['Delete content'],
+	adminDismiss: ['Dismiss'],
+	adminResolve: ['Mark resolved'],
+	adminOpenPost: ['Open post'],
+	adminUsersEmpty: ['Nobody has a grant or a ban.'],
+	adminUserIdPlaceholder: ['User ID'],
+	adminUserOpen: ['Open'],
+	adminSettingHint: ['Default: ', ['value'], ' · allowed: ', ['min'], '–', ['max']],
+	adminSettingReset: ['Reset'],
+	adminLogEmpty: ['Nothing logged yet.'],
+	settingPostMaxLength: ['Post length (characters)'],
+	settingCommentMaxLength: ['Comment length (characters)'],
+	settingMaxMedia: ['Images per post'],
+	settingMaxRevisions: ['Versions kept per post'],
+	settingPollOptionMaxLength: ['Poll option length'],
+	settingRatePosts: ['Posts per hour'],
+	settingRateComments: ['Comments per 10 minutes'],
+	settingRateLikes: ['Likes per minute'],
+	settingRateEdits: ['Edits per hour'],
+	settingRateVotes: ['Votes per hour'],
+	settingRateReports: ['Reports per hour'],
+	actionDeletePost: ['Deleted a post'],
+	actionDeleteComment: ['Deleted a comment'],
+	actionGrantPublic: ['Allowed posting to Everyone'],
+	actionRevokePublic: ['Revoked posting to Everyone'],
+	actionBan: ['Banned from posting'],
+	actionUnban: ['Lifted a posting ban'],
+	actionUpdateSettings: ['Changed settings'],
+	actionResolveReport: ['Resolved a report'],
+	actionDismissReport: ['Dismissed a report'],
+	adminTargetComment: ['Comment'],
 };
 
 export const HU_CATALOG: SocialCatalog = {
@@ -368,4 +544,92 @@ export const HU_CATALOG: SocialCatalog = {
 	pollTitle: ['Szavazás'],
 	errorPollClosed: ['A szavazás már lezárult.'],
 	errorPollOptions: ['Minden opciót ki kell tölteni, és nem lehet két egyforma.'],
+	feedTabEveryone: ['Mindenki'],
+	feedTabFriends: ['Barátok'],
+	feedTabs: ['Feed'],
+	feedEveryoneEmptyDescription: ['A Soverix nyilvános bejegyzései és a barátaid posztjai itt jelennek meg.'],
+	composerVisibility: ['Látják'],
+	visibilityFriends: ['A barátaid'],
+	visibilityPublic: ['Mindenki'],
+	postPublic: ['Mindenki láthatja'],
+	addEmoji: ['Emoji hozzáadása'],
+	postingBannedTitle: ['Nem posztolhatsz a Socialon'],
+	postingBannedUntil: ['Eddig: ', ['date'], '. Indok: ', ['reason']],
+	postingBannedForever: ['Véglegesen. Indok: ', ['reason']],
+	errorPostingBanned: ['Most nem posztolhatsz a Socialon.'],
+	errorPublicNotAllowed: ['A Mindenki feedbe csak a staff és a meghívott felhasználók posztolhatnak.'],
+	errorCannotReportOwn: ['A saját tartalmadat nem jelentheted.'],
+	errorReportHandled: ['Ezt a jelentést már kezelték.'],
+	menuReport: ['Jelentés'],
+	menuModDelete: ['Törlés (moderátor)'],
+	menuModerateUser: ['Felhasználó moderálása…'],
+	modDeletePostBody: ['A bejegyzés mindenki elől eltűnik. A művelet bekerül a naplóba.'],
+	modDeleteCommentBody: ['A komment mindenki elől eltűnik. A művelet bekerül a naplóba.'],
+	reportTitlePost: ['Bejegyzés jelentése'],
+	reportTitleComment: ['Komment jelentése'],
+	reportReasonNsfw: ['NSFW tartalom'],
+	reportReasonSpam: ['Spam'],
+	reportReasonHarassment: ['Zaklatás'],
+	reportReasonOther: ['Egyéb'],
+	reportNote: ['Részletek (nem kötelező)'],
+	reportNoteRequired: ['Írd le a problémát'],
+	reportSend: ['Jelentés küldése'],
+	reportThanks: ['Köszönjük, a moderátorok megkapták a jelentést.'],
+	modUserTitle: ['Moderálás: ', ['name']],
+	modCanPostPublic: ['Posztolhat a Mindenki feedbe'],
+	modBanSection: ['Posztolási tiltás'],
+	modBanDuration: ['Időtartam'],
+	modBan30d: ['30 nap'],
+	modBanPermanent: ['Végleges'],
+	modBanReason: ['Indok (a felhasználó látja)'],
+	modBanApply: ['Posztolás tiltása'],
+	modUnban: ['Tiltás feloldása'],
+	modBannedUntil: ['Tiltva eddig: ', ['date'], '. Indok: ', ['reason']],
+	modBannedForever: ['Véglegesen tiltva. Indok: ', ['reason']],
+	modNotBanned: ['Nincs tiltva.'],
+	modSaved: ['Mentve.'],
+	adminTitle: ['Moderáció'],
+	adminTabReports: ['Jelentések'],
+	adminTabUsers: ['Felhasználók'],
+	adminTabSettings: ['Beállítások'],
+	adminTabLog: ['Napló'],
+	adminStatusOpen: ['Nyitott'],
+	adminStatusResolved: ['Megoldott'],
+	adminStatusDismissed: ['Elutasított'],
+	adminNoReports: ['Nincs itt jelentés.'],
+	adminReportedBy: ['Jelentette'],
+	adminAuthor: ['Szerző'],
+	adminOpenReports: [['count'], ' nyitott jelentés'],
+	adminContentDeleted: ['A tartalmat törölték.'],
+	adminDeleteContent: ['Tartalom törlése'],
+	adminDismiss: ['Elutasítás'],
+	adminResolve: ['Megoldva'],
+	adminOpenPost: ['Bejegyzés megnyitása'],
+	adminUsersEmpty: ['Senkinek nincs külön joga vagy tiltása.'],
+	adminUserIdPlaceholder: ['Felhasználó ID'],
+	adminUserOpen: ['Megnyitás'],
+	adminSettingHint: ['Alapérték: ', ['value'], ' · megengedett: ', ['min'], '–', ['max']],
+	adminSettingReset: ['Visszaállítás'],
+	adminLogEmpty: ['Még nincs naplóbejegyzés.'],
+	settingPostMaxLength: ['Poszt hossza (karakter)'],
+	settingCommentMaxLength: ['Komment hossza (karakter)'],
+	settingMaxMedia: ['Kép posztonként'],
+	settingMaxRevisions: ['Megőrzött verzió posztonként'],
+	settingPollOptionMaxLength: ['Szavazás-opció hossza'],
+	settingRatePosts: ['Poszt óránként'],
+	settingRateComments: ['Komment 10 percenként'],
+	settingRateLikes: ['Like percenként'],
+	settingRateEdits: ['Szerkesztés óránként'],
+	settingRateVotes: ['Szavazat óránként'],
+	settingRateReports: ['Jelentés óránként'],
+	actionDeletePost: ['Bejegyzést törölt'],
+	actionDeleteComment: ['Kommentet törölt'],
+	actionGrantPublic: ['Engedélyezte a Mindenki-posztolást'],
+	actionRevokePublic: ['Visszavonta a Mindenki-posztolást'],
+	actionBan: ['Letiltotta a posztolásról'],
+	actionUnban: ['Feloldotta a posztolási tiltást'],
+	actionUpdateSettings: ['Módosította a beállításokat'],
+	actionResolveReport: ['Megoldottnak jelölt egy jelentést'],
+	actionDismissReport: ['Elutasított egy jelentést'],
+	adminTargetComment: ['Komment'],
 };

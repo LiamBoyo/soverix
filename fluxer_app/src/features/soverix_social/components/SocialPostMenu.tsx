@@ -3,11 +3,18 @@
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {showBlockUserConfirmation} from '@app/features/relationship/utils/RelationshipActionUtils';
 import type {CommentPolicy, SocialComment, SocialPost} from '@app/features/soverix_social/api/SocialApi';
+import {openModUserModal, openReportModal} from '@app/features/soverix_social/components/SocialModals';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {describeSocialError, socialPostUrl} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
-import {BlockUserIcon, CopyLinkIcon, DeleteIcon, EditIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {
+	BlockUserIcon,
+	CopyLinkIcon,
+	DeleteIcon,
+	EditIcon,
+	ReportMessageIcon,
+} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {DataMenuRenderer} from '@app/features/ui/action_menu/DataMenuRenderer';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -20,7 +27,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
-import {ChatCircleIcon, DotsThreeIcon, LockSimpleIcon} from '@phosphor-icons/react';
+import {ChatCircleIcon, DotsThreeIcon, LockSimpleIcon, ShieldCheckIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -61,6 +68,58 @@ function blockItem(i18n: I18n, userId: string, onClose: () => void): MenuGroupTy
 			afterClose(onClose, () => showBlockUserConfirmation(i18n, user));
 		},
 	};
+}
+
+function reportItem(
+	i18n: I18n,
+	targetType: 'post' | 'comment',
+	targetId: string,
+	onClose: () => void,
+): MenuGroupType['items'][number] {
+	return {
+		icon: <ReportMessageIcon size={20} data-flx="soverix-social.social-post-menu.report-item.report-message-icon" />,
+		label: i18n._(S.menuReport),
+		danger: true,
+		onClick: () => afterClose(onClose, () => openReportModal(targetType, targetId)),
+	};
+}
+
+/** Admin items for someone else's content: delete as moderator, open the user's rights. */
+function moderatorItems(
+	i18n: I18n,
+	target: {type: 'post'; post: SocialPost} | {type: 'comment'; post: SocialPost; comment: SocialComment},
+	authorId: string,
+	onClose: () => void,
+): MenuGroupType['items'] {
+	if (SocialFeed.me?.is_admin !== true) return [];
+	return [
+		{
+			icon: <ShieldCheckIcon size={20} data-flx="soverix-social.social-post-menu.moderator-items.shield-check-icon" />,
+			label: i18n._(S.menuModerateUser),
+			onClick: () => afterClose(onClose, () => openModUserModal(authorId)),
+		},
+		{
+			icon: <DeleteIcon size={20} data-flx="soverix-social.social-post-menu.moderator-items.delete-icon" />,
+			label: i18n._(S.menuModDelete),
+			danger: true,
+			onClick: () =>
+				afterClose(onClose, () =>
+					confirmDanger({
+						title: i18n._(target.type === 'post' ? S.deletePostTitle : S.deleteCommentTitle),
+						body: i18n._(target.type === 'post' ? S.modDeletePostBody : S.modDeleteCommentBody),
+						confirm: i18n._(S.delete),
+						onConfirm: async () => {
+							try {
+								if (target.type === 'post') await SocialFeed.moderatorDeletePost(target.post.id);
+								else await SocialFeed.moderatorDeleteComment(target.post.id, target.comment.id);
+							} catch (error) {
+								ToastCommands.error(describeSocialError(i18n, error));
+							}
+						},
+					}),
+				),
+		},
+	];
 }
 
 const POLICIES: ReadonlyArray<{value: CommentPolicy; label: typeof S.policyEveryone}> = [
@@ -152,9 +211,16 @@ function postGroups(i18n: I18n, post: SocialPost, onEdit: () => void, onClose: (
 				),
 		});
 	} else if (!own) {
+		danger.push(reportItem(i18n, 'post', post.id, onClose));
 		danger.push(blockItem(i18n, post.author_id, onClose));
 	}
-	return danger.length > 0 ? [{items: main}, {items: danger}] : [{items: main}];
+	const groups: Array<MenuGroupType> = [{items: main}];
+	if (danger.length > 0) groups.push({items: danger});
+	if (!own) {
+		const moderation = moderatorItems(i18n, {type: 'post', post}, post.author_id, onClose);
+		if (moderation.length > 0) groups.push({items: moderation});
+	}
+	return groups;
 }
 
 function commentGroups(
@@ -187,8 +253,17 @@ function commentGroups(
 				),
 		});
 	}
+	const groups: Array<MenuGroupType> = [];
 	if (comment.author_id !== null && comment.author_id !== currentUserId) {
+		items.push(reportItem(i18n, 'comment', comment.id, onClose));
 		items.push(blockItem(i18n, comment.author_id, onClose));
+		const moderation = moderatorItems(i18n, {type: 'comment', post, comment}, comment.author_id, onClose).filter(
+			// The post author can already delete it normally.
+			(item) => !(comment.can_delete && 'danger' in item && item.danger),
+		);
+		if (items.length > 0) groups.push({items});
+		if (moderation.length > 0) groups.push({items: moderation});
+		return groups;
 	}
 	return items.length > 0 ? [{items}] : [];
 }

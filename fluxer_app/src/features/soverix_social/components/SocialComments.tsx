@@ -3,6 +3,7 @@
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import type {SocialComment, SocialPost} from '@app/features/soverix_social/api/SocialApi';
+import {SocialEmojiButton} from '@app/features/soverix_social/components/SocialEmojiButton';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {SocialCommentMenuButton} from '@app/features/soverix_social/components/SocialPostMenu';
 import {
@@ -24,7 +25,7 @@ import {useLingui} from '@lingui/react/macro';
 import {ArrowBendDownRightIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 
 const DEFAULT_COMMENT_MAX_LENGTH = 1000;
 
@@ -44,6 +45,8 @@ const CommentInput = observer(
 		const maxLength = SocialFeed.config?.comment_max_length ?? DEFAULT_COMMENT_MAX_LENGTH;
 		const [body, setBody] = useState('');
 		const [sending, setSending] = useState(false);
+		const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+		const ban = SocialFeed.me?.posting_ban ?? null;
 		const trimmed = body.trim();
 		const length = [...trimmed].length;
 		const canSend = !sending && length > 0 && length <= maxLength;
@@ -63,9 +66,17 @@ const CommentInput = observer(
 		};
 
 		const placeholder = i18n._(parentId ? S.replyPlaceholder : S.commentPlaceholder);
+		if (ban !== null) {
+			return (
+				<span className={styles.muted} data-flx="soverix-social.comment-input.banned">
+					{i18n._(S.postingBannedTitle)}
+				</span>
+			);
+		}
 		return (
 			<div className={styles.commentInput} data-flx="soverix-social.comment-input.comment-input">
 				<textarea
+					ref={textareaRef}
 					className={styles.textarea}
 					value={body}
 					rows={1}
@@ -90,6 +101,13 @@ const CommentInput = observer(
 						{length}/{maxLength}
 					</span>
 				)}
+				<SocialEmojiButton
+					small
+					textareaRef={textareaRef}
+					value={body}
+					onChange={setBody}
+					data-flx="soverix-social.comment-input.social-emoji-button"
+				/>
 				<Button
 					small
 					fitContent

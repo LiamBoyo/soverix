@@ -52,6 +52,8 @@ const ConfigSchema = z.object({
 		),
 	SOCIAL_SNOWFLAKE_WORKER_ID: intFromEnv(0, 0, 1023),
 	SOCIAL_BETA_USER_IDS: userIdListFromEnv,
+	// Social admins besides Fluxer staff (is_staff): the way back in if the staff flag is lost.
+	SOCIAL_ADMIN_USER_IDS: userIdListFromEnv,
 	// Must match the Fluxer API's FLUXER_CLIENT_IP_HEADER_NAME: the header the edge passes on with the
 	// user's IP, which Social forwards unchanged when it calls the API on the user's behalf.
 	SOCIAL_CLIENT_IP_HEADER: z
@@ -102,6 +104,7 @@ const ConfigSchema = z.object({
 	SOCIAL_RATE_UPLOADS_PER_HOUR: intFromEnv(60, 1, 10_000),
 	SOCIAL_RATE_EDITS_PER_HOUR: intFromEnv(60, 1, 10_000),
 	SOCIAL_RATE_VOTES_PER_HOUR: intFromEnv(300, 1, 10_000),
+	SOCIAL_RATE_REPORTS_PER_HOUR: intFromEnv(20, 1, 10_000),
 	// Per client IP (the SOCIAL_CLIENT_IP_HEADER value; IPv6 per /64).
 	SOCIAL_RATE_IP_REQUESTS_PER_MINUTE: intFromEnv(600, 1, 100_000),
 	SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE: intFromEnv(30, 1, 10_000),
@@ -121,6 +124,8 @@ export interface SocialConfig {
 	readonly snowflakeWorkerId: number;
 	/** When set, only these users may use Social (closed beta). `null` means everyone. */
 	readonly betaUserIds: ReadonlySet<string> | null;
+	/** Social admins in addition to Fluxer staff. */
+	readonly adminUserIds: ReadonlySet<string>;
 	/** Lower-case name of the header that carries the user's IP from the edge (see SOCIAL_CLIENT_IP_HEADER). */
 	readonly clientIpHeader: string;
 	readonly limits: {
@@ -166,6 +171,7 @@ export interface SocialConfig {
 		readonly upload: RateLimitRule;
 		readonly edit: RateLimitRule;
 		readonly vote: RateLimitRule;
+		readonly report: RateLimitRule;
 		/** Every /v1 request, keyed by client IP. */
 		readonly ip_request: RateLimitRule;
 		/** Token lookups at the Soverix API (cache misses), keyed by client IP. */
@@ -190,6 +196,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 		allowedOrigins: c.SOCIAL_ALLOWED_ORIGINS,
 		snowflakeWorkerId: c.SOCIAL_SNOWFLAKE_WORKER_ID,
 		betaUserIds: c.SOCIAL_BETA_USER_IDS,
+		adminUserIds: c.SOCIAL_ADMIN_USER_IDS ?? new Set(),
 		clientIpHeader: c.SOCIAL_CLIENT_IP_HEADER,
 		limits: {
 			postMaxLength: c.SOCIAL_POST_MAX_LENGTH,
@@ -233,6 +240,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 			upload: {limit: c.SOCIAL_RATE_UPLOADS_PER_HOUR, windowMs: 60 * 60 * 1000},
 			edit: {limit: c.SOCIAL_RATE_EDITS_PER_HOUR, windowMs: 60 * 60 * 1000},
 			vote: {limit: c.SOCIAL_RATE_VOTES_PER_HOUR, windowMs: 60 * 60 * 1000},
+			report: {limit: c.SOCIAL_RATE_REPORTS_PER_HOUR, windowMs: 60 * 60 * 1000},
 			ip_request: {limit: c.SOCIAL_RATE_IP_REQUESTS_PER_MINUTE, windowMs: 60 * 1000},
 			auth_lookup: {limit: c.SOCIAL_RATE_IP_AUTH_LOOKUPS_PER_MINUTE, windowMs: 60 * 1000},
 		},

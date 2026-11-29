@@ -2,14 +2,14 @@
 
 import type {Viewer} from '../auth/AuthService.ts';
 import type {SocialConfig} from '../Config.ts';
-import type {Database, Queryable} from '../db/Database.ts';
+import type {Database, Queryable, SqlParam} from '../db/Database.ts';
 import {Errors} from '../Errors.ts';
 import type {MediaSigner} from '../media/MediaSigner.ts';
 import type {NormalizedPoll, PollInput, PollService, PollSnapshotItem} from '../polls/PollService.ts';
 import type {RateLimiter} from '../RateLimiter.ts';
 import type {SnowflakeGenerator} from '../Snowflake.ts';
 import {textLength} from '../Text.ts';
-import {type CommentPolicy, canView, isBlockedEitherWay} from '../visibility/CanView.ts';
+import {type CommentPolicy, canView, isBlockedEitherWay, type PostVisibility} from '../visibility/CanView.ts';
 import {hydratePosts, mediaJson} from './PostHydrator.ts';
 import {
 	type MediaSnapshotItem,
@@ -27,7 +27,12 @@ export interface CreatePostInput {
 	readonly mediaIds: ReadonlyArray<string>;
 	readonly commentPolicy: CommentPolicy;
 	readonly poll?: PollInput | null;
+	/** `public` (Everyone) needs the right; the route checks it. */
+	readonly visibility?: Extract<PostVisibility, 'friends' | 'public'>;
 }
+
+/** Everyone: every post the viewer may see. Friends: the viewer's and their friends' posts. */
+export type FeedScope = 'everyone' | 'friends';
 
 /** Fields left out stay as they are. */
 export interface EditPostInput {
@@ -68,9 +73,9 @@ export class PostService {
 			const pollId = poll === null ? null : await this.polls.insert(tx, poll);
 			const [inserted] = await tx.query<PostRow>(
 				`INSERT INTO posts AS p (id, author_user_id, visibility, body, comment_policy, poll_id)
-				 VALUES ($1, $2, 'friends', $3, $4, $5)
+				 VALUES ($1, $2, $6, $3, $4, $5)
 				 RETURNING ${POST_COLUMNS}`,
-				[postId, viewer.userId, body, input.commentPolicy, pollId],
+				[postId, viewer.userId, body, input.commentPolicy, pollId, input.visibility ?? 'friends'],
 			);
 			if (mediaIds.length > 0) {
 				const attached = await tx.query<{id: string}>(
@@ -251,6 +256,23 @@ export class PostService {
 		return json;
 	}
 
+	/**
+	 * A Social admin deletes any post (SOVERIX-SOCIAL-SPEC.md, platform moderator). Returns the row,
+	 * or null when it was already gone. Runs in the caller's transaction, which also logs the action.
+	 */
+	public async moderatorDelete(tx: Queryable, actorUserId: string, postId: string): Promise<PostRow | null> {
+		const row = await this.loadRow(tx, postId, true);
+		if (row === null) {
+			throw Errors.postUnavailable();
+		}
+		if (row.deleted_at !== null) {
+			return null;
+		}
+		await tx.query('UPDATE posts SET deleted_at = now(), deleted_by = $2 WHERE id = $1', [postId, actorUserId]);
+		await tx.query('UPDATE post_media SET deleted_at = now() WHERE post_id = $1 AND deleted_at IS NULL', [postId]);
+		return row;
+	}
+
 	public async delete(viewer: Viewer, postId: string): Promise<void> {
 		await this.db.transaction(async (tx) => {
 			const row = await this.loadRow(tx, postId, true);
@@ -268,14 +290,26 @@ export class PostService {
 		});
 	}
 
-	/** Friends feed: the viewer's own posts and their friends' posts, newest first. */
-	public async feed(viewer: Viewer, page: PageInput): Promise<PostPage> {
-		return await this.page(viewer, [viewer.userId, ...viewer.friendIds], page);
+	/** Newest first. Friends: own and friends' posts; Everyone: those plus every public post. */
+	public async feed(viewer: Viewer, page: PageInput, scope: FeedScope = 'friends'): Promise<PostPage> {
+		if (scope === 'friends') {
+			return await this.page(viewer, [viewer.userId, ...viewer.friendIds], page);
+		}
+		const authors = this.visibleAuthors(viewer, [viewer.userId, ...viewer.friendIds]);
+		return await this.scan(
+			viewer,
+			`(p.visibility = 'public' OR p.author_user_id = ANY($3::bigint[])) AND NOT (p.author_user_id = ANY($4::bigint[]))`,
+			[authors, [...viewer.blockedEitherWay]],
+			page,
+		);
 	}
 
-	/** A single user's wall, filtered by the same visibility rule. */
+	/** A single user's wall, filtered by the same visibility rule: all of a friend's posts, a stranger's public ones. */
 	public async wall(viewer: Viewer, userId: string, page: PageInput): Promise<PostPage> {
-		return await this.page(viewer, [userId], page);
+		if (userId === viewer.userId || viewer.friendIds.has(userId) || isBlockedEitherWay(viewer, userId)) {
+			return await this.page(viewer, [userId], page);
+		}
+		return await this.scan(viewer, `p.author_user_id = $3::bigint AND p.visibility = 'public'`, [userId], page);
 	}
 
 	public async like(viewer: Viewer, postId: string): Promise<{liked: true; like_count: number}> {
@@ -474,19 +508,37 @@ export class PostService {
 
 	private async page(viewer: Viewer, requestedAuthors: ReadonlyArray<string>, page: PageInput): Promise<PostPage> {
 		// SQL narrows to authors the viewer could possibly see; canView stays the authority.
-		const authors = requestedAuthors.filter(
-			(author) => author === viewer.userId || (viewer.friendIds.has(author) && !isBlockedEitherWay(viewer, author)),
-		);
+		const authors = this.visibleAuthors(viewer, requestedAuthors);
 		if (authors.length === 0) {
 			return {posts: [], next_before: null};
 		}
+		return await this.scan(viewer, 'p.author_user_id = ANY($3::bigint[])', [authors], page);
+	}
+
+	private visibleAuthors(viewer: Viewer, requested: Iterable<string>): Array<string> {
+		return [
+			...new Set(
+				[...requested].filter(
+					(author) => author === viewer.userId || (viewer.friendIds.has(author) && !isBlockedEitherWay(viewer, author)),
+				),
+			),
+		];
+	}
+
+	/** One page of live posts matching `where` (its parameters start at $3; $1 is `before`, $2 the limit), filtered by canView. */
+	private async scan(
+		viewer: Viewer,
+		where: string,
+		params: ReadonlyArray<SqlParam>,
+		page: PageInput,
+	): Promise<PostPage> {
 		const rows = await this.db.query<PostRow>(
 			`SELECT ${POST_COLUMNS} FROM posts AS p
-			 WHERE p.author_user_id = ANY($1::bigint[]) AND p.deleted_at IS NULL AND p.community_id IS NULL
-			   AND ($2::bigint IS NULL OR p.id < $2::bigint)
+			 WHERE ${where} AND p.deleted_at IS NULL AND p.community_id IS NULL
+			   AND ($1::bigint IS NULL OR p.id < $1::bigint)
 			 ORDER BY p.id DESC
-			 LIMIT $3`,
-			[[...new Set(authors)], page.before, page.limit],
+			 LIMIT $2`,
+			[page.before, page.limit, ...params],
 		);
 		const visible = rows.filter((row) => canView(viewer, visibilityFacts(row)));
 		return {

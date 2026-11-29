@@ -11,7 +11,7 @@
 	flex-direction: column;
 	gap: 0.75rem;
 	width: 100%;
-	max-width: 42rem;
+	max-width: 52rem;
 	margin-inline: auto;
 	padding-bottom: 2rem;
 }
@@ -735,4 +735,153 @@
 	padding-inline-start: 1.25rem;
 	font-size: 0.875rem;
 	color: var(--text-primary);
+}
+
+/* Emoji, Everyone/Friends tabs, moderation (20261201.1) */
+
+/* The composer and editor tools (image, emoji, poll) are a bit smaller than header buttons. */
+.composerFooter .iconButton,
+.editorFooter .iconButton,
+.iconButtonSmall {
+	width: 1.75rem;
+	height: 1.75rem;
+	font-size: 1rem;
+}
+
+.commentInput .iconButtonSmall {
+	align-self: center;
+}
+
+.postMetaLine {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.publicIcon {
+	width: 0.875rem;
+	height: 0.875rem;
+	color: var(--text-primary-muted);
+}
+
+.tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	border-radius: var(--radius-md, 0.5rem);
+	background-color: var(--background-secondary);
+	align-self: flex-start;
+}
+
+.tab {
+	padding: 0.3125rem 0.875rem;
+	border: none;
+	border-radius: var(--radius-sm, 0.25rem);
+	background: transparent;
+	color: var(--text-primary-muted);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.tab:hover {
+	color: var(--text-primary);
+	background-color: var(--background-modifier-hover);
+}
+
+.tabActive,
+.tabActive:hover {
+	background-color: var(--background-primary);
+	color: var(--text-primary);
+}
+
+.tab:focus-visible {
+	outline: 0.125rem solid var(--brand-primary);
+	outline-offset: -0.125rem;
+}
+
+.banBanner {
+	flex-direction: row;
+	align-items: center;
+	border-color: var(--status-danger, #da373c);
+}
+
+.banIcon {
+	flex-shrink: 0;
+	width: 1.5rem;
+	height: 1.5rem;
+	color: var(--status-danger, #da373c);
+}
+
+.modalForm {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.625rem;
+	padding-bottom: 0.5rem;
+}
+
+.modalForm .textarea {
+	align-self: stretch;
+}
+
+.modalSection {
+	margin: 0.5rem 0 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.adminRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem 0.75rem;
+}
+
+.adminNote {
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+	border-radius: var(--radius-md, 0.5rem);
+	background-color: var(--background-secondary);
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.adminContent {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-inline-start: 0.75rem;
+	border-inline-start: 0.1875rem solid var(--background-modifier-accent);
+}
+
+.adminActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.badge {
+	padding: 0.0625rem 0.5rem;
+	border-radius: var(--radius-full, 9999px);
+	background-color: var(--background-modifier-accent);
+	color: var(--text-primary);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.settingRow {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.numberInput {
+	width: 7rem;
 }

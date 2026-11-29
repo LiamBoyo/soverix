@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {CommentPolicy} from '@app/features/soverix_social/api/SocialApi';
+import type {CommentPolicy, SocialVisibility} from '@app/features/soverix_social/api/SocialApi';
+import {SocialEmojiButton} from '@app/features/soverix_social/components/SocialEmojiButton';
 import {
 	countCharacters,
 	SocialAddImageButton,
@@ -10,6 +11,7 @@ import {
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {SocialPollEditor, useSocialPollDraft} from '@app/features/soverix_social/components/SocialPollDraft';
 import {
+	describeBan,
 	describeSocialError,
 	SocialAvatar,
 	SocialCommentPolicySelect,
@@ -20,10 +22,10 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Users from '@app/features/user/state/Users';
 import {useLingui} from '@lingui/react/macro';
-import {ChartBarIcon} from '@phosphor-icons/react';
+import {ChartBarIcon, ProhibitIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 
 const DEFAULT_POST_MAX_LENGTH = 2000;
 
@@ -34,6 +36,11 @@ export const SocialComposer = observer(() => {
 	const draft = useSocialMediaDraft();
 	const [policy, setPolicy] = useState<CommentPolicy>('everyone');
 	const [withPoll, setWithPoll] = useState(false);
+	// Friends by default, so nothing goes to Everyone by accident.
+	const [visibility, setVisibility] = useState<SocialVisibility>('friends');
+	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+	const me = SocialFeed.me;
+	const canPostPublic = me?.can_post_public === true;
 	const [submitting, setSubmitting] = useState(false);
 	const currentUserId = Users.currentUserId;
 
@@ -49,6 +56,7 @@ export const SocialComposer = observer(() => {
 		setSubmitting(true);
 		try {
 			await SocialFeed.createPost({
+				visibility: canPostPublic ? visibility : 'friends',
 				body: body.trim(),
 				mediaIds: draft.media.map((item) => item.id),
 				commentPolicy: policy,
@@ -57,6 +65,7 @@ export const SocialComposer = observer(() => {
 			setBody('');
 			draft.reset();
 			setPolicy('everyone');
+			setVisibility('friends');
 			setWithPoll(false);
 			poll.reset();
 		} catch (error) {
@@ -66,6 +75,22 @@ export const SocialComposer = observer(() => {
 		}
 	};
 
+	if (me?.posting_ban) {
+		return (
+			<div className={clsx(styles.card, styles.banBanner)} role="status" data-flx="soverix-social.social-composer.ban">
+				<ProhibitIcon className={styles.banIcon} data-flx="soverix-social.social-composer.prohibit-icon" />
+				<div className={styles.postMeta} data-flx="soverix-social.social-composer.ban-text">
+					<span className={styles.userName} data-flx="soverix-social.social-composer.ban-title">
+						{i18n._(S.postingBannedTitle)}
+					</span>
+					<span className={styles.muted} data-flx="soverix-social.social-composer.ban-details">
+						{describeBan(i18n, me.posting_ban)}
+					</span>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div className={styles.card} data-flx="soverix-social.social-composer.card">
 			<div className={styles.composerRow} data-flx="soverix-social.social-composer.composer-row">
@@ -73,6 +98,7 @@ export const SocialComposer = observer(() => {
 					<SocialAvatar userId={currentUserId} size={40} data-flx="soverix-social.social-composer.social-avatar" />
 				)}
 				<textarea
+					ref={textareaRef}
 					className={styles.textarea}
 					value={body}
 					onChange={(event) => setBody(event.target.value)}
@@ -92,6 +118,12 @@ export const SocialComposer = observer(() => {
 			{withPoll && <SocialPollEditor draft={poll} data-flx="soverix-social.social-composer.social-poll-editor" />}
 			<div className={styles.composerFooter} data-flx="soverix-social.social-composer.composer-footer">
 				<SocialAddImageButton draft={draft} data-flx="soverix-social.social-composer.social-add-image-button" />
+				<SocialEmojiButton
+					textareaRef={textareaRef}
+					value={body}
+					onChange={setBody}
+					data-flx="soverix-social.social-composer.social-emoji-button"
+				/>
 				<button
 					type="button"
 					className={clsx(styles.iconButton, withPoll && styles.iconButtonActive)}
@@ -108,9 +140,28 @@ export const SocialComposer = observer(() => {
 					onChange={setPolicy}
 					data-flx="soverix-social.social-composer.social-comment-policy-select"
 				/>
-				<span className={styles.audience} data-flx="soverix-social.social-composer.audience">
-					{i18n._(S.composerAudience)}
-				</span>
+				{canPostPublic ? (
+					<label className={styles.policyLabel} data-flx="soverix-social.social-composer.visibility">
+						<span data-flx="soverix-social.social-composer.visibility-label">{i18n._(S.composerVisibility)}</span>
+						<select
+							className={styles.select}
+							value={visibility}
+							onChange={(event) => setVisibility(event.target.value as SocialVisibility)}
+							data-flx="soverix-social.social-composer.select.visibility"
+						>
+							<option value="friends" data-flx="soverix-social.social-composer.option.friends">
+								{i18n._(S.visibilityFriends)}
+							</option>
+							<option value="public" data-flx="soverix-social.social-composer.option.public">
+								{i18n._(S.visibilityPublic)}
+							</option>
+						</select>
+					</label>
+				) : (
+					<span className={styles.audience} data-flx="soverix-social.social-composer.audience">
+						{i18n._(S.composerAudience)}
+					</span>
+				)}
 				<span
 					className={tooLong ? styles.counterOver : styles.counter}
 					aria-live="polite"

@@ -45,6 +45,14 @@ export const Errors = {
 	pollResultsHidden: () =>
 		new SocialError(403, 'POLL_RESULTS_HIDDEN', 'The results show after you vote or when the poll closes'),
 	pollVotersHidden: () => new SocialError(403, 'POLL_VOTERS_HIDDEN', 'The author keeps the voters private'),
+	postingBanned: (until: string | null, reason: string) =>
+		new SocialError(403, 'POSTING_BANNED', 'This account may not post on Social', {until, reason}),
+	publicPostingNotAllowed: () =>
+		new SocialError(403, 'PUBLIC_POSTING_NOT_ALLOWED', 'Posting to Everyone needs a right from a Social admin'),
+	notModerator: () => new SocialError(403, 'NOT_MODERATOR', 'Only Social admins can do this'),
+	cannotReportOwn: () => new SocialError(400, 'CANNOT_REPORT_OWN', 'You cannot report your own content'),
+	reportNotFound: () => new SocialError(404, 'REPORT_NOT_FOUND', 'The report does not exist'),
+	reportHandled: () => new SocialError(409, 'REPORT_ALREADY_HANDLED', 'The report has already been handled'),
 	tooLarge: (message: string) => new SocialError(413, 'PAYLOAD_TOO_LARGE', message),
 	imageTooManyPixels: (maxPixels: number) =>
 		new SocialError(413, 'IMAGE_TOO_MANY_PIXELS', `An image may have at most ${maxPixels} pixels`, {

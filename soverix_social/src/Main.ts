@@ -12,6 +12,9 @@ import {jsonLogger as logger} from './Logger.ts';
 import {MediaService} from './media/MediaService.ts';
 import {MediaSigner} from './media/MediaSigner.ts';
 import {S3MediaStorage} from './media/MediaStorage.ts';
+import {ModerationService} from './moderation/ModerationService.ts';
+import {PermissionService} from './moderation/PermissionService.ts';
+import {SettingsService} from './moderation/SettingsService.ts';
 import {PollService} from './polls/PollService.ts';
 import {PostService} from './posts/PostService.ts';
 import {RateLimiter} from './RateLimiter.ts';
@@ -39,14 +42,31 @@ async function main(): Promise<void> {
 			relationshipTtlMs: config.cache.relationshipTtlMs,
 			negativeAuthTtlMs: config.cache.negativeAuthTtlMs,
 			betaUserIds: config.betaUserIds,
+			adminUserIds: config.adminUserIds,
 			rateLimiter,
 		},
 	);
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, logger);
+	const permissions = new PermissionService(db);
+	const settings = new SettingsService(db, config.limits, config.rateLimits);
+	await settings.load();
+	const moderation = new ModerationService(db, ids, posts, comments, permissions, settings, signer, rateLimiter);
 
-	const app = createApp({config, db, auth, posts, comments, media, signer, rateLimiter, logger});
+	const app = createApp({
+		config,
+		db,
+		auth,
+		posts,
+		comments,
+		permissions,
+		moderation,
+		media,
+		signer,
+		rateLimiter,
+		logger,
+	});
 	const server = serve({fetch: app.fetch, port: config.port, hostname: config.host}, (info) => {
 		logger.info('listening', {port: info.port});
 	});

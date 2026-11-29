@@ -16,6 +16,8 @@ const CurrentUserSchema = z.object({
 	id: z.string(),
 	bot: z.boolean().optional(),
 	system: z.boolean().optional(),
+	// Only on the private (@me) user object.
+	is_staff: z.boolean().optional(),
 });
 
 const RelationshipListSchema = z.array(
@@ -30,6 +32,8 @@ export interface FluxerCurrentUser {
 	readonly id: string;
 	readonly bot: boolean;
 	readonly system: boolean;
+	/** Fluxer staff (`is_staff`); they are Social admins. */
+	readonly staff: boolean;
 }
 
 export interface FluxerRelationships {
@@ -76,7 +80,7 @@ export class HttpFluxerApi implements FluxerApi {
 			throw Errors.upstream('The Soverix API returned an unexpected user object');
 		}
 		const user = parsed.data;
-		return {id: user.id, bot: user.bot === true, system: user.system === true};
+		return {id: user.id, bot: user.bot === true, system: user.system === true, staff: user.is_staff === true};
 	}
 
 	public async getRelationships(caller: FluxerCaller): Promise<FluxerRelationships | null> {

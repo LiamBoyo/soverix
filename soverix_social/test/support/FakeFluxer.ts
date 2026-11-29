@@ -16,9 +16,14 @@ export class FakeFluxer implements FluxerApi {
 	/** The client IP header value of every call, in order, as the real API would receive it. */
 	public readonly clientIps: Array<string> = [];
 
-	public addUser(id: string, options: {bot?: boolean; system?: boolean} = {}): string {
+	public addUser(id: string, options: {bot?: boolean; system?: boolean; staff?: boolean} = {}): string {
 		const token = `token-${id}`;
-		this.tokens.set(token, {id, bot: options.bot ?? false, system: options.system ?? false});
+		this.tokens.set(token, {
+			id,
+			bot: options.bot ?? false,
+			system: options.system ?? false,
+			staff: options.staff ?? false,
+		});
 		return token;
 	}
 

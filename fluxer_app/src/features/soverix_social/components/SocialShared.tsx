@@ -4,7 +4,7 @@ import {Routes} from '@app/app/Routes';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Relationships from '@app/features/relationship/state/Relationships';
-import {type CommentPolicy, SocialApiError} from '@app/features/soverix_social/api/SocialApi';
+import {type CommentPolicy, SocialApiError, type SocialPostingBan} from '@app/features/soverix_social/api/SocialApi';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
@@ -21,6 +21,8 @@ import {useEffect} from 'react';
 /** Query parameters of `/channels/@social`: `?post=<id>` (single post) and `?user=<id>` (wall). */
 export const SOCIAL_POST_PARAM = 'post';
 export const SOCIAL_USER_PARAM = 'user';
+/** `?view=admin`: the Social admin page. */
+export const SOCIAL_VIEW_PARAM = 'view';
 
 /**
  * Shareable link of a post. Always on the instance's web origin: in the desktop app the page
@@ -41,6 +43,10 @@ export function openSocialFeed(): void {
 
 export function openSocialWall(userId: string): void {
 	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_USER_PARAM}=${encodeURIComponent(userId)}`);
+}
+
+export function openSocialAdmin(): void {
+	RouterUtils.transitionTo(`${Routes.SOCIAL}?${SOCIAL_VIEW_PARAM}=admin`);
 }
 
 export function openSocialPost(postId: string): void {
@@ -79,6 +85,14 @@ export function describeSocialError(i18n: I18n, error: unknown, limits?: {maxLen
 			return i18n._(S.errorPollClosed);
 		case 'POLL_HAS_VOTES':
 			return i18n._(S.pollLocked);
+		case 'POSTING_BANNED':
+			return i18n._(S.errorPostingBanned);
+		case 'PUBLIC_POSTING_NOT_ALLOWED':
+			return i18n._(S.errorPublicNotAllowed);
+		case 'CANNOT_REPORT_OWN':
+			return i18n._(S.errorCannotReportOwn);
+		case 'REPORT_ALREADY_HANDLED':
+			return i18n._(S.errorReportHandled);
 		case 'VALIDATION_FAILED': {
 			const field = typeof error.body.field === 'string' ? error.body.field : '';
 			if (field === 'poll.ends_at') {
@@ -116,6 +130,17 @@ export function formatRelative(locale: string, iso: string, now = Date.now()): s
 
 export function formatAbsolute(locale: string, iso: string): string {
 	return new Intl.DateTimeFormat(locale, {dateStyle: 'full', timeStyle: 'short'}).format(new Date(iso));
+}
+
+/** "Until <date>. Reason: …" for the banned user; `admin` words it for the moderator. */
+export function describeBan(i18n: I18n, ban: SocialPostingBan, admin = false): string {
+	if (ban.until === null) {
+		return i18n._(admin ? S.modBannedForever : S.postingBannedForever, {reason: ban.reason});
+	}
+	return i18n._(admin ? S.modBannedUntil : S.postingBannedUntil, {
+		date: formatAbsolute(i18n.locale, ban.until),
+		reason: ban.reason,
+	});
 }
 
 export const SocialUserName = observer(({userId}: {userId: string}) => {

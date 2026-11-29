@@ -7,10 +7,13 @@ import {
 	SocialApiError,
 	type SocialComment,
 	type SocialConfig,
+	type SocialFeedScope,
+	type SocialMe,
 	type SocialPollInput,
 	type SocialPost,
 	type SocialPostEdit,
 	type SocialPostPage,
+	type SocialVisibility,
 } from '@app/features/soverix_social/api/SocialApi';
 import {SocialAccess} from '@app/features/soverix_social/state/SocialAccess';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
@@ -259,7 +262,15 @@ export class SinglePost {
 }
 
 class SocialFeedStore {
-	readonly feed = new PostList((before) => SocialApi.feed(before, PAGE_SIZE));
+	readonly lists: Record<SocialFeedScope, PostList> = {
+		everyone: new PostList((before) => SocialApi.feed('everyone', before, PAGE_SIZE)),
+		friends: new PostList((before) => SocialApi.feed('friends', before, PAGE_SIZE)),
+	};
+	/** Null until GET /me told the saved choice. */
+	scope: SocialFeedScope | null = null;
+	/** The viewer's rights (admin, Everyone posting, posting ban) and preferences. */
+	me: SocialMe | null = null;
+	meError = false;
 	/** The wall shown by `?user=<id>`; kept while the same user stays open. */
 	wall: {userId: string; list: PostList} | null = null;
 	single: SinglePost | null = null;
@@ -271,7 +282,7 @@ class SocialFeedStore {
 	constructor() {
 		makeAutoObservable<SocialFeedStore, 'pollTimer' | 'viewers'>(
 			this,
-			{feed: false, pollTimer: false, viewers: false},
+			{lists: false, pollTimer: false, viewers: false},
 			{autoBind: true},
 		);
 	}
@@ -280,14 +291,54 @@ class SocialFeedStore {
 		return SocialAccess.current;
 	}
 
+	/** The list of the selected tab (Everyone until the saved choice is known). */
+	get feed(): PostList {
+		return this.lists[this.scope ?? 'everyone'];
+	}
+
+	async loadMe(): Promise<void> {
+		try {
+			const me = await SocialApi.me();
+			runInAction(() => {
+				this.me = me;
+				this.meError = false;
+				if (this.scope === null) this.scope = me.preferences.default_feed;
+			});
+		} catch (error) {
+			errorCode(error);
+			logger.warn('Social /me failed', error);
+			runInAction(() => {
+				this.meError = true;
+				// Older services have no /me: stay on the default tab.
+				if (this.scope === null) this.scope = 'everyone';
+			});
+		}
+	}
+
+	/** Switches the tab and saves it as the default for the next visit. */
+	setScope(scope: SocialFeedScope): void {
+		if (this.scope === scope) return;
+		this.scope = scope;
+		const list = this.lists[scope];
+		void (list.loadedOnce ? list.refresh() : list.reload());
+		SocialApi.setPreferences({default_feed: scope})
+			.then((preferences) =>
+				runInAction(() => {
+					if (this.me) this.me = {...this.me, preferences};
+				}),
+			)
+			.catch((error: unknown) => logger.warn('Saving the feed choice failed', error));
+	}
+
 	/** Called by the page on mount; returns the cleanup for unmount. */
 	attach(): () => void {
 		this.viewers += 1;
-		if (!this.feed.loadedOnce && !this.feed.loading) {
-			SocialAccess.ensure();
-			void this.feed.reload();
+		if (this.scope === null) {
+			// The saved tab decides which list loads first.
+			void this.loadMe().then(() => void this.feed.reload());
 		} else {
-			void this.feed.refresh();
+			void this.loadMe();
+			void (this.feed.loadedOnce ? this.feed.refresh() : this.feed.reload());
 		}
 		if (this.pollTimer === null) {
 			this.pollTimer = setInterval(() => {
@@ -328,19 +379,28 @@ class SocialFeedStore {
 	}
 
 	async createPost(input: {
+		visibility: SocialVisibility;
 		body: string;
 		mediaIds: ReadonlyArray<string>;
 		commentPolicy: CommentPolicy;
 		poll: SocialPollInput | null;
 	}): Promise<void> {
-		const post = await SocialApi.createPost({
-			body: input.body,
-			media_ids: input.mediaIds,
-			comment_policy: input.commentPolicy,
-			poll: input.poll,
-		});
+		let post: SocialPost;
+		try {
+			post = await SocialApi.createPost({
+				visibility: input.visibility,
+				body: input.body,
+				media_ids: input.mediaIds,
+				comment_policy: input.commentPolicy,
+				poll: input.poll,
+			});
+		} catch (error) {
+			this.handleBanned(error);
+			throw error;
+		}
 		runInAction(() => {
-			this.feed.prepend(post);
+			this.lists.everyone.prepend(post);
+			this.lists.friends.prepend(post);
 			if (this.wall?.userId === post.author_id) this.wall.list.prepend(post);
 		});
 	}
@@ -407,6 +467,7 @@ class SocialFeedStore {
 			await SocialApi.createComment(postId, body, parentId);
 		} catch (error) {
 			this.handleUnavailable(postId, error);
+			this.handleBanned(error);
 			throw error;
 		}
 		await Promise.all([this.thread(postId).load(), this.reloadPost(postId)]);
@@ -414,6 +475,18 @@ class SocialFeedStore {
 
 	async deleteComment(postId: string, commentId: string): Promise<void> {
 		await SocialApi.deleteComment(commentId);
+		await Promise.all([this.thread(postId).load(), this.reloadPost(postId)]);
+	}
+
+	/** Admin: deletes anyone's post. */
+	async moderatorDeletePost(postId: string): Promise<void> {
+		await SocialApi.mod.deletePost(postId);
+		runInAction(() => this.removePost(postId));
+	}
+
+	/** Admin: deletes anyone's comment. */
+	async moderatorDeleteComment(postId: string, commentId: string): Promise<void> {
+		await SocialApi.mod.deleteComment(commentId);
 		await Promise.all([this.thread(postId).load(), this.reloadPost(postId)]);
 	}
 
@@ -434,10 +507,16 @@ class SocialFeedStore {
 			post = await call();
 		} catch (error) {
 			this.handleUnavailable(postId, error);
+			this.handleBanned(error);
 			throw error;
 		}
 		runInAction(() => this.replacePost(post));
 		return post;
+	}
+
+	/** A ban set while the page is open: fetch /me so the composer shows it. */
+	private handleBanned(error: unknown): void {
+		if (error instanceof SocialApiError && error.code === 'POSTING_BANNED') void this.loadMe();
 	}
 
 	private handleUnavailable(postId: string, error: unknown): void {
@@ -447,7 +526,8 @@ class SocialFeedStore {
 	}
 
 	private eachList(update: (post: SocialPost) => SocialPost | null): void {
-		this.feed.map(update);
+		this.lists.everyone.map(update);
+		this.lists.friends.map(update);
 		this.wall?.list.map(update);
 		if (this.single?.post) {
 			const next = update(this.single.post);

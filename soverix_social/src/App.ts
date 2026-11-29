@@ -13,6 +13,8 @@ import type {Logger} from './Logger.ts';
 import {ACCEPTED_IMAGE_TYPES} from './media/ImageProcessor.ts';
 import type {MediaService} from './media/MediaService.ts';
 import type {MediaSigner} from './media/MediaSigner.ts';
+import type {ModerationService} from './moderation/ModerationService.ts';
+import type {PermissionService} from './moderation/PermissionService.ts';
 import {POLL_MAX_OPTIONS, POLL_MIN_OPTIONS} from './polls/PollService.ts';
 import type {PostService} from './posts/PostService.ts';
 import {clientIpKey, type RateLimiter} from './RateLimiter.ts';
@@ -24,6 +26,8 @@ export interface AppDependencies {
 	readonly auth: AuthService;
 	readonly posts: PostService;
 	readonly comments: CommentService;
+	readonly permissions: PermissionService;
+	readonly moderation: ModerationService;
 	readonly media: MediaService;
 	readonly signer: MediaSigner;
 	/** Applies the per-IP `ip_request` limit to every /v1 request. */
@@ -75,8 +79,8 @@ const CreatePostBody = z
 		media_ids: z.array(SnowflakeString).max(50).default([]),
 		comment_policy: z.enum(['everyone', 'friends', 'nobody']).default('everyone'),
 		poll: PollBody.nullable().default(null),
-		// Only `friends` exists in phase 1; anything else is rejected rather than ignored.
-		visibility: z.literal('friends').default('friends'),
+		// `public` (Everyone) needs a right (admins, or granted on the admin page); others are rejected.
+		visibility: z.enum(['friends', 'public']).default('friends'),
 	})
 	.strict();
 
@@ -114,6 +118,53 @@ const PageQuery = z.object({
 
 const FeedQuery = PageQuery.extend({
 	sort: z.literal('latest', {error: 'Only sort=latest is available in phase 1'}).default('latest'),
+	// Older clients send no scope and keep the friends feed.
+	scope: z.enum(['everyone', 'friends']).default('friends'),
+});
+
+const PreferencesBody = z.object({default_feed: z.enum(['everyone', 'friends'])}).strict();
+
+const ReportBody = z
+	.object({
+		target_type: z.enum(['post', 'comment']),
+		target_id: SnowflakeString,
+		reason: z.enum(['nsfw', 'spam', 'harassment', 'other']),
+		note: z.string().max(4000).nullable().default(null),
+	})
+	.strict();
+
+const ReportsQuery = z.object({
+	status: z.enum(['open', 'resolved', 'dismissed']).default('open'),
+	before: SnowflakeString.optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+const HandleReportBody = z
+	.object({
+		status: z.enum(['resolved', 'dismissed']),
+		resolution: z.string().max(4000).nullable().default(null),
+	})
+	.strict();
+
+const ModDeleteBody = z.object({reason: z.string().max(4000).nullable().default(null)}).strict();
+
+const ModUserBody = z
+	.object({
+		can_post_public: z.boolean().optional(),
+		ban: z
+			.object({duration: z.enum(['1d', '7d', '30d', 'permanent']), reason: z.string().max(4000)})
+			.strict()
+			.nullable()
+			.optional(),
+	})
+	.strict()
+	.refine((value) => value.can_post_public !== undefined || value.ban !== undefined, 'Nothing to change');
+
+const ModSettingsBody = z.object({values: z.record(z.string(), z.number().int().nullable())}).strict();
+
+const ActionsQuery = z.object({
+	before: SnowflakeString.optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 const CommentQuery = z.object({
@@ -228,7 +279,9 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 			max_revisions_per_post: deps.config.limits.maxRevisionsPerPost,
 			max_image_bytes: deps.config.limits.maxImageBytes,
 			accepted_image_types: ACCEPTED_IMAGE_TYPES,
-			visibilities: ['friends'],
+			visibilities: ['friends', 'public'],
+			feed_scopes: ['everyone', 'friends'],
+			report_reasons: ['nsfw', 'spam', 'harassment', 'other'],
 			comment_policies: ['everyone', 'friends', 'nobody'],
 			poll: {
 				min_options: POLL_MIN_OPTIONS,
@@ -276,7 +329,9 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 
 	app.get('/v1/feed', async (c) => {
 		const query = parseWith(FeedQuery, c.req.query());
-		return c.json(await deps.posts.feed(c.get('viewer'), {before: query.before ?? null, limit: query.limit}));
+		return c.json(
+			await deps.posts.feed(c.get('viewer'), {before: query.before ?? null, limit: query.limit}, query.scope),
+		);
 	});
 
 	app.get('/v1/users/:userId/posts', async (c) => {
@@ -287,7 +342,13 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 
 	app.post('/v1/posts', jsonLimit, async (c) => {
 		const body = parseWith(CreatePostBody, await readJson(c));
-		const post = await deps.posts.create(c.get('viewer'), {
+		const viewer = c.get('viewer');
+		await deps.permissions.assertCanWrite(viewer);
+		if (body.visibility === 'public' && !(await deps.permissions.canPostPublic(viewer))) {
+			throw Errors.publicPostingNotAllowed();
+		}
+		const post = await deps.posts.create(viewer, {
+			visibility: body.visibility,
 			body: body.body,
 			mediaIds: body.media_ids,
 			commentPolicy: body.comment_policy,
@@ -304,6 +365,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	app.patch('/v1/posts/:postId', jsonLimit, async (c) => {
 		const postId = idParam(c, 'postId', Errors.postUnavailable);
 		const body = parseWith(EditPostBody, await readJson(c));
+		await deps.permissions.assertCanWrite(c.get('viewer'));
 		return c.json(
 			await deps.posts.edit(c.get('viewer'), postId, {
 				body: body.body,
@@ -356,6 +418,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	app.post('/v1/posts/:postId/comments', jsonLimit, async (c) => {
 		const postId = idParam(c, 'postId', Errors.postUnavailable);
 		const body = parseWith(CreateCommentBody, await readJson(c));
+		await deps.permissions.assertCanWrite(c.get('viewer'));
 		const comment = await deps.comments.create(c.get('viewer'), postId, {body: body.body, parentId: body.parent_id});
 		return c.json(comment, 201);
 	});
@@ -388,6 +451,91 @@ export function createApp(deps: AppDependencies): Hono<AppEnv> {
 	app.post('/v1/polls/:pollId/close', async (c) => {
 		const pollId = idParam(c, 'pollId', Errors.postUnavailable);
 		return c.json(await deps.posts.closePoll(c.get('viewer'), pollId));
+	});
+
+	// The viewer's own rights and preferences (admin, Everyone posting, posting ban, default feed).
+	app.get('/v1/me', async (c) => c.json(await deps.permissions.me(c.get('viewer'))));
+
+	app.get('/v1/settings/preferences', async (c) => c.json(await deps.permissions.preferences(c.get('viewer').userId)));
+
+	app.put('/v1/settings/preferences', jsonLimit, async (c) => {
+		const body = parseWith(PreferencesBody, await readJson(c));
+		return c.json(await deps.permissions.setPreferences(c.get('viewer').userId, body));
+	});
+
+	app.post('/v1/reports', jsonLimit, async (c) => {
+		const body = parseWith(ReportBody, await readJson(c));
+		const report = await deps.moderation.report(c.get('viewer'), {
+			targetType: body.target_type,
+			targetId: body.target_id,
+			reason: body.reason,
+			note: body.note,
+		});
+		return c.json(report, 201);
+	});
+
+	// Admin page (Social admins: Fluxer staff or SOCIAL_ADMIN_USER_IDS). Everything else answers 403.
+	app.use('/v1/mod/*', async (c, next) => {
+		deps.moderation.assertAdmin(c.get('viewer'));
+		await next();
+	});
+
+	app.get('/v1/mod/reports', async (c) => {
+		const query = parseWith(ReportsQuery, c.req.query());
+		return c.json(
+			await deps.moderation.listReports(c.get('viewer'), {
+				status: query.status,
+				before: query.before ?? null,
+				limit: query.limit,
+			}),
+		);
+	});
+
+	app.patch('/v1/mod/reports/:reportId', jsonLimit, async (c) => {
+		const reportId = idParam(c, 'reportId', Errors.reportNotFound);
+		const body = parseWith(HandleReportBody, await readJson(c));
+		return c.json(await deps.moderation.handleReport(c.get('viewer'), reportId, body));
+	});
+
+	app.post('/v1/mod/posts/:postId/delete', jsonLimit, async (c) => {
+		const postId = idParam(c, 'postId', Errors.postUnavailable);
+		const body = parseWith(ModDeleteBody, await readJson(c));
+		await deps.moderation.deletePost(c.get('viewer'), postId, body.reason);
+		return c.body(null, 204);
+	});
+
+	app.post('/v1/mod/comments/:commentId/delete', jsonLimit, async (c) => {
+		const commentId = idParam(c, 'commentId', Errors.commentNotFound);
+		const body = parseWith(ModDeleteBody, await readJson(c));
+		await deps.moderation.deleteComment(c.get('viewer'), commentId, body.reason);
+		return c.body(null, 204);
+	});
+
+	app.get('/v1/mod/users', async (c) => c.json({users: await deps.moderation.users(c.get('viewer'))}));
+
+	app.get('/v1/mod/users/:userId', async (c) => {
+		const userId = idParam(c, 'userId', () => Errors.validation('Unknown user id', {field: 'userId'}));
+		return c.json(await deps.moderation.user(c.get('viewer'), userId));
+	});
+
+	app.put('/v1/mod/users/:userId', jsonLimit, async (c) => {
+		const userId = idParam(c, 'userId', () => Errors.validation('Unknown user id', {field: 'userId'}));
+		const body = parseWith(ModUserBody, await readJson(c));
+		return c.json(
+			await deps.moderation.updateUser(c.get('viewer'), userId, {canPostPublic: body.can_post_public, ban: body.ban}),
+		);
+	});
+
+	app.get('/v1/mod/settings', async (c) => c.json({settings: await deps.moderation.listSettings(c.get('viewer'))}));
+
+	app.patch('/v1/mod/settings', jsonLimit, async (c) => {
+		const body = parseWith(ModSettingsBody, await readJson(c));
+		return c.json({settings: await deps.moderation.updateSettings(c.get('viewer'), body.values)});
+	});
+
+	app.get('/v1/mod/actions', async (c) => {
+		const query = parseWith(ActionsQuery, c.req.query());
+		return c.json(await deps.moderation.actions(c.get('viewer'), {before: query.before ?? null, limit: query.limit}));
 	});
 
 	app.post(

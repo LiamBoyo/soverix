@@ -9,6 +9,9 @@ import {silentLogger} from '../../src/Logger.ts';
 import {MediaService} from '../../src/media/MediaService.ts';
 import {MediaSigner} from '../../src/media/MediaSigner.ts';
 import {MemoryMediaStorage} from '../../src/media/MediaStorage.ts';
+import {ModerationService} from '../../src/moderation/ModerationService.ts';
+import {PermissionService} from '../../src/moderation/PermissionService.ts';
+import {SettingsService} from '../../src/moderation/SettingsService.ts';
 import {PollService} from '../../src/polls/PollService.ts';
 import {PostService} from '../../src/posts/PostService.ts';
 import {RateLimiter} from '../../src/RateLimiter.ts';
@@ -64,6 +67,11 @@ const TABLES = [
 	'posts',
 	'polls',
 	'user_blocks',
+	'reports',
+	'mod_actions',
+	'user_permissions',
+	'user_preferences',
+	'social_settings',
 ];
 
 export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
@@ -83,13 +91,31 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
 		relationshipTtlMs: config.cache.relationshipTtlMs,
 		negativeAuthTtlMs: config.cache.negativeAuthTtlMs,
 		betaUserIds: config.betaUserIds,
+		adminUserIds: config.adminUserIds,
 		rateLimiter,
 		now,
 	});
 	const posts = new PostService(db, ids, signer, rateLimiter, config.limits, new PollService(ids, config.limits, now));
 	const comments = new CommentService(db, ids, posts, rateLimiter, config.limits);
 	const media = new MediaService(db, ids, storage, signer, rateLimiter, config.limits, config.media, silentLogger);
-	const app = createApp({config, db, auth, posts, comments, media, signer, rateLimiter, logger: silentLogger, now});
+	const permissions = new PermissionService(db, now);
+	const settings = new SettingsService(db, config.limits, config.rateLimits);
+	await settings.load();
+	const moderation = new ModerationService(db, ids, posts, comments, permissions, settings, signer, rateLimiter, now);
+	const app = createApp({
+		config,
+		db,
+		auth,
+		posts,
+		comments,
+		permissions,
+		moderation,
+		media,
+		signer,
+		rateLimiter,
+		logger: silentLogger,
+		now,
+	});
 
 	// Like the edge, every request carries the client IP header unless a test sets it itself.
 	const withClientIp = (headers: Record<string, string>): Record<string, string> => {
@@ -144,12 +170,17 @@ let nextUser = 0n;
 export function users<const N extends string>(
 	h: Harness,
 	names: ReadonlyArray<N>,
+	options: {staff?: ReadonlyArray<N>} = {},
 ): Record<N, {id: string; token: string}> {
 	const out = {} as Record<N, {id: string; token: string}>;
 	for (const name of names) {
-		nextUser += 1n;
-		const id = String(100_000_000_000_000_000n + nextUser);
-		out[name] = {id, token: h.fluxer.addUser(id)};
+		out[name] = newUser(h, {staff: options.staff?.includes(name)});
 	}
 	return out;
+}
+
+export function newUser(h: Harness, options: {staff?: boolean} = {}): {id: string; token: string} {
+	nextUser += 1n;
+	const id = String(100_000_000_000_000_000n + nextUser);
+	return {id, token: h.fluxer.addUser(id, {staff: options.staff ?? false})};
 }

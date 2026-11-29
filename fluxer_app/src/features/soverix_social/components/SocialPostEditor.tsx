@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {CommentPolicy, SocialPost} from '@app/features/soverix_social/api/SocialApi';
+import {SocialEmojiButton} from '@app/features/soverix_social/components/SocialEmojiButton';
 import {
 	countCharacters,
 	SocialAddImageButton,
@@ -16,7 +17,7 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 
 const DEFAULT_POST_MAX_LENGTH = 2000;
 
@@ -31,6 +32,7 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 	const draft = useSocialMediaDraft(post.media);
 	const [policy, setPolicy] = useState<CommentPolicy>(post.comment_policy);
 	const [saving, setSaving] = useState(false);
+	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 	// The options only change before the first vote; afterwards the poll is shown read-only.
 	const editablePoll = post.poll?.can_edit ? post.poll : null;
 	const poll = useSocialPollDraft(editablePoll);
@@ -66,6 +68,7 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 	return (
 		<div className={styles.editor} data-flx="soverix-social.social-post-editor.editor">
 			<textarea
+				ref={textareaRef}
 				className={styles.textarea}
 				value={body}
 				onChange={(event) => setBody(event.target.value)}
@@ -96,6 +99,12 @@ export const SocialPostEditor = observer(({post, onDone}: {post: SocialPost; onD
 			)}
 			<div className={styles.editorFooter} data-flx="soverix-social.social-post-editor.editor-footer">
 				<SocialAddImageButton draft={draft} data-flx="soverix-social.social-post-editor.social-add-image-button" />
+				<SocialEmojiButton
+					textareaRef={textareaRef}
+					value={body}
+					onChange={setBody}
+					data-flx="soverix-social.social-post-editor.social-emoji-button"
+				/>
 				<SocialCommentPolicySelect
 					value={policy}
 					onChange={setPolicy}

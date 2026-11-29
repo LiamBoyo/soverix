@@ -17,7 +17,7 @@ export function isBlockedEitherWay(viewer: Viewer, otherUserId: string): boolean
 
 /**
  * The single visibility rule (SOVERIX-SOCIAL-SPEC.md, "Láthatóság"). Feed, user walls,
- * single posts, likes and comments all go through this. Phase 1 only knows `friends`;
+ * single posts, likes and comments all go through this. `friends` and `public` (Everyone) exist;
  * every other visibility is denied until its phase implements it.
  */
 export function canView(viewer: Viewer, post: VisibilityFacts): boolean {
@@ -33,8 +33,10 @@ export function canView(viewer: Viewer, post: VisibilityFacts): boolean {
 	switch (post.visibility) {
 		case 'friends':
 			return viewer.friendIds.has(post.authorUserId);
-		case 'selected':
 		case 'public':
+			// Everyone feed: any Social user who is not blocked either way. Posting it needs a right.
+			return true;
+		case 'selected':
 		case 'community':
 		case 'community_friends':
 			return false;

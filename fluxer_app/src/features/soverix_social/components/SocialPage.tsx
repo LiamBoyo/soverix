@@ -3,14 +3,18 @@
 import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
 import listStyles from '@app/features/messaging/components/pages/MessageListPage.module.css';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
+import type {SocialFeedScope} from '@app/features/soverix_social/api/SocialApi';
+import {SocialAdminPage} from '@app/features/soverix_social/components/SocialAdminPage';
 import {SocialComposer} from '@app/features/soverix_social/components/SocialComposer';
 import styles from '@app/features/soverix_social/components/SocialPage.module.css';
 import {SocialPostCard} from '@app/features/soverix_social/components/SocialPostCard';
 import {
 	isBlockedByMe,
+	openSocialAdmin,
 	openSocialFeed,
 	SOCIAL_POST_PARAM,
 	SOCIAL_USER_PARAM,
+	SOCIAL_VIEW_PARAM,
 	SocialAvatar,
 	SocialUserName,
 } from '@app/features/soverix_social/components/SocialShared';
@@ -23,17 +27,19 @@ import {Spinner} from '@app/features/ui/components/Spinner';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import Users from '@app/features/user/state/Users';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowClockwiseIcon, ArrowLeftIcon, LockSimpleIcon, NewspaperIcon} from '@phosphor-icons/react';
+import {ArrowClockwiseIcon, ArrowLeftIcon, LockSimpleIcon, NewspaperIcon, ShieldCheckIcon} from '@phosphor-icons/react';
+import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo} from 'react';
 
 const SNOWFLAKE = /^\d{1,20}$/;
 
-type SocialView = {kind: 'feed'} | {kind: 'post'; postId: string} | {kind: 'wall'; userId: string};
+type SocialView = {kind: 'feed'} | {kind: 'post'; postId: string} | {kind: 'wall'; userId: string} | {kind: 'admin'};
 
 function viewFromSearch(search: string): SocialView {
 	const params = new URLSearchParams(search);
+	if (params.get(SOCIAL_VIEW_PARAM) === 'admin') return {kind: 'admin'};
 	const postId = params.get(SOCIAL_POST_PARAM);
 	if (postId && SNOWFLAKE.test(postId)) return {kind: 'post', postId};
 	const userId = params.get(SOCIAL_USER_PARAM);
@@ -94,6 +100,46 @@ const PostListView = observer(({list, empty}: {list: PostList; empty: React.Reac
 				</div>
 			)}
 		</>
+	);
+});
+
+const VIEW_TITLES: Record<SocialView['kind'], typeof S.pageTitle> = {
+	feed: S.pageTitle,
+	wall: S.pageTitle,
+	post: S.singlePostTitle,
+	admin: S.adminTitle,
+};
+
+const FEED_TABS: ReadonlyArray<{value: SocialFeedScope; label: typeof S.feedTabEveryone}> = [
+	{value: 'everyone', label: S.feedTabEveryone},
+	{value: 'friends', label: S.feedTabFriends},
+];
+
+/** Everyone / Friends; the choice is saved on the service and opens next time. */
+const FeedTabs = observer(() => {
+	const {i18n} = useLingui();
+	const scope = SocialFeed.scope ?? 'everyone';
+	return (
+		<div
+			className={styles.tabs}
+			role="tablist"
+			aria-label={i18n._(S.feedTabs)}
+			data-flx="soverix-social.feed-tabs.tabs"
+		>
+			{FEED_TABS.map((tab) => (
+				<button
+					key={tab.value}
+					type="button"
+					role="tab"
+					aria-selected={scope === tab.value}
+					className={clsx(styles.tab, scope === tab.value && styles.tabActive)}
+					onClick={() => SocialFeed.setScope(tab.value)}
+					data-flx="soverix-social.feed-tabs.tab"
+				>
+					{i18n._(tab.label)}
+				</button>
+			))}
+		</div>
 	);
 });
 
@@ -206,7 +252,12 @@ export const SocialPage = observer(() => {
 		[feed, view],
 	);
 
+	const isAdmin = SocialFeed.me?.is_admin === true;
+
 	const refresh = () => {
+		if (view.kind === 'admin') {
+			return;
+		}
 		if (view.kind === 'post') {
 			void feed.single?.load();
 			void feed.thread(view.postId).load();
@@ -234,9 +285,21 @@ export const SocialPage = observer(() => {
 				</button>
 			)}
 			<span className={listStyles.title} data-flx="soverix-social.social-page.title">
-				{i18n._(view.kind === 'post' ? S.singlePostTitle : S.pageTitle)}
+				{i18n._(VIEW_TITLES[view.kind])}
 			</span>
-			{access === 'enabled' && (
+			{access === 'enabled' && isAdmin && view.kind !== 'admin' && (
+				<button
+					type="button"
+					className={styles.iconButton}
+					onClick={openSocialAdmin}
+					aria-label={i18n._(S.adminTitle)}
+					title={i18n._(S.adminTitle)}
+					data-flx="soverix-social.social-page.icon-button.admin"
+				>
+					<ShieldCheckIcon data-flx="soverix-social.social-page.shield-check-icon" />
+				</button>
+			)}
+			{access === 'enabled' && view.kind !== 'admin' && (
 				<button
 					type="button"
 					className={styles.iconButton}
@@ -297,6 +360,7 @@ export const SocialPage = observer(() => {
 						{access === 'enabled' && view.kind === 'feed' && (
 							<>
 								<SocialComposer data-flx="soverix-social.social-page.social-composer" />
+								<FeedTabs data-flx="soverix-social.social-page.feed-tabs" />
 								<PostListView
 									list={feed.feed}
 									empty={
@@ -306,7 +370,9 @@ export const SocialPage = observer(() => {
 												{i18n._(S.feedEmptyTitle)}
 											</h3>
 											<span className={styles.muted} data-flx="soverix-social.social-page.empty-description">
-												{i18n._(S.feedEmptyDescription)}
+												{i18n._(
+													SocialFeed.scope === 'friends' ? S.feedEmptyDescription : S.feedEveryoneEmptyDescription,
+												)}
 											</span>
 										</div>
 									}
@@ -316,6 +382,14 @@ export const SocialPage = observer(() => {
 						)}
 						{access === 'enabled' && view.kind === 'post' && (
 							<SinglePostView postId={view.postId} data-flx="soverix-social.social-page.single-post-view" />
+						)}
+						{access === 'enabled' && view.kind === 'admin' && isAdmin && (
+							<SocialAdminPage data-flx="soverix-social.social-page.social-admin-page" />
+						)}
+						{access === 'enabled' && view.kind === 'admin' && !isAdmin && SocialFeed.me !== null && (
+							<div className={styles.centered} data-flx="soverix-social.social-page.admin-denied">
+								<LockSimpleIcon className={styles.emptyIcon} data-flx="soverix-social.social-page.admin-denied-icon" />
+							</div>
 						)}
 						{access === 'enabled' && view.kind === 'wall' && (
 							<WallView userId={view.userId} data-flx="soverix-social.social-page.wall-view" />

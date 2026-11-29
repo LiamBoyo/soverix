@@ -13,6 +13,13 @@ export interface Viewer {
 	readonly friendIds: ReadonlySet<string>;
 	/** Users blocked in either direction, as far as the block snapshots know. */
 	readonly blockedEitherWay: ReadonlySet<string>;
+	/** Social admin: Fluxer staff, or listed in SOCIAL_ADMIN_USER_IDS. */
+	readonly isAdmin: boolean;
+}
+
+interface CachedUser {
+	readonly id: string;
+	readonly staff: boolean;
 }
 
 const MAX_TOKEN_LENGTH = 4096;
@@ -48,10 +55,11 @@ interface CachedRelationships {
 type NegativeReason = 'invalid' | 'bot';
 
 export class AuthService {
-	private readonly userByToken: TtlCache<string>;
+	private readonly userByToken: TtlCache<CachedUser>;
 	private readonly rejectedTokens: TtlCache<NegativeReason>;
 	private readonly relationshipsByUser: TtlCache<CachedRelationships>;
 	private readonly betaUserIds: ReadonlySet<string> | null;
+	private readonly adminUserIds: ReadonlySet<string>;
 	private readonly rateLimiter: RateLimiter | null;
 
 	public constructor(
@@ -64,12 +72,15 @@ export class AuthService {
 			negativeAuthTtlMs?: number;
 			/** Closed beta allow-list; `null` lets every (non-bot) user in. */
 			betaUserIds?: ReadonlySet<string> | null;
+			/** Social admins besides Fluxer staff. */
+			adminUserIds?: ReadonlySet<string>;
 			/** Limits token lookups at the Soverix API per client IP (`auth_lookup`). */
 			rateLimiter?: RateLimiter | null;
 			now?: () => number;
 		},
 	) {
 		this.betaUserIds = options.betaUserIds ?? null;
+		this.adminUserIds = options.adminUserIds ?? new Set();
 		this.rateLimiter = options.rateLimiter ?? null;
 		this.userByToken = new TtlCache(options.authTtlMs, CACHE_MAX_ENTRIES, options.now);
 		this.rejectedTokens = new TtlCache(options.negativeAuthTtlMs ?? 0, CACHE_MAX_ENTRIES, options.now);
@@ -82,10 +93,11 @@ export class AuthService {
 	 */
 	public async authenticate(authorization: string | undefined, clientIpHeader: string | undefined): Promise<Viewer> {
 		const token = authorization?.trim() ?? '';
-		const userId = await this.resolveUserId(token, clientIpHeader);
-		if (userId === null) {
+		const user = await this.resolveUser(token, clientIpHeader);
+		if (user === null) {
 			throw Errors.unauthorized();
 		}
+		const userId = user.id;
 		// Checked before relationships are fetched, so users outside the beta leave no block snapshot behind.
 		if (!this.isAllowed(userId)) {
 			throw Errors.notInBeta();
@@ -107,7 +119,12 @@ export class AuthService {
 		}
 
 		const blockedEitherWay = await this.loadBlockedEitherWay(userId);
-		return {userId, friendIds: new Set(cached.relationships.friendIds), blockedEitherWay};
+		return {
+			userId,
+			friendIds: new Set(cached.relationships.friendIds),
+			blockedEitherWay,
+			isAdmin: user.staff || this.adminUserIds.has(userId),
+		};
 	}
 
 	/** Whether Social is restricted to a beta allow-list. */
@@ -132,6 +149,13 @@ export class AuthService {
 		authorization: string | undefined,
 		clientIpHeader: string | undefined,
 	): Promise<string | null> {
+		return (await this.resolveUser(authorization, clientIpHeader))?.id ?? null;
+	}
+
+	private async resolveUser(
+		authorization: string | undefined,
+		clientIpHeader: string | undefined,
+	): Promise<CachedUser | null> {
 		const token = authorization?.trim() ?? '';
 		if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
 			return null;
@@ -159,8 +183,9 @@ export class AuthService {
 			this.rejectedTokens.set(tokenKey, 'bot');
 			throw Errors.botsNotAllowed();
 		}
-		this.userByToken.set(tokenKey, user.id);
-		return user.id;
+		const resolved = {id: user.id, staff: user.staff};
+		this.userByToken.set(tokenKey, resolved);
+		return resolved;
 	}
 
 	private async syncBlockSnapshot(userId: string, blockedIds: ReadonlyArray<string>): Promise<void> {

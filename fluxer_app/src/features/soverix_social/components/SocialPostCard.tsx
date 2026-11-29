@@ -27,7 +27,7 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {useLingui} from '@lingui/react/macro';
-import {ChatCircleIcon, HeartIcon} from '@phosphor-icons/react';
+import {ChatCircleIcon, GlobeHemisphereWestIcon, HeartIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useState} from 'react';
@@ -117,25 +117,34 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 					<SocialProfileLink userId={post.author_id} data-flx="soverix-social.social-post-card.name-link">
 						<SocialUserName userId={post.author_id} data-flx="soverix-social.social-post-card.social-user-name" />
 					</SocialProfileLink>
-					<time
-						className={styles.muted}
-						dateTime={post.created_at}
-						title={formatAbsolute(i18n.locale, post.created_at)}
-						data-flx="soverix-social.social-post-card.time"
-					>
-						{formatRelative(i18n.locale, post.created_at)}
-					</time>
-					{post.edited_at !== null && (
-						<button
-							type="button"
-							className={clsx(styles.linkButton, styles.editedLabel)}
-							onClick={openHistory}
-							title={i18n._(S.editedAt, {date: formatAbsolute(i18n.locale, post.edited_at)})}
-							data-flx="soverix-social.social-post-card.link-button.open-history"
+					<div className={styles.postMetaLine} data-flx="soverix-social.social-post-card.post-meta-line">
+						<time
+							className={styles.muted}
+							dateTime={post.created_at}
+							title={formatAbsolute(i18n.locale, post.created_at)}
+							data-flx="soverix-social.social-post-card.time"
 						>
-							{i18n._(S.edited)}
-						</button>
-					)}
+							{formatRelative(i18n.locale, post.created_at)}
+						</time>
+						{post.visibility === 'public' && (
+							<GlobeHemisphereWestIcon
+								className={styles.publicIcon}
+								aria-label={i18n._(S.postPublic)}
+								data-flx="soverix-social.social-post-card.globe-icon"
+							/>
+						)}
+						{post.edited_at !== null && (
+							<button
+								type="button"
+								className={clsx(styles.linkButton, styles.editedLabel)}
+								onClick={openHistory}
+								title={i18n._(S.editedAt, {date: formatAbsolute(i18n.locale, post.edited_at)})}
+								data-flx="soverix-social.social-post-card.link-button.open-history"
+							>
+								{i18n._(S.edited)}
+							</button>
+						)}
+					</div>
 				</div>
 				{!editing && (
 					<SocialPostMenuButton

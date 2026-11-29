@@ -2,7 +2,7 @@
 
 import type {Viewer} from '../auth/AuthService.ts';
 import type {SocialConfig} from '../Config.ts';
-import type {Database} from '../db/Database.ts';
+import type {Database, Queryable} from '../db/Database.ts';
 import {Errors, SocialError} from '../Errors.ts';
 import type {PostService} from '../posts/PostService.ts';
 import {textLength} from '../posts/PostService.ts';
@@ -206,6 +206,30 @@ export class CommentService {
 			});
 		}
 		return {comments, next_after: topLevel.length === page.limit ? topLevel[topLevel.length - 1].id : null};
+	}
+
+	/**
+	 * A Social admin deletes any comment. Returns the row (null if it was already deleted). Runs in
+	 * the caller's transaction, which also logs the action.
+	 */
+	public async moderatorDelete(
+		tx: Queryable,
+		actorUserId: string,
+		commentId: string,
+	): Promise<{post_id: string; author_user_id: string} | null> {
+		const [comment] = await tx.query<CommentRow>(
+			`SELECT ${COMMENT_COLUMNS} FROM comments AS c WHERE c.id = $1 FOR UPDATE`,
+			[commentId],
+		);
+		if (comment === undefined) {
+			throw Errors.commentNotFound();
+		}
+		if (comment.deleted_at !== null) {
+			return null;
+		}
+		await tx.query('UPDATE comments SET deleted_at = now(), deleted_by = $2 WHERE id = $1', [commentId, actorUserId]);
+		await tx.query('UPDATE posts SET comment_count = GREATEST(comment_count - 1, 0) WHERE id = $1', [comment.post_id]);
+		return {post_id: comment.post_id, author_user_id: comment.author_user_id};
 	}
 
 	/** The comment's author or the post's author may delete it. Deleting twice is a no-op. */

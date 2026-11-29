@@ -102,7 +102,11 @@ describe('creating posts', () => {
 	test('empty posts, unknown fields and later-phase visibilities are rejected', async () => {
 		const {a} = users(h, ['a']);
 		expect((await h.json(a.token, 'POST', '/v1/posts', {body: '   '})).status).toBe(400);
-		expect((await h.json(a.token, 'POST', '/v1/posts', {body: 'x', visibility: 'public'})).status).toBe(400);
+		expect((await h.json(a.token, 'POST', '/v1/posts', {body: 'x', visibility: 'selected'})).status).toBe(400);
+		// Everyone needs a right from an admin (Admin.test.ts).
+		const publicPost = await h.json(a.token, 'POST', '/v1/posts', {body: 'x', visibility: 'public'});
+		expect(publicPost.status).toBe(403);
+		expect(publicPost.body.code).toBe('PUBLIC_POSTING_NOT_ALLOWED');
 		expect((await h.json(a.token, 'POST', '/v1/posts', {body: 'x', quoted_post_id: '1'})).status).toBe(400);
 		expect((await h.json(a.token, 'POST', '/v1/posts', {body: 'x', comment_policy: 'maybe'})).status).toBe(400);
 		expect((await h.json(a.token, 'POST', '/v1/posts', 'not json')).body.code).toBe('VALIDATION_FAILED');

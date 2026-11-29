@@ -17,6 +17,7 @@ const viewer = (overrides: Partial<Viewer> = {}): Viewer => ({
 	userId: '10',
 	friendIds: new Set(['20']),
 	blockedEitherWay: new Set(),
+	isAdmin: false,
 	...overrides,
 });
 const post = (overrides: Partial<VisibilityFacts> = {}): VisibilityFacts => ({
@@ -42,9 +43,16 @@ describe('canView', () => {
 		expect(canView(viewer(), post({authorUserId: '10', deletedAt: new Date()}))).toBe(false);
 	});
 	test('visibilities from later phases are denied for now', () => {
-		for (const visibility of ['selected', 'public', 'community', 'community_friends'] as const) {
+		for (const visibility of ['selected', 'community', 'community_friends'] as const) {
 			expect(canView(viewer(), post({visibility}))).toBe(false);
 		}
+	});
+	test('public posts: everyone who is not blocked either way', () => {
+		const stranger = viewer({friendIds: new Set()});
+		expect(canView(stranger, post({visibility: 'public'}))).toBe(true);
+		expect(canView(viewer({blockedEitherWay: new Set(['20'])}), post({visibility: 'public'}))).toBe(false);
+		expect(canComment(stranger, {...post({visibility: 'public'}), commentPolicy: 'everyone'})).toBe(true);
+		expect(canComment(stranger, {...post({visibility: 'public'}), commentPolicy: 'friends'})).toBe(false);
 	});
 	test('comment policies', () => {
 		expect(canComment(viewer(), {...post(), commentPolicy: 'everyone'})).toBe(true);
@@ -173,6 +181,7 @@ describe('rate limiter', () => {
 				upload: {limit: 1, windowMs: 10_000},
 				edit: {limit: 1, windowMs: 10_000},
 				vote: {limit: 1, windowMs: 10_000},
+				report: {limit: 1, windowMs: 10_000},
 				ip_request: {limit: 1, windowMs: 10_000},
 				auth_lookup: {limit: 1, windowMs: 10_000},
 			},
@@ -285,10 +294,10 @@ describe('HttpFluxerApi', () => {
 						{id: '13', type: 3},
 						{id: 'bogus', type: 1},
 					])
-				: respond(200, {id: '10', bot: false});
+				: respond(200, {id: '10', bot: false, is_staff: true});
 		});
 		const call = {authorization: 'session-token', clientIp: '203.0.113.7, 172.18.0.1'};
-		expect(await api.getCurrentUser(call)).toEqual({id: '10', bot: false, system: false});
+		expect(await api.getCurrentUser(call)).toEqual({id: '10', bot: false, system: false, staff: true});
 		expect(await api.getRelationships(call)).toEqual({friendIds: ['11'], blockedIds: ['12']});
 		expect(seen).toEqual([
 			{url: 'http://api:8080/v1/users/@me', auth: 'session-token', ip: '203.0.113.7, 172.18.0.1'},

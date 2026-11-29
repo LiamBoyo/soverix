@@ -58,11 +58,85 @@ export interface SocialPollInput {
 	readonly ends_at: string | null;
 }
 
+export type SocialVisibility = 'friends' | 'public';
+export type SocialFeedScope = 'everyone' | 'friends';
+export type SocialReportReason = 'nsfw' | 'spam' | 'harassment' | 'other';
+export type SocialBanDuration = '1d' | '7d' | '30d' | 'permanent';
+
+export interface SocialPostingBan {
+	/** Null for a permanent ban. */
+	readonly until: string | null;
+	readonly reason: string;
+	readonly since: string;
+}
+
+/** GET /me: the viewer's rights and preferences. */
+export interface SocialMe {
+	readonly user_id: string;
+	readonly is_admin: boolean;
+	readonly can_post_public: boolean;
+	readonly posting_ban: SocialPostingBan | null;
+	readonly preferences: {readonly default_feed: SocialFeedScope};
+}
+
+export interface SocialUserPermissions {
+	readonly user_id: string;
+	readonly can_post_public: boolean;
+	readonly posting_ban: SocialPostingBan | null;
+	readonly updated_by: string | null;
+	readonly updated_at: string | null;
+}
+
+export interface SocialReport {
+	readonly id: string;
+	readonly target_type: 'post' | 'comment';
+	readonly target_id: string;
+	readonly post_id: string;
+	readonly target_author_id: string;
+	readonly reporter_id: string;
+	readonly reason: SocialReportReason;
+	readonly note: string | null;
+	readonly status: 'open' | 'resolved' | 'dismissed';
+	readonly handled_by: string | null;
+	readonly handled_at: string | null;
+	readonly resolution: string | null;
+	readonly created_at: string;
+	readonly target: {
+		readonly body: string | null;
+		readonly media: ReadonlyArray<SocialMedia>;
+		readonly deleted: boolean;
+		readonly created_at: string | null;
+	};
+	readonly open_reports: number;
+}
+
+export interface SocialSetting {
+	readonly key: string;
+	readonly value: number;
+	readonly default: number;
+	readonly min: number;
+	readonly max: number;
+	readonly overridden: boolean;
+	readonly updated_by: string | null;
+	readonly updated_at: string | null;
+}
+
+export interface SocialModAction {
+	readonly id: string;
+	readonly actor_user_id: string;
+	readonly action: string;
+	readonly target_type: string;
+	readonly target_id: string | null;
+	readonly reason: string | null;
+	readonly details: Record<string, unknown> | null;
+	readonly created_at: string;
+}
+
 export interface SocialPost {
 	readonly id: string;
 	readonly author_id: string;
 	readonly body: string;
-	readonly visibility: 'friends';
+	readonly visibility: SocialVisibility;
 	readonly comment_policy: CommentPolicy;
 	readonly media: ReadonlyArray<SocialMedia>;
 	/** Missing on services before the poll release. */
@@ -239,12 +313,47 @@ async function request<T>(
 
 export const SocialApi = {
 	config: () => request<SocialConfig>('GET', '/config'),
-	feed: (before: string | null, limit = 20) =>
-		request<SocialPostPage>('GET', '/feed', {query: {sort: 'latest', before, limit}}),
+	feed: (scope: SocialFeedScope, before: string | null, limit = 20) =>
+		request<SocialPostPage>('GET', '/feed', {query: {sort: 'latest', scope, before, limit}}),
+	me: () => request<SocialMe>('GET', '/me'),
+	setPreferences: (preferences: {default_feed: SocialFeedScope}) =>
+		request<{default_feed: SocialFeedScope}>('PUT', '/settings/preferences', {json: preferences}),
+	report: (input: {
+		target_type: 'post' | 'comment';
+		target_id: string;
+		reason: SocialReportReason;
+		note: string | null;
+	}) => request<{id: string; status: string; created_at: string}>('POST', '/reports', {json: input}),
+	mod: {
+		reports: (status: SocialReport['status'], before: string | null = null) =>
+			request<{reports: ReadonlyArray<SocialReport>; next_before: string | null}>('GET', '/mod/reports', {
+				query: {status, before},
+			}),
+		handleReport: (reportId: string, status: 'resolved' | 'dismissed', resolution: string | null = null) =>
+			request<SocialReport>('PATCH', `/mod/reports/${reportId}`, {json: {status, resolution}}),
+		deletePost: (postId: string, reason: string | null = null) =>
+			request<void>('POST', `/mod/posts/${postId}/delete`, {json: {reason}}),
+		deleteComment: (commentId: string, reason: string | null = null) =>
+			request<void>('POST', `/mod/comments/${commentId}/delete`, {json: {reason}}),
+		users: () => request<{users: ReadonlyArray<SocialUserPermissions>}>('GET', '/mod/users'),
+		user: (userId: string) => request<SocialUserPermissions>('GET', `/mod/users/${userId}`),
+		updateUser: (
+			userId: string,
+			change: {can_post_public?: boolean; ban?: {duration: SocialBanDuration; reason: string} | null},
+		) => request<SocialUserPermissions>('PUT', `/mod/users/${userId}`, {json: change}),
+		settings: () => request<{settings: ReadonlyArray<SocialSetting>}>('GET', '/mod/settings'),
+		updateSettings: (values: Record<string, number | null>) =>
+			request<{settings: ReadonlyArray<SocialSetting>}>('PATCH', '/mod/settings', {json: {values}}),
+		actions: (before: string | null = null) =>
+			request<{actions: ReadonlyArray<SocialModAction>; next_before: string | null}>('GET', '/mod/actions', {
+				query: {before},
+			}),
+	},
 	wall: (userId: string, before: string | null, limit = 20) =>
 		request<SocialPostPage>('GET', `/users/${userId}/posts`, {query: {before, limit}}),
 	getPost: (postId: string) => request<SocialPost>('GET', `/posts/${postId}`),
 	createPost: (input: {
+		visibility: SocialVisibility;
 		body: string;
 		media_ids: ReadonlyArray<string>;
 		comment_policy: CommentPolicy;

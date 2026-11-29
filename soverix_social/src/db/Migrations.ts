@@ -152,6 +152,72 @@ ALTER TABLE post_revisions ADD COLUMN poll_snapshot jsonb NULL
 	CHECK (poll_snapshot IS NULL OR jsonb_typeof(poll_snapshot) = 'array');
 `,
 	},
+	{
+		id: 4,
+		name: 'phase3_moderation',
+		sql: `
+-- Per-user Social rights set by Social admins: posting to Everyone, and posting bans.
+-- Banned while banned_at is set and banned_until is NULL (permanent) or in the future.
+CREATE TABLE user_permissions (
+	user_id bigint PRIMARY KEY,
+	can_post_public boolean NOT NULL DEFAULT false,
+	banned_at timestamptz NULL,
+	banned_until timestamptz NULL,
+	ban_reason text NULL,
+	updated_by bigint NOT NULL,
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE user_preferences (
+	user_id bigint PRIMARY KEY,
+	default_feed text NOT NULL DEFAULT 'everyone' CHECK (default_feed IN ('everyone', 'friends')),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Limits changed at runtime from the admin page; a missing key means the env value.
+CREATE TABLE social_settings (
+	key text PRIMARY KEY,
+	value integer NOT NULL,
+	updated_by bigint NOT NULL,
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Audit log of admin actions.
+CREATE TABLE mod_actions (
+	id bigint PRIMARY KEY,
+	actor_user_id bigint NOT NULL,
+	action text NOT NULL,
+	target_type text NOT NULL,
+	target_id bigint NULL,
+	reason text NULL,
+	details jsonb NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX mod_actions_id_idx ON mod_actions (id DESC);
+
+-- Reports (SOVERIX-SOCIAL-SPEC.md, "Jelentés").
+CREATE TABLE reports (
+	id bigint PRIMARY KEY,
+	target_type text NOT NULL CHECK (target_type IN ('post', 'comment')),
+	target_id bigint NOT NULL,
+	post_id bigint NOT NULL REFERENCES posts (id),
+	target_author_id bigint NOT NULL,
+	reporter_id bigint NOT NULL,
+	reason text NOT NULL CHECK (reason IN ('nsfw', 'spam', 'harassment', 'other')),
+	note text NULL,
+	status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved', 'dismissed')),
+	handled_by bigint NULL,
+	handled_at timestamptz NULL,
+	resolution text NULL,
+	created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX reports_open_once_idx ON reports (target_type, target_id, reporter_id) WHERE status = 'open';
+CREATE INDEX reports_status_idx ON reports (status, id DESC);
+
+-- The Everyone feed.
+CREATE INDEX posts_public_idx ON posts (id DESC) WHERE visibility = 'public' AND deleted_at IS NULL;
+`,
+	},
 ];
 
 export async function runMigrations(db: Database): Promise<Array<number>> {
