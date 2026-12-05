@@ -44,6 +44,7 @@ import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons
 import type {User} from '@app/api/models/User';
 import {UserSettings} from '@app/api/models/UserSettings';
 import {NO_TIER_CONTEXT, type TierContext} from '@app/api/user/AccountTier';
+import {dateOfBirthDigest} from '@app/api/user/DateOfBirthDigest';
 import {buildPendingEntries, executeEntries, type GuildEntryDeps, storePendingEntries} from '@app/api/user/GuildEntry';
 import {
 	deriveAvailableUsername,
@@ -509,6 +510,7 @@ async function createAccountUnlocked(
 			invite_code: input.inviteCode?.trim() || null,
 			flags: user.flags.toString(),
 			date_of_birth: user.dateOfBirth,
+			date_of_birth_digest: dateOfBirthDigest(user.dateOfBirth),
 		},
 		null,
 		user.id.toString(),
@@ -516,7 +518,7 @@ async function createAccountUnlocked(
 	if (rawEmail && !input.emailProven && emailEnabled) {
 		await sendVerificationEmail(ctx, {user, email: rawEmail});
 	}
-	await users.createAuthorizedIp(userId, clientIp);
+	await users.createAuthorizedIp(user, clientIp);
 	if (instant) await recordInstantAccountCreated(budgetEnv, clientIp);
 	if (registrationAccess.pendingApproval) {
 		return {pendingApproval: true, user};

@@ -18,7 +18,7 @@ When Fluxer starts a newer release on older data, it first backs up the database
 
 ## Knowing when a release is out
 
-Fluxer doesn't look for new releases by itself. When you [turn the check on](#turning-the-check-on), it looks once a day and tells you in these places when one is out.
+Fluxer doesn't look for new releases by itself. When you [turn the check on](#turning-the-check-on), it looks once a day and tells you in these places when one is out:
 
 - The admin panel shows a line at the top of the Users page. Its Updates page, under Configuration, has the version, the day it came out and the upgrade command for this instance with the new version already filled in.
 - The log shows the upgrade command once.
@@ -180,6 +180,8 @@ Before a restore, rexctl backs up the instance as it is now and prints the comma
 ## Automatic upgrades
 
 The compose file and `docker run` use the tag you give them, and nothing upgrades Fluxer behind your back. With rexctl on Linux, `rexctl auto-upgrade on` upgrades every day or once a week, at about 04:00 unless you pass `--at`, with the same backup and go-back as `rexctl upgrade`. rexctl doesn't offer automatic upgrades on Docker Desktop.
+
+When the instance runs [your own build](/operator/build-from-source/#run-your-own-build), each run looks for your image of the new release first. Until you build it, the run stops before it changes anything and the old release keeps running.
 
 Each run asks `fluxer.dev` for the newest release itself. It doesn't need `FLUXER_UPDATE_CHECK`, and turning on automatic upgrades doesn't turn the check on.
 

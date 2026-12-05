@@ -225,7 +225,7 @@ Put both files in a `certs` folder next to `fluxer.env`, then add this line to `
 FLUXER_EDGE_TLS=fullchain.pem privkey.pem
 ```
 
-Then mount the folder with `-v ./certs:/etc/fluxer/certs:ro` on the `docker run` line, or with `- ./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Fluxer runs as user ID 65532 in the container, so the files need to belong to that user ID.
+Then mount the folder with `-v ./certs:/etc/fluxer/certs:ro` on the `docker run` line, or with `- ./certs:/etc/fluxer/certs:ro` under `volumes` in `compose.yaml`. Fluxer runs as user ID 65532 in the container unless you [run as another user](/operator/docker/#run-as-another-user), so the files need to belong to that user ID.
 
 ```sh
 sudo chown 65532:65532 certs/*.pem && sudo chmod 0400 certs/privkey.pem
@@ -270,7 +270,7 @@ sudo chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/fluxer
 
 ## Cloudflare
 
-When your domain points at Cloudflare's proxy and Fluxer serves HTTPS itself, change these settings in the Cloudflare dashboard.
+When your domain points at Cloudflare's proxy and Fluxer serves HTTPS itself, change these settings in the Cloudflare dashboard:
 
 - Turn Rocket Loader off, because the web app shows a blank page with it on.
 - Don't let a Cache Rule store HTML pages, or people get an old web app after upgrades.
