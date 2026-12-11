@@ -16,6 +16,8 @@ import {Db, type PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {InstanceConfigurationRow} from '@app/api/database/types/InstanceConfigTypes';
 import {syncChannelThreadsConfig} from '@app/api/experiment/ChannelThreadsGate';
 import {setCachedGuildVisitsConfig} from '@app/api/experiment/GuildVisitsGate';
+import {setCachedPollsConfig} from '@app/api/experiment/PollsGate';
+import {setCachedSelfAssignableRolesConfig} from '@app/api/experiment/SelfAssignableRolesGate';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {resolveAccountIdentity, setCachedAccountIdentity} from '@app/api/instance/AccountIdentityModeCache';
 import {
@@ -158,7 +160,6 @@ import {
 	type GuildVisitsConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {
-	type BillingCatalogMode,
 	type StoredBillingConfig,
 	StoredBillingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceBillingSchemas';
@@ -167,11 +168,21 @@ import {
 	DistributionPricingConfigSchema,
 } from '@fluxer/schema/src/domains/admin/InstanceDistributionPricingSchemas';
 import {
+	type PollsConfig,
+	PollsConfigSchema,
+	type PollsConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/PollsSchemas';
+import {
 	type LegacyPushServiceDeliveryWire,
 	type PushRelayConfig,
 	PushRelayConfigSchema,
 	toLegacyPushServiceDeliveryWire,
 } from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
+import {
+	type SelfAssignableRolesConfig,
+	SelfAssignableRolesConfigSchema,
+	type SelfAssignableRolesConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
 import {
 	type StageChannelsConfig,
 	StageChannelsConfigSchema,
@@ -207,6 +218,8 @@ const CAPTCHA_CONFIG_KEY = 'captcha_config';
 const AUTH_CONFIG_KEY = 'auth_config';
 const ACCOUNTS_CONFIG_KEY = 'accounts_config';
 const GUILD_VISITS_CONFIG_KEY = 'guild_visits_config';
+const SELF_ASSIGNABLE_ROLES_CONFIG_KEY = 'self_assignable_roles_config';
+const POLLS_CONFIG_KEY = 'polls_config';
 const CHANNEL_THREADS_CONFIG_KEY = 'channel_threads_config';
 const STAGE_CHANNELS_CONFIG_KEY = 'stage_channels_config';
 const EXPERIMENT_DELIVERY_CONFIG_KEY = 'experiment_delivery_config';
@@ -287,6 +300,11 @@ export interface InstanceBillingConfigPatch {
 	country_currencies?: Record<string, string> | null;
 	legacy_prices?: Record<string, Array<string>> | null;
 	gift_max_quantity?: number | null;
+	payment_methods?: Record<string, Array<string>> | null;
+	checkout_notices?: Record<string, string> | null;
+	adaptive_pricing?: boolean | null;
+	seller_line?: string | null;
+	lifetime_gift_codes?: boolean | null;
 }
 
 export interface InstanceBillingAdminConfig {
@@ -310,9 +328,17 @@ export interface InstanceBillingAdminConfig {
 	legacy_prices: StoredBillingConfig['legacy_prices'];
 	gift_max_quantity: number | null;
 	effective_gift_max_quantity: number;
+	payment_methods: StoredBillingConfig['payment_methods'];
+	checkout_notices: StoredBillingConfig['checkout_notices'];
+	adaptive_pricing: boolean | null;
+	seller_line: string | null;
+	lifetime_gift_codes: boolean | null;
+	effective_default_currency: string | null;
+	effective_adaptive_pricing: boolean | null;
+	effective_seller_line: string | null;
+	effective_lifetime_gift_codes: boolean;
 	billing_active: boolean;
 	stripe_serviceable: boolean;
-	catalog_mode: BillingCatalogMode;
 	webhook_url: string;
 }
 
@@ -551,7 +577,7 @@ function normalizePremiumShowcaseAsset(value: string | null | undefined): string
 }
 
 function getDefaultPremiumProductName(): string {
-	return Config.instance.selfHosted ? 'Premium' : 'Plutonium';
+	return normalizeOptionalString(Config.instance.branding.premiumProductName) ?? 'Premium';
 }
 
 function getDefaultAppPublicConfig(): InstanceAppPublicConfig {
@@ -570,7 +596,7 @@ function getDefaultAppPublicConfig(): InstanceAppPublicConfig {
 			status_page_url: normalizeOptionalString(Config.instance.branding.statusPageUrl),
 			status_page_incident_history_url: normalizeOptionalString(Config.instance.branding.statusPageIncidentHistoryUrl),
 			premium_product_name: getDefaultPremiumProductName(),
-			premium_info_url: null,
+			premium_info_url: normalizeOptionalString(Config.instance.branding.premiumInfoUrl),
 			sign_in_backdrop_url: normalizeOptionalString(Config.instance.branding.signInBackdropUrl),
 			premium_page_color: null,
 			premium_showcase_expressions_url: null,
@@ -606,6 +632,8 @@ type StoredConfigSection =
 	| 'auth'
 	| 'accounts'
 	| 'guild visits'
+	| 'self-assignable roles'
+	| 'polls'
 	| 'stage channels'
 	| 'channel threads'
 	| 'experiment delivery'
@@ -970,6 +998,14 @@ function parseStoredGuildVisitsConfig(raw: string | null): GuildVisitsConfig {
 	return parseStoredConfigOrDefault(GuildVisitsConfigSchema, raw, 'guild visits');
 }
 
+function parseStoredSelfAssignableRolesConfig(raw: string | null): SelfAssignableRolesConfig {
+	return parseStoredConfigOrDefault(SelfAssignableRolesConfigSchema, raw, 'self-assignable roles');
+}
+
+function parseStoredPollsConfig(raw: string | null): PollsConfig {
+	return parseStoredConfigOrDefault(PollsConfigSchema, raw, 'polls');
+}
+
 function parseStoredStageChannelsConfig(raw: string | null): StageChannelsConfig {
 	return parseStoredConfigOrDefault(StageChannelsConfigSchema, raw, 'stage channels');
 }
@@ -1125,9 +1161,7 @@ function buildAppPublicConfig(config: z.infer<typeof StoredInstanceAppPublicSche
 				branding.upload_limit_message,
 				defaults.branding.upload_limit_message,
 			),
-			trusted_domains: Config.instance.selfHosted
-				? (branding.trusted_domains ?? defaults.branding.trusted_domains)
-				: defaults.branding.trusted_domains,
+			trusted_domains: branding.trusted_domains ?? defaults.branding.trusted_domains,
 		},
 		setup: {
 			configured: setup.configured ?? defaults.setup.configured,
@@ -1930,6 +1964,10 @@ export class InstanceConfigRepository {
 			parseStoredAccountsConfig(snapshot.get(ACCOUNTS_CONFIG_KEY) ?? null, snapshot.get(APP_PUBLIC_CONFIG_KEY) ?? null),
 		);
 		setCachedGuildVisitsConfig(parseStoredGuildVisitsConfig(snapshot.get(GUILD_VISITS_CONFIG_KEY) ?? null));
+		setCachedSelfAssignableRolesConfig(
+			parseStoredSelfAssignableRolesConfig(snapshot.get(SELF_ASSIGNABLE_ROLES_CONFIG_KEY) ?? null),
+		);
+		setCachedPollsConfig(parseStoredPollsConfig(snapshot.get(POLLS_CONFIG_KEY) ?? null));
 		setCachedStageChannelsConfig(parseStoredStageChannelsConfig(snapshot.get(STAGE_CHANNELS_CONFIG_KEY) ?? null));
 		syncChannelThreadsConfig(snapshot.get(CHANNEL_THREADS_CONFIG_KEY) ?? null, parseStoredChannelThreadsConfig);
 		parseStoredExperimentDeliveryConfig(snapshot.get(EXPERIMENT_DELIVERY_CONFIG_KEY) ?? null);
@@ -2006,6 +2044,8 @@ export class InstanceConfigRepository {
 		setCachedAccountsConfig(null);
 		setCachedEmailDeliveryState(null);
 		setCachedGuildVisitsConfig(null);
+		setCachedSelfAssignableRolesConfig(null);
+		setCachedPollsConfig(null);
 		setCachedStageChannelsConfig(null);
 		syncChannelThreadsConfig(null, parseStoredChannelThreadsConfig);
 		const shutdown = this.shutdown();
@@ -2501,6 +2541,7 @@ export class InstanceConfigRepository {
 							}),
 					...omitUndefined({
 						date_of_birth: fields.date_of_birth,
+						minimum_age: fields.minimum_age,
 						interaction_tier: fields.interaction_tier,
 						verification_basis: fields.verification_basis,
 						guild_join_gate: fields.guild_join_gate,
@@ -2548,6 +2589,40 @@ export class InstanceConfigRepository {
 			),
 		);
 		setCachedGuildVisitsConfig(config);
+		return config;
+	}
+
+	async getSelfAssignableRolesConfig(): Promise<SelfAssignableRolesConfig> {
+		const config = parseStoredSelfAssignableRolesConfig(await this.getConfig(SELF_ASSIGNABLE_ROLES_CONFIG_KEY));
+		setCachedSelfAssignableRolesConfig(config);
+		return config;
+	}
+
+	async updateSelfAssignableRolesConfig(
+		patch: SelfAssignableRolesConfigUpdateRequest,
+	): Promise<SelfAssignableRolesConfig> {
+		const config = await this.updateStoredConfig(SELF_ASSIGNABLE_ROLES_CONFIG_KEY, (raw) =>
+			validateStoredConfig(
+				SelfAssignableRolesConfigSchema,
+				{...parseStoredSelfAssignableRolesConfig(raw), ...omitUndefined(patch)},
+				'self-assignable roles',
+			),
+		);
+		setCachedSelfAssignableRolesConfig(config);
+		return config;
+	}
+
+	async getPollsConfig(): Promise<PollsConfig> {
+		const config = parseStoredPollsConfig(await this.getConfig(POLLS_CONFIG_KEY));
+		setCachedPollsConfig(config);
+		return config;
+	}
+
+	async updatePollsConfig(patch: PollsConfigUpdateRequest): Promise<PollsConfig> {
+		const config = await this.updateStoredConfig(POLLS_CONFIG_KEY, (raw) =>
+			validateStoredConfig(PollsConfigSchema, {...parseStoredPollsConfig(raw), ...omitUndefined(patch)}, 'polls'),
+		);
+		setCachedPollsConfig(config);
 		return config;
 	}
 
@@ -3192,6 +3267,12 @@ export class InstanceConfigRepository {
 					patch.country_currencies === undefined ? current.country_currencies : patch.country_currencies,
 				legacy_prices: patch.legacy_prices === undefined ? current.legacy_prices : patch.legacy_prices,
 				gift_max_quantity: patch.gift_max_quantity === undefined ? current.gift_max_quantity : patch.gift_max_quantity,
+				payment_methods: patch.payment_methods === undefined ? current.payment_methods : patch.payment_methods,
+				checkout_notices: patch.checkout_notices === undefined ? current.checkout_notices : patch.checkout_notices,
+				adaptive_pricing: patch.adaptive_pricing === undefined ? current.adaptive_pricing : patch.adaptive_pricing,
+				seller_line: patch.seller_line === undefined ? current.seller_line : patch.seller_line,
+				lifetime_gift_codes:
+					patch.lifetime_gift_codes === undefined ? current.lifetime_gift_codes : patch.lifetime_gift_codes,
 			});
 		});
 		setStoredBillingConfig(next);
@@ -3222,9 +3303,17 @@ export class InstanceConfigRepository {
 			legacy_prices: stored.legacy_prices,
 			gift_max_quantity: stored.gift_max_quantity,
 			effective_gift_max_quantity: effective.giftMaxQuantity,
+			payment_methods: stored.payment_methods,
+			checkout_notices: stored.checkout_notices,
+			adaptive_pricing: stored.adaptive_pricing,
+			seller_line: stored.seller_line,
+			lifetime_gift_codes: stored.lifetime_gift_codes,
+			effective_default_currency: effective.defaultCurrency,
+			effective_adaptive_pricing: effective.adaptivePricing,
+			effective_seller_line: effective.sellerLine?.['*'] ?? null,
+			effective_lifetime_gift_codes: effective.lifetimeGiftCodes,
 			billing_active: isBillingActive(effective),
 			stripe_serviceable: isStripeServiceable(effective),
-			catalog_mode: effective.catalogMode,
 			webhook_url: `${Config.endpoints.apiPublic.replace(/\/+$/, '')}/stripe/webhook`,
 		};
 	}

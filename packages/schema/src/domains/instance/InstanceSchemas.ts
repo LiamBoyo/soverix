@@ -124,7 +124,7 @@ export const InstanceBrandingSchema = z
 		trusted_domains: z
 			.array(z.string())
 			.describe(
-				'Extra domains a self-hosted instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also covers its subdomains',
+				'Extra domains the instance trusts, so links to them open without a warning. Each entry is a hostname, or a hostname with a *. prefix that also matches its subdomains',
 			),
 	})
 	.describe('Branding values safe to expose to clients');
@@ -441,7 +441,9 @@ export const InstanceAgePolicyGeoSchema = z
 	.object({
 		country_code: z.string().describe('ISO 3166-1 alpha-2 country code'),
 		region_code: z.string().nullable().describe('ISO 3166-2 subdivision code, or null for the whole country'),
-		action: InstanceAgePolicyActionSchema.describe('Whether the region restricts or blocks access'),
+		action: InstanceAgePolicyActionSchema.describe(
+			'`restrict` when media in 18+ channels is blurred by default. `block` is never sent and is kept for older apps',
+		),
 	})
 	.describe('Age policy for one region');
 export type InstanceAgePolicyGeo = z.infer<typeof InstanceAgePolicyGeoSchema>;

@@ -205,7 +205,7 @@ On a `username` instance, email routes return 400 `EMAIL_UNAVAILABLE_ON_INSTANCE
 | none | Usernames are unique and have no tag, and every account that isn't a bot has the discriminator `0000` |
 | random | Every account gets a random tag that can be changed |
 
-## GIF provider object
+## <span id="response-gif"></span>GIF provider object
 
 ### Structure
 
@@ -381,6 +381,11 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_guild_visits | Maximum guilds a user can [visit](/http-api/guilds/#visiting-guilds) at once, halved for unverified accounts (user) |
 | max_guilds | Maximum guilds a user can join (user) |
 | max_message_length | Maximum characters per message (user and guild) |
+| max_poll_answer_length | Maximum characters per poll answer (user and guild) |
+| max_poll_answers | Maximum answers per poll (user and guild) |
+| max_poll_duration_hours | Longest poll duration in hours (user and guild) |
+| max_poll_question_length | Maximum characters per poll question (user and guild) |
+| max_poll_votes_per_answer | Maximum votes per poll answer (guild) |
 | max_private_channels_per_user | Maximum direct message channels per user (user) |
 | max_reactions_per_message | Maximum distinct reactions per message (guild) |
 | max_relationships | Maximum friends and blocked users (user) |
@@ -494,11 +499,11 @@ What a client needs before anyone signs in.
 | --- | --- | --- |
 | country_code | string | The ISO 3166-1 alpha-2 country code |
 | region_code | ?string | The ISO 3166-2 subdivision code, or null for the whole country |
-| action | string | `restrict` when a date of birth typed in is not enough for mature content, or `block` to refuse access |
+| action | string | `restrict` when media in 18+ channels is blurred by default there. `block` is never sent and is kept for older apps |
 
 ## Geolocation object
 
-The approximate location of the request, the places where a date of birth typed in is not enough for mature content, and the places where mature content isn't available.
+The approximate location of the request and the places where 18+ media is blurred by default.
 
 ### Structure
 
@@ -508,8 +513,9 @@ The approximate location of the request, the places where a date of birth typed 
 | regionCode | ?string | The upper-case ISO 3166-2 subdivision code, or null |
 | latitude | ?string | The approximate latitude as a decimal string, or null |
 | longitude | ?string | The approximate longitude as a decimal string, or null |
-| ageRestrictedGeos | array[[geo entry](#geo-entry-object) object] | Places where a date of birth typed in is not enough for mature content |
-| ageBlockedGeos | array[[geo entry](#geo-entry-object) object] | Places where mature content isn't available |
+| ageRestrictedGeos | array[[geo entry](#geo-entry-object) object] | Always empty. Kept for older apps |
+| ageBlockedGeos | array[[geo entry](#geo-entry-object) object] | Always empty. Kept for older apps |
+| ageBlurGeos | array[[geo entry](#geo-entry-object) object] | Places where 18+ media is blurred by default for people who have not confirmed their age |
 
 When the location is unknown, all four location fields are null. Match `countryCode` and `regionCode` against the geo lists yourself.
 

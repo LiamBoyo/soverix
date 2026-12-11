@@ -47,15 +47,15 @@ rexctl can't add the timers for [automatic upgrades](/operator/upgrades/) and [s
 
 TrueNAS keeps `/usr` read-only, and each TrueNAS update replaces `/etc` and `/var/lib`, which removes systemd units and a systemd install of Fluxer. Install rexctl in a folder on a pool, move with `rexctl migrate --to compose` and run Fluxer as a custom app. [TrueNAS](/operator/platforms/truenas/#moving-from-the-older-install) has the steps.
 
-## What the move does
+## <span id="move"></span>What the move does
 
 `rexctl migrate` moves an instance in one go and checks that it works:
 
-1. Backs up your instance.
+1. Backs up your instance without the uploads. The move doesn't change them.
 2. Stops Fluxer's containers and leaves them in place with their volumes.
 3. Downloads the newest Fluxer.
-4. Creates the new Fluxer, in one container or as the systemd service.
-5. Restores the backup, copies the edge's certificates and starts Fluxer.
+4. Makes a full backup of the stopped instance and creates the new Fluxer, in one container or as the systemd service.
+5. Restores that backup, copies the edge's certificates and starts Fluxer.
 6. Checks that it works. If not, removes the new one and starts the old containers again.
 
 With `--to compose`, rexctl then writes `compose.yaml` and `fluxer.env` into the new folder, starts Fluxer from them with docker compose and checks it again.
@@ -215,6 +215,8 @@ rexctl takes over these parts of `custom.compose.yml` as they are, so you don't 
 - Host entries in `extra_hosts` under any service, as a list such as `"db.example.com:192.0.2.10"` or as a map such as `db.example.com: 192.0.2.10`, also through YAML anchors and aliases. The new container gets every entry once, and its database check uses them too. After the move, `rexctl config hosts` lists them, and `rexctl config hosts add` and `rexctl config hosts remove` change them. A move to systemd has no container for them. rexctl then refuses until `/etc/hosts` on the machine has every entry, and it prints the lines to add.
 - A read-only folder with the GeoIP database for the api and worker. rexctl copies the file that `FLUXER_GEOIP_DB_PATH` points at into the `geoip` folder of the new instance and sets [`geoip.database`](/operator/configuration/#geoip-database).
 
+These lines can use variables, such as `${FLUXER_DATA_PATH}/postgres:/var/lib/postgresql/data`. rexctl fills them in from its settings, or from `.env` in a folder you set up by hand. The new instance doesn't use these variables, and they stay with the old containers. When such a variable has no value there, for example because it's set only in your shell, rexctl refuses the move and says which one to set.
+
 The new layout runs every part of Fluxer from one image. rexctl refuses the move while `custom.compose.yml` has an `image` or `build` line under a service, such as one for your own unfurl image. Remove the line and move with the stock image, then [build your change into the image and run it](/operator/build-from-source/#run-your-own-build).
 
 `custom.compose.yml` can't use `include`, `env_file` or `extends` with another file. Backups, restores and moves take only that one file, and rexctl checks each line of it before the move, so every change has to be in it.
@@ -231,7 +233,7 @@ When the old containers kept data in folders, or in volumes that bind a folder, 
 
 The old folders stay on the machine after the move. `rexctl migrate --clean-up` lists them and never deletes them. Delete them yourself once the new instance has your data.
 
-## Installs you set up by hand
+## <span id="installs-from-before-rexctl"></span>Installs you set up by hand
 
 The same commands work in a folder where you set up the older layout yourself from `fluxer-compose-<version>.tar.gz` and started it with `docker compose up -d`. Run them in that folder, or pass `--dir`. rexctl can also run straight from the install script there.
 

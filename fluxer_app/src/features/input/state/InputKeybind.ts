@@ -226,6 +226,7 @@ const STORE_VERSION = 5 as const;
 
 const GLOBAL_KEYBIND_DEFAULT_MIGRATION_KEY = 'Keybind:globalDefaultMigration:v1';
 const BUILTIN_DISABLE_MARKER_MIGRATION_KEY = 'Keybind:builtinDisableMarkerMigration:v1';
+const CTRL_ALT_DEFAULTS_KEY = 'Keybind:ctrlAltDefaults:v1';
 const createBuiltinDisableMarker = (
 	action: string,
 	global: boolean | undefined,
@@ -264,59 +265,39 @@ const getAccountKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Keybind
 	}));
 
 const WEB_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
-	'nav_history_back',
-	'nav_history_forward',
 	'nav_guild_tab_prev',
 	'nav_guild_tab_next',
-	'nav_guild_slot_1',
-	'nav_guild_slot_2',
-	'nav_guild_slot_3',
-	'nav_guild_slot_4',
-	'nav_guild_slot_5',
-	'nav_guild_slot_6',
-	'nav_guild_slot_7',
-	'nav_guild_slot_8',
-	'nav_guild_slot_9',
 	'nav_add_guild',
 	'chat_new_dm',
-	'chat_toggle_pins',
-	'chat_toggle_inbox',
-	'chat_mark_inbox_read',
-	'chat_toggle_member_list',
-	'chat_toggle_emoji',
-	'chat_toggle_gif',
-	'chat_toggle_sticker',
-	'chat_toggle_saved_media',
-	'voice_toggle_soundboard',
 	'system_zoom_in',
 	'system_zoom_out',
 	'system_zoom_reset',
-	'system_open_account_switcher',
-	'system_switch_account_recent',
-	'system_jump_account_mention',
-	'nav_quick_switcher_accounts',
 ]);
 
-const WEB_APPLE_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
-	'system_switch_account_next',
-	'system_switch_account_prev',
+const WEB_APPLE_BROWSER_DEFAULT_COMBOS: ReadonlyMap<KeybindCommand, KeyCombo> = new Map<KeybindCommand, KeyCombo>([
+	['system_switch_account_next', {key: ''}],
+	['system_switch_account_prev', {key: ''}],
+	['nav_toggle_last_guild_dms', {key: 'ArrowRight', alt: true, shift: true, ctrlOrMeta: true}],
 ]);
 
 function withBrowserReservedDefaultsCleared(configs: ReadonlyArray<KeybindConfig>): ReadonlyArray<KeybindConfig> {
 	if (isElectron()) return configs;
 	const applePlatform = isApplePlatform();
-	return configs.map((config) =>
-		WEB_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action) ||
-		(applePlatform && WEB_APPLE_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action))
-			? {...config, combo: {key: ''}}
-			: config,
-	);
+	return configs.map((config) => {
+		if (WEB_BROWSER_RESERVED_DEFAULT_ACTIONS.has(config.action)) return {...config, combo: {key: ''}};
+		const appleCombo =
+			applePlatform && (config.combo.key || config.combo.code)
+				? WEB_APPLE_BROWSER_DEFAULT_COMBOS.get(config.action)
+				: undefined;
+		return appleCombo ? {...config, combo: {...appleCombo}} : config;
+	});
 }
 
 const getDefaultKeybinds = (
 	i18n: KeybindLabelI18n,
 	keyboardShortcutsOverlayCombo: KeyCombo = DEFAULT_KEYBOARD_SHORTCUTS_OVERLAY_COMBO,
 	startDmCallCombo: KeyCombo = DEFAULT_START_DM_CALL_COMBO,
+	ctrlAltDefaults: boolean = isApplePlatform(),
 ): ReadonlyArray<KeybindConfig> =>
 	withBrowserReservedDefaultsCleared([
 		{
@@ -445,13 +426,13 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_guild_prev',
 			label: i18n._(SWITCH_BETWEEN_COMMUNITIES_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'ArrowUp', ctrlOrMeta: true, alt: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'ArrowUp', ctrlOrMeta: true, alt: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
 			action: 'nav_guild_next',
 			label: i18n._(SWITCH_BETWEEN_COMMUNITIES_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'ArrowDown', ctrlOrMeta: true, alt: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'ArrowDown', ctrlOrMeta: true, alt: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -497,13 +478,13 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_mention_prev',
 			label: i18n._(JUMP_BETWEEN_UNREAD_CHANNELS_WITH_MENTIONS_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'ArrowUp', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'ArrowUp', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
 			action: 'nav_mention_next',
 			label: i18n._(JUMP_BETWEEN_UNREAD_CHANNELS_WITH_MENTIONS_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'ArrowDown', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'ArrowDown', alt: true, shift: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -515,7 +496,7 @@ const getDefaultKeybinds = (
 		{
 			action: 'nav_toggle_last_guild_dms',
 			label: i18n._(TOGGLE_BETWEEN_LAST_COMMUNITY_AND_DMS_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'ArrowRight', alt: true, ctrlOrMeta: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'ArrowRight', alt: true, ctrlOrMeta: true} : {key: ''},
 			section: 'navigation',
 		},
 		{
@@ -916,7 +897,7 @@ const getDefaultKeybinds = (
 		{
 			action: 'chat_send_voice_message',
 			label: i18n._(SEND_VOICE_MESSAGE_DESCRIPTOR),
-			combo: isApplePlatform() ? {key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true} : {key: ''},
+			combo: ctrlAltDefaults ? {key: 'v', code: 'KeyV', ctrlOrMeta: true, alt: true} : {key: ''},
 			editableFocusBehavior: 'allow',
 			assignable: true,
 			section: 'chat',
@@ -1005,6 +986,7 @@ class Keybind {
 	pushToTalkReleaseDelay = DEFAULT_RELEASE_DELAY_MS;
 	syncAcrossDevices = false;
 	disableBuiltinKeybinds = false;
+	private keepsCtrlAltDefaults = isApplePlatform();
 	mutedActions: Set<KeybindCommand> = new Set();
 	private i18n: I18n | null = null;
 	private initialized = false;
@@ -1110,6 +1092,15 @@ class Keybind {
 		AppStorage.setItem(BUILTIN_DISABLE_MARKER_MIGRATION_KEY, '1');
 	}
 
+	private adoptCtrlAltDefaultsDecision(): void {
+		let decision = AppStorage.getItem(CTRL_ALT_DEFAULTS_KEY);
+		if (decision === null) {
+			decision = AppStorage.getItem(GLOBAL_KEYBIND_DEFAULT_MIGRATION_KEY) === '1' ? '1' : '0';
+			AppStorage.setItem(CTRL_ALT_DEFAULTS_KEY, decision);
+		}
+		this.keepsCtrlAltDefaults = isApplePlatform() || decision === '1';
+	}
+
 	setI18n(i18n: I18n): void {
 		this.i18n = i18n;
 		if (this.initialized) return;
@@ -1119,6 +1110,7 @@ class Keybind {
 				if (!Array.isArray(this.customKeybinds)) {
 					this.customKeybinds = [];
 				}
+				this.adoptCtrlAltDefaultsDecision();
 				this.migrateGlobalCapableKeybindsToGlobal();
 				this.migrateEmptyCustomKeybindsToBuiltinDisableMarkers();
 				AccountKeybinds.adopt(this.customKeybinds.filter((entry) => isAccountKeybindCommand(entry.action)));
@@ -1159,7 +1151,12 @@ class Keybind {
 	}
 
 	private get defaultKeybinds(): ReadonlyArray<KeybindConfig> {
-		return getDefaultKeybinds(this.getLabelI18n(), this.keyboardShortcutsOverlayCombo, this.startDmCallCombo);
+		return getDefaultKeybinds(
+			this.getLabelI18n(),
+			this.keyboardShortcutsOverlayCombo,
+			this.startDmCallCombo,
+			this.keepsCtrlAltDefaults,
+		);
 	}
 
 	private get runtimeDispatchDefaults(): ReadonlyArray<KeybindConfig> {

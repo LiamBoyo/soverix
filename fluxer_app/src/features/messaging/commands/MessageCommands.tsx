@@ -11,6 +11,7 @@ import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstan
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
 import {canReportMessage} from '@app/features/channel/components/MessageActionUtils';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
@@ -80,6 +81,7 @@ import type {
 	MessageStickerItem,
 	Message as WireMessage,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -195,6 +197,7 @@ export interface JumpToMessageOptions {
 	returnChannelId?: string | null;
 	returnGuildId?: string | null;
 	jumpType?: JumpType;
+	throwOnError?: boolean;
 }
 
 interface FetchMessagesOptions {
@@ -380,7 +383,7 @@ function handleMessageFetchSuccess(
 		isAfter: pageState.isAfter,
 		messages,
 	});
-	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	void requestMissingGuildMembers(channelId, messages);
 }
 
@@ -413,6 +416,7 @@ interface SendMessageParams {
 	flags?: number;
 	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 
@@ -439,17 +443,26 @@ export function jumpToMessage({
 	returnChannelId,
 	returnGuildId,
 	jumpType,
-}: JumpToMessageOptions): void {
+	throwOnError,
+}: JumpToMessageOptions): Promise<Array<WireMessage>> {
 	logger.debug(`Jumping to message ${messageId} in channel ${channelId}`);
-	fetchMessages(channelId, null, null, MAX_MESSAGES_PER_CHANNEL, {
-		messageId: messageId as MessageId,
-		flash,
-		offset,
-		returnToMessageId: returnToMessageId as MessageId | null | undefined,
-		returnChannelId,
-		returnGuildId,
-		jumpType,
-	});
+	ChannelChatReveal.request(channelId);
+	return fetchMessages(
+		channelId,
+		null,
+		null,
+		MAX_MESSAGES_PER_CHANNEL,
+		{
+			messageId: messageId as MessageId,
+			flash,
+			offset,
+			returnToMessageId: returnToMessageId as MessageId | null | undefined,
+			returnChannelId,
+			returnGuildId,
+			jumpType,
+		},
+		{throwOnError},
+	);
 }
 
 function getMessageFetchCacheHit(
@@ -726,6 +739,7 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 		flags: params.flags,
 		favoriteMemeId: params.favoriteMemeId,
 		stickers: params.stickers,
+		poll: params.poll,
 		tts: params.tts,
 	};
 	if (params.hasAttachments) {
@@ -759,6 +773,10 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 
 export function reserveSend(channelId: string, nonce: string): boolean {
 	return MessageQueue.reserveLocalSend(channelId, nonce);
+}
+
+export function localSendWaitMs(channelId: string): number {
+	return MessageQueue.localSendWaitMs(channelId);
 }
 
 function showDeleteFailureModal(error: unknown, messageId: string): void {

@@ -10,7 +10,6 @@ import {
 	useReactionMenuImagePreload,
 } from '@app/features/channel/components/QuickReactionsRow';
 import type {Channel} from '@app/features/channel/models/Channel';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {
 	COPY_LINK_DESCRIPTOR,
@@ -441,7 +440,6 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		useReactionMenuImagePreload(quickReactionEmojis, submenuReactionEmojis);
 		const handleQuickReact = useCallback(
 			(emoji: FlatEmoji) => {
-				EmojiPicker.trackEmoji(emoji);
 				handlers.handleEmojiSelect(emoji);
 				closeMenu();
 			},
@@ -503,6 +501,7 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		const viewReactionsItem = itemById.get(ids.viewReactions);
 		const removeAllReactionsItem = itemById.get(ids.removeAllReactions);
 		const editItem = itemById.get(ids.edit);
+		const endPollItem = itemById.get(ids.endPoll);
 		const replyItem = itemById.get(ids.reply);
 		const forwardItem = itemById.get(ids.forward);
 		const createThreadItem = itemById.get(ids.createThread);
@@ -589,10 +588,11 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			);
 		};
 		const renderInteractionGroup = () => {
-			if (!editItem && !replyItem && !forwardItem && !createThreadItem && !crosspostItem) return null;
+			if (!editItem && !endPollItem && !replyItem && !forwardItem && !createThreadItem && !crosspostItem) return null;
 			return (
 				<MenuGroup data-flx="ui.action-menu.message-context-menu.render-interaction-group.menu-group">
 					{editItem && renderDataMenuItem(editItem, 'edit')}
+					{endPollItem && renderDataMenuItem(endPollItem, 'end-poll')}
 					{replyItem && renderDataMenuItem(replyItem, 'reply')}
 					{forwardItem && renderDataMenuItem(forwardItem, 'forward')}
 					{createThreadItem && renderDataMenuItem(createThreadItem, 'create-thread')}

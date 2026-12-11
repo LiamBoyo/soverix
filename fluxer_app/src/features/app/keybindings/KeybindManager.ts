@@ -95,13 +95,13 @@ import {isWebReservedZoomShortcut} from '@app/features/ui/utils/AppZoomKeybindUt
 import {getElectronAPI, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import CallInitiator from '@app/features/voice/state/CallInitiator';
 import CallState from '@app/features/voice/state/CallState';
 import CompactVoiceCallHeight, {
 	getCompactVoiceCallExpansionKey,
 	getGuildVoiceCallExpansionKey,
 } from '@app/features/voice/state/CompactVoiceCallHeight';
 import MockIncomingCall from '@app/features/voice/state/MockIncomingCall';
+import PresentedIncomingCall from '@app/features/voice/state/PresentedIncomingCall';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import type {
 	GlobalShortcutActionDefinition,
@@ -445,18 +445,7 @@ class KeybindManager {
 	}
 
 	getIncomingCallChannelId(): string | null {
-		const mockCall = MockIncomingCall.mockCall;
-		if (mockCall) return mockCall.channel.id;
-		const currentUserId = Authentication.currentUserId;
-		if (!currentUserId) return null;
-		for (const call of CallState.getActiveCalls()) {
-			if (VoiceRuntime.connected && VoiceRuntime.channelId === call.channelId) continue;
-			if (CallInitiator.hasInitiated(call.channelId)) continue;
-			if (CallState.isUserPendingRinging(call.channelId, currentUserId)) {
-				return call.channelId;
-			}
-		}
-		return null;
+		return PresentedIncomingCall.channelId;
 	}
 
 	acceptIncomingCall(channelId: string): void {
@@ -1163,6 +1152,22 @@ class KeybindManager {
 				return;
 			}
 		}
+		if (type === 'press' && this.resolvedKeybinds.some((entry) => this.claimsBrowserDefault(entry, event, isMacOS))) {
+			event.preventDefault();
+		}
+	}
+
+	private claimsBrowserDefault(entry: RuntimeKeybind, event: KeyboardEvent, isMacOS: boolean): boolean {
+		const {action, combo} = entry;
+		if (!(combo.ctrl || combo.ctrlOrMeta || combo.meta)) return false;
+		if (this.suspended || this.routeSuspended) return false;
+		if (!this.canBindLocalShortcut(entry)) return false;
+		if (!keyboardEventMatchesCombo(combo, event, {isMacOS})) return false;
+		if (Keybind.isActionMuted(action) || !this.isActionAvailableForLocalShortcut(action)) return false;
+		if (entry.requiresMessageFocus && !MessageFocus.getFocusedMessage()) return false;
+		if (entry.requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) return false;
+		if (shouldSuppressShortcutForFullscreenMedia(event)) return false;
+		return !(isEditableElement(event.target ?? null) && isTextEditingShortcutEvent(event));
 	}
 
 	private localKeyEventMatchesBinding(binding: HoldBindingRuntime, event: KeyboardEvent): boolean {
@@ -2016,6 +2021,8 @@ class KeybindManager {
 	}
 
 	private shouldPreserveEditableDefaultForShortcut(entry: RuntimeKeybind, event: KeyboardEvent): boolean {
+		const {combo} = entry;
+		if (combo.ctrl || combo.ctrlOrMeta || combo.meta) return false;
 		const target = event.target ?? null;
 		return entry.section === 'voice_and_video' && isEditableElement(target);
 	}

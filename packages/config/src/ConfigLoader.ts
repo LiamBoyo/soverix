@@ -14,11 +14,11 @@ import {
 } from '@fluxer/config/src/EndpointDerivation';
 import {
 	ACCOUNT_IDENTITY_MODE_NAMES,
+	ADMIN_ACCESS_MODE_NAMES,
 	CACHE_PURGE_ADAPTER_NAMES,
 	KV_MODE_NAMES,
 	type MasterConfig,
 	STORAGE_BACKEND_NAMES,
-	STORE_PRODUCT_SLOT_NAMES,
 	TAG_STYLE_NAMES,
 } from '@fluxer/config/src/MasterConfig';
 
@@ -54,15 +54,6 @@ export function parseUploadsTtlMs(value: string): number | null {
 const OFFICIAL_ANDROID_PASSKEY_ORIGINS = [
 	'android:apk-key-hash:keSY4bimyLqZQV7bKXgpa2xYuqXi0qZJzsYtp6gpx7w',
 	'android:apk-key-hash:Ld4qnT0TfBeHMT3Yu2H0WTwqlxgFs-32uDmwqtLndsk',
-];
-
-const DEFAULT_PASSKEY_ORIGINS = [
-	'https://fluxer.app',
-	'https://web.fluxer.app',
-	'https://web.canary.fluxer.app',
-	'https://fluxer.com',
-	'https://canary.fluxer.com',
-	...OFFICIAL_ANDROID_PASSKEY_ORIGINS,
 ];
 
 function defaultConfig(): MasterConfig {
@@ -151,7 +142,6 @@ function defaultConfig(): MasterConfig {
 				max_concurrent_form_uploads: 16,
 				automated_message_deletion_delay_days: 7,
 				ip_ban_exempt_ips: [],
-				donation_proxy_key: '',
 				trusted_callers: [],
 				presigned_attachment_uploads_enabled: false,
 				presigned_harvest_downloads_enabled: true,
@@ -159,6 +149,11 @@ function defaultConfig(): MasterConfig {
 				app_origin_aliases: [],
 				discovery_public_endpoint: '',
 				discovery_transport_endpoint: '',
+				admin_access: {
+					session_tokens: 'allow',
+					api_key_max_days: 0,
+					service_api_key_ids: [],
+				},
 				storage_change_feed: {
 					enabled: false,
 					stream: 'STORAGE_CHANGES',
@@ -188,6 +183,7 @@ function defaultConfig(): MasterConfig {
 			admin: {
 				secret_key_base: '',
 				oauth_client_secret: '',
+				session_ttl_hours: 168,
 				sso: {
 					issuer: '',
 					client_id: '',
@@ -198,6 +194,7 @@ function defaultConfig(): MasterConfig {
 			sudo_mode_secret: '',
 			connection_initiation_secret: '',
 			profile_pseudonym_secret: '',
+			address_hash_secret: '',
 			sso_allow_private_addresses: false,
 			sso: {
 				enabled: null,
@@ -213,7 +210,7 @@ function defaultConfig(): MasterConfig {
 			passkeys: {
 				rp_name: 'Fluxer',
 				rp_id: '',
-				additional_allowed_origins: DEFAULT_PASSKEY_ORIGINS,
+				additional_allowed_origins: [],
 			},
 			vapid: {
 				public_key: '',
@@ -291,23 +288,6 @@ function defaultConfig(): MasterConfig {
 			},
 			blocklist_feeds: {},
 			breached_password_check: {},
-			app_store: {
-				enabled: false,
-				apps: [],
-				products: {},
-			},
-			google_play: {
-				enabled: false,
-				packages: [],
-				token_uri: 'https://oauth2.googleapis.com/token',
-				products: {},
-				self_service_refunds: false,
-			},
-			store_billing: {
-				sandbox_user_ids: [],
-				sandbox_entitles_all: false,
-				sandbox_subscriptions: true,
-			},
 		},
 		instance: {
 			self_hosted: false,
@@ -322,7 +302,6 @@ function defaultConfig(): MasterConfig {
 			age_policy: {},
 		},
 		payment_disputes: {},
-		operator_pass: {},
 		dev: {
 			relax_registration_rate_limits: false,
 			disable_rate_limits: false,
@@ -390,6 +369,18 @@ function applyProfilePseudonymSecret(config: MasterConfig): void {
 		throw missingSetting('FLUXER_PROFILE_PSEUDONYM_SECRET');
 	}
 	config.auth.profile_pseudonym_secret = DEVELOPMENT_PROFILE_PSEUDONYM_SECRET;
+}
+
+const DEVELOPMENT_ADDRESS_HASH_SECRET = 'fluxer-dev-address-hash-secret';
+
+function applyAddressHashSecret(config: MasterConfig): void {
+	if (config.auth.address_hash_secret.trim().length > 0) {
+		return;
+	}
+	if (config.env === 'production') {
+		throw missingSetting('FLUXER_ADDRESS_HASH_SECRET');
+	}
+	config.auth.address_hash_secret = DEVELOPMENT_ADDRESS_HASH_SECRET;
 }
 
 function validateSingleEmail(value: string, name: string): void {
@@ -542,6 +533,14 @@ function assertIntegerInRange(value: unknown, envName: string, min: number, max:
 	}
 }
 
+function validateAdminApiKeyLimits(config: MasterConfig): void {
+	const {api_key_max_days, service_api_key_ids} = config.services.api.admin_access;
+	assertIntegerInRange(api_key_max_days, 'FLUXER_API_ADMIN_KEY_MAX_DAYS', 0, 365);
+	if (!Array.isArray(service_api_key_ids) || service_api_key_ids.some((id) => !/^[1-9][0-9]{0,19}$/.test(id))) {
+		throw new Error('FLUXER_API_ADMIN_SERVICE_KEY_IDS must be admin API key IDs separated by commas');
+	}
+}
+
 function validateApiMetricsPort(config: MasterConfig): void {
 	const metricsPort = config.services.api.metrics_port;
 	if (metricsPort === undefined) {
@@ -566,16 +565,28 @@ function vapidMismatch(): Error {
 	return new Error(`FLUXER_VAPID_PRIVATE_KEY does not match FLUXER_VAPID_PUBLIC_KEY. ${VAPID_REMEDY}`);
 }
 
+function decodeVapidKey(value: string): Buffer | null {
+	const trimmed = value.trim();
+	if (!/^[A-Za-z0-9_+/-]+={0,2}$/u.test(trimmed)) {
+		return null;
+	}
+	return Buffer.from(trimmed.replace(/=+$/u, ''), 'base64url');
+}
+
 function validateVapidConfig(config: MasterConfig): void {
 	requireString(config.auth.vapid.public_key, 'FLUXER_VAPID_PUBLIC_KEY');
 	requireString(config.auth.vapid.private_key, 'FLUXER_VAPID_PRIVATE_KEY');
-	const pub = Buffer.from(config.auth.vapid.public_key, 'base64url');
-	const priv = Buffer.from(config.auth.vapid.private_key, 'base64url');
-	if (pub.length !== 65 || pub[0] !== 0x04) {
-		throw new Error(`FLUXER_VAPID_PUBLIC_KEY must be the base64url 65-byte uncompressed P-256 point. ${VAPID_REMEDY}`);
+	const pub = decodeVapidKey(config.auth.vapid.public_key);
+	const priv = decodeVapidKey(config.auth.vapid.private_key);
+	if (pub == null || pub.length !== 65 || pub[0] !== 0x04) {
+		throw new Error(
+			`FLUXER_VAPID_PUBLIC_KEY must be the base64url 65-byte uncompressed P-256 point, with no quotes or spaces. ${VAPID_REMEDY}`,
+		);
 	}
-	if (priv.length !== 32) {
-		throw new Error(`FLUXER_VAPID_PRIVATE_KEY must be the base64url 32-byte P-256 scalar. ${VAPID_REMEDY}`);
+	if (priv == null || priv.length !== 32) {
+		throw new Error(
+			`FLUXER_VAPID_PRIVATE_KEY must be the base64url 32-byte P-256 scalar, with no quotes or spaces. ${VAPID_REMEDY}`,
+		);
 	}
 	let derived: Buffer;
 	try {
@@ -780,51 +791,6 @@ function validateCachePurgeConfig(config: MasterConfig): void {
 	}
 }
 
-function validateStoreProductSlots(
-	products: Record<string, string> | undefined,
-	envName: string,
-	isValidKey: (productKey: string, slot: string) => boolean,
-): void {
-	for (const [productKey, slot] of Object.entries(products ?? {})) {
-		assertOneOf(slot, STORE_PRODUCT_SLOT_NAMES, `${envName} slot for ${productKey}`);
-		if (!isValidKey(productKey, slot)) {
-			throw new Error(`${envName} key ${productKey} does not match its ${slot} slot`);
-		}
-	}
-}
-
-function validateStoreBillingConfig(config: MasterConfig): void {
-	const appStore = config.integrations.app_store;
-	for (const [index, app] of (appStore.apps ?? []).entries()) {
-		if (!isConfigObject(app) || typeof app.bundle_id !== 'string' || app.bundle_id.trim().length === 0) {
-			throw new Error(`FLUXER_APP_STORE_APPS entry ${index + 1} must have a bundle_id`);
-		}
-		if (typeof app.app_apple_id !== 'number' || !Number.isSafeInteger(app.app_apple_id) || app.app_apple_id <= 0) {
-			throw new Error(`FLUXER_APP_STORE_APPS entry ${index + 1} must have a numeric app_apple_id`);
-		}
-	}
-	validateStoreProductSlots(appStore.products, 'FLUXER_APP_STORE_PRODUCTS', (productKey) => productKey.length > 0);
-	validateStoreProductSlots(
-		config.integrations.google_play.products,
-		'FLUXER_GOOGLE_PLAY_PRODUCTS',
-		(productKey, slot) => {
-			const parts = productKey.split(':');
-			const isSubscription = slot === 'monthly' || slot === 'yearly';
-			if (isSubscription) {
-				return parts.length === 2 && parts.every((part) => part.length > 0);
-			}
-			return parts.length === 1 && productKey.length > 0;
-		},
-	);
-	for (const userId of config.integrations.store_billing.sandbox_user_ids ?? []) {
-		if (!/^\d+$/.test(userId)) {
-			throw new Error('FLUXER_STORE_BILLING_SANDBOX_USER_IDS must be a comma separated list of user ids');
-		}
-	}
-	assertBoolean(config.integrations.store_billing.sandbox_entitles_all, 'FLUXER_STORE_BILLING_SANDBOX_ENTITLES_ALL');
-	assertBoolean(config.integrations.store_billing.sandbox_subscriptions, 'FLUXER_STORE_BILLING_SANDBOX_SUBSCRIPTIONS');
-}
-
 const AGE_POLICY_REGION_PATTERN = /^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/u;
 
 function normalizeAgePolicyRegions(regions: Array<string> | undefined, envName: string): Array<string> | undefined {
@@ -833,7 +799,7 @@ function normalizeAgePolicyRegions(regions: Array<string> | undefined, envName: 
 	for (const region of normalized) {
 		if (!AGE_POLICY_REGION_PATTERN.test(region)) {
 			throw new Error(
-				`${envName} entry ${JSON.stringify(region)} must be a country code such as GB or a country and region code such as US-MS`,
+				`${envName} entry ${JSON.stringify(region)} must be a country code such as GB or a country and region code such as US-CA`,
 			);
 		}
 	}
@@ -909,6 +875,12 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	}
 	assertOneOf(config.integrations.search.engine, ['elasticsearch', 'meilisearch', 'none'], 'FLUXER_SEARCH_ENGINE');
 	assertOneOf(config.integrations.cache_purge.adapter, CACHE_PURGE_ADAPTER_NAMES, 'FLUXER_CACHE_PURGE_ADAPTER');
+	assertOneOf(
+		config.services.api.admin_access.session_tokens,
+		ADMIN_ACCESS_MODE_NAMES,
+		'FLUXER_API_ADMIN_SESSION_TOKENS',
+	);
+	validateAdminApiKeyLimits(config);
 	if (config.instance.tag_style !== null) {
 		assertOneOf(config.instance.tag_style, TAG_STYLE_NAMES, 'FLUXER_TAG_STYLE');
 	}
@@ -923,7 +895,6 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	validateCassandraWriteCaptureConfig(config);
 	validateReportRetentionConfig(config);
 	validateCachePurgeConfig(config);
-	validateStoreBillingConfig(config);
 	validateSingleEmail(config.integrations.email.reply_to_email, 'FLUXER_EMAIL_REPLY_TO_EMAIL');
 	validateSingleEmail(config.integrations.email.support_alert_email ?? '', 'FLUXER_EMAIL_SUPPORT_ALERT_EMAIL');
 	normalizeEmailFallbackConfig(config);
@@ -954,12 +925,14 @@ function normalizeConfig(config: MasterConfig): MasterConfig {
 	requireString(config.auth.sudo_mode_secret, 'FLUXER_SUDO_MODE_SECRET');
 	requireString(config.auth.connection_initiation_secret, 'FLUXER_CONNECTION_INITIATION_SECRET');
 	applyProfilePseudonymSecret(config);
+	applyAddressHashSecret(config);
 	validateVapidConfig(config);
 	requireString(config.services.media_proxy.secret_key, 'FLUXER_MEDIA_PROXY_SECRET_KEY');
 	validateUploadRelaySecret(config.services.media_proxy.upload_relay.secret_base64);
 	validateAttachmentUrlSecrets(config.services.media_proxy.attachment_urls.secrets_base64);
 	requireString(config.services.admin.secret_key_base, 'FLUXER_ADMIN_SECRET_KEY_BASE');
 	requireString(config.services.admin.oauth_client_secret, 'FLUXER_ADMIN_OAUTH_CLIENT_SECRET');
+	assertIntegerInRange(config.services.admin.session_ttl_hours, 'FLUXER_ADMIN_SESSION_TTL_HOURS', 1, 168);
 	requireString(config.services.gateway.rpc_auth_token, 'FLUXER_GATEWAY_RPC_AUTH_TOKEN');
 	return config;
 }

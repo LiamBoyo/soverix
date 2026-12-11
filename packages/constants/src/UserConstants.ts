@@ -69,7 +69,9 @@ export const UserFlags = {
 	ACCOUNT_LIMITED: 1n << 50n,
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 1n << 51n,
 	APP_STORE_REVIEWER: 1n << 53n,
+	SUPPRESS_UNPRIVILEGED_MENTIONS: 1n << 54n,
 	MATURE_CONTENT_UNLOCKED: 1n << 60n,
+	LEGAL_HOLD: 1n << 61n,
 	LIMIT_EXEMPT: 1n << 62n,
 } as const;
 export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
@@ -91,8 +93,11 @@ export const UserFlagsDescriptions: Record<keyof typeof UserFlags, string> = {
 	ACCOUNT_LIMITED: 'User account is limited',
 	HAS_DISMISSED_PREMIUM_ONBOARDING: 'User has dismissed premium onboarding',
 	APP_STORE_REVIEWER: 'User is an app store reviewer',
+	SUPPRESS_UNPRIVILEGED_MENTIONS:
+		'Direct mentions and reply mentions of the user from accounts that are not staff or bots do not notify them',
 	MATURE_CONTENT_UNLOCKED:
 		'User can see mature content in regions where a date of birth is not enough. Staff can set it, and accounts that already had mature content unlocked before keep it',
+	LEGAL_HOLD: 'Records about the account are kept past their normal retention periods while a legal hold is in place',
 	LIMIT_EXEMPT: 'User is permanently exempt from account limitation',
 };
 export const PremiumFlags = {
@@ -106,6 +111,7 @@ export const PremiumFlags = {
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 1 << 11,
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 1 << 12,
 	OPERATORS_CHANNEL_HIDDEN: 1 << 13,
+	PURCHASE_HELD: 1 << 14,
 } as const;
 export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string> = {
 	DISCRIMINATOR: 'User has a premium discriminator',
@@ -118,6 +124,7 @@ export const PremiumFlagsDescriptions: Record<keyof typeof PremiumFlags, string>
 	OPERATOR_PASS_BADGE_TIMESTAMP_HIDDEN: 'User has hidden when they first got the Operator Pass',
 	OPERATOR_PASS_BADGE_COUNT_HIDDEN: 'User has hidden how many Operator Passes they hold',
 	OPERATORS_CHANNEL_HIDDEN: 'User turned off the Fluxer Labs roles that open #operators',
+	PURCHASE_HELD: 'Purchases are held while a payment of this user is disputed',
 };
 export const PUBLIC_USER_FLAGS =
 	UserFlags.STAFF |
