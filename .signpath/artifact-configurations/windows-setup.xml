@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Soverix: SignPath artifact configuration "windows-setup".
+  Paste this into SignPath (project > Artifact configurations > New, slug: windows-setup).
+  Input: the Velopack installer Soverix-<version>-win-x64.exe as the GitHub Actions artifact zip.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Soverix-*-win-x64.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

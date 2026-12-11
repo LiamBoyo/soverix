@@ -2767,6 +2767,38 @@ const WINDOWS_SIGNING_ENV: &[&str] = &[
     "AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE_NAME",
 ];
 const VELOPACK_TRUSTED_SIGN_FILE_ENV: &str = "VELOPACK_TRUSTED_SIGN_FILE";
+// Soverix: Windows binaries are signed either by Azure Artifact Signing inside this tool (upstream's path) or by
+// SignPath in the workflow, before and after Velopack packs them. WINDOWS_SIGNING_PROVIDER picks one.
+const WINDOWS_SIGNING_PROVIDER_ENV: &str = "WINDOWS_SIGNING_PROVIDER";
+const WINDOWS_SIGNER_COMMON_NAME_ENV: &str = "WINDOWS_SIGNER_COMMON_NAME";
+const WINDOWS_PACK_AUTHORS: &str = "Soverix";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WindowsSigningProvider {
+    Azure,
+    SignPath,
+}
+
+fn parse_windows_signing_provider(value: Option<&str>) -> Result<WindowsSigningProvider> {
+    match value.map(str::trim).filter(|value| !value.is_empty()) {
+        None | Some("azure") => Ok(WindowsSigningProvider::Azure),
+        Some("signpath") => Ok(WindowsSigningProvider::SignPath),
+        Some(other) => {
+            bail!("Unsupported {WINDOWS_SIGNING_PROVIDER_ENV}: {other}. Expected azure or signpath")
+        }
+    }
+}
+
+fn windows_signing_provider() -> Result<WindowsSigningProvider> {
+    parse_windows_signing_provider(env_string(WINDOWS_SIGNING_PROVIDER_ENV).as_deref())
+}
+
+fn expected_windows_signer_common_name() -> String {
+    env_string(WINDOWS_SIGNER_COMMON_NAME_ENV)
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| FLUXER_WINDOWS_SIGNER_COMMON_NAME.to_string())
+}
 const TRUSTED_SIGNING_EXCLUDED_CREDENTIALS: &[&str] = &[
     "ManagedIdentityCredential",
     "WorkloadIdentityCredential",
@@ -2881,7 +2913,8 @@ struct VelopackAssetIndexEntry {
 
 fn windows_package_config(build_channel: &str, arch: &str) -> Result<WindowsPackageConfig> {
     let (pack_id, pack_title, artifact_prefix, icon_dir) = match build_channel {
-        "stable" => ("fluxer_desktop", "Fluxer", "Fluxer", "icons-stable"),
+        // Soverix: must match WINDOWS_VELOPACK_IDS and the stable productName in fluxer_desktop.
+        "stable" => ("soverix_desktop", "Soverix", "Soverix", "icons-stable"),
         "canary" => (
             "fluxer_desktop_canary",
             "Fluxer Canary",
@@ -2927,6 +2960,13 @@ fn package_app_windows_velopack_step() -> Result<()> {
         )
     })?;
     let vpk = find_velopack_cli()?;
+    if windows_signing_provider()? == WindowsSigningProvider::SignPath {
+        println!(
+            "{WINDOWS_SIGNING_PROVIDER_ENV}=signpath: packing without Azure signing. The workflow signs the unpacked app before this step and Setup.exe after it, and verify_windows_signed_artifacts refuses anything left unsigned."
+        );
+        pack_and_validate_windows_velopack(&vpk, &config, &version, &arch, &pack_dir, None)?;
+        return print_directory(&config.output_dir);
+    }
     let trusted_sign_file = PathBuf::from(require_env(VELOPACK_TRUSTED_SIGN_FILE_ENV).context(
         "Velopack packaging requires the Trusted Signing metadata written by the write_windows_signing_metadata step. Windows packages are never produced unsigned.",
     )?);
@@ -2941,7 +2981,7 @@ fn package_app_windows_velopack_step() -> Result<()> {
         &version,
         &arch,
         &pack_dir,
-        &trusted_sign_file,
+        Some(&trusted_sign_file),
     );
     let metadata_removed = remove_file_if_exists(&trusted_sign_file);
     packaged?;
@@ -2955,11 +2995,13 @@ fn pack_and_validate_windows_velopack(
     version: &str,
     arch: &str,
     pack_dir: &Path,
-    trusted_sign_file: &Path,
+    trusted_sign_file: Option<&Path>,
 ) -> Result<()> {
-    ensure_velopack_pack_supports(vpk, &["--azureTrustedSignFile"])?;
+    if trusted_sign_file.is_some() {
+        ensure_velopack_pack_supports(vpk, &["--azureTrustedSignFile"])?;
+    }
 
-    run_command(CommandSpec::new(vpk).args([
+    let mut pack = CommandSpec::new(vpk).args([
         "--yes",
         "pack",
         "--packId",
@@ -2973,7 +3015,7 @@ fn pack_and_validate_windows_velopack(
         "--packTitle",
         config.pack_title,
         "--packAuthors",
-        "Fluxer Platform AB",
+        WINDOWS_PACK_AUTHORS,
         "--shortcuts",
         "Desktop,StartMenu",
         "--runtime",
@@ -2984,9 +3026,14 @@ fn pack_and_validate_windows_velopack(
         config.output_dir.to_string_lossy().as_ref(),
         "--delta",
         "None",
-        "--azureTrustedSignFile",
-        trusted_sign_file.to_string_lossy().as_ref(),
-    ]))?;
+    ]);
+    if let Some(trusted_sign_file) = trusted_sign_file {
+        pack = pack.args([
+            "--azureTrustedSignFile",
+            trusted_sign_file.to_string_lossy().as_ref(),
+        ]);
+    }
+    run_command(pack)?;
 
     validate_velopack_output(config, version, arch)?;
     remove_velopack_portable_archives(&config.output_dir)
@@ -3963,10 +4010,11 @@ fn assert_fluxer_signed(row: &SignatureRow) -> Result<()> {
         .ok_or_else(|| anyhow!("Authenticode signature has no signer certificate subject"))?;
     let common_name = certificate_common_name(subject)
         .ok_or_else(|| anyhow!("Signer subject has no CN= component: {subject}"))?;
+    let expected_common_name = expected_windows_signer_common_name();
     ensure!(
-        common_name == FLUXER_WINDOWS_SIGNER_COMMON_NAME,
+        common_name == expected_common_name,
         "Signer CN is '{common_name}', expected '{}' (thumbprint {})",
-        FLUXER_WINDOWS_SIGNER_COMMON_NAME,
+        expected_common_name,
         row.thumbprint.as_deref().unwrap_or("unknown")
     );
     Ok(())
@@ -8089,9 +8137,10 @@ mod tests {
     #[test]
     fn windows_package_config_tracks_channel_and_arch() {
         let stable = windows_package_config("stable", "x64").unwrap();
-        assert_eq!(stable.pack_id, "fluxer_desktop");
+        assert_eq!(stable.pack_id, "soverix_desktop");
         assert_eq!(stable.runtime, "win-x64");
-        assert_eq!(stable.main_exe, "Fluxer.exe");
+        assert_eq!(stable.main_exe, "Soverix.exe");
+        assert_eq!(stable.artifact_prefix, "Soverix");
 
         let canary = windows_package_config("canary", "arm64").unwrap();
         assert_eq!(canary.pack_id, "fluxer_desktop_canary");
@@ -8106,6 +8155,23 @@ mod tests {
         assert_eq!(development.main_exe, "Fluxer Development.exe");
 
         assert!(windows_package_config("nightly", "x64").is_err());
+    }
+
+    #[test]
+    fn windows_signing_provider_defaults_to_azure_and_accepts_signpath() {
+        assert_eq!(
+            parse_windows_signing_provider(None).unwrap(),
+            WindowsSigningProvider::Azure
+        );
+        assert_eq!(
+            parse_windows_signing_provider(Some("  ")).unwrap(),
+            WindowsSigningProvider::Azure
+        );
+        assert_eq!(
+            parse_windows_signing_provider(Some("signpath")).unwrap(),
+            WindowsSigningProvider::SignPath
+        );
+        assert!(parse_windows_signing_provider(Some("unsigned")).is_err());
     }
 
     #[test]

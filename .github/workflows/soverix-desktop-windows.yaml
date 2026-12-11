@@ -1,0 +1,426 @@
+# Soverix: builds the Windows desktop app, signs it with SignPath and packs it for direct download (Velopack)
+# and for the Microsoft Store (MSIX). This file is Soverix's own, so upstream Fluxer merges never touch it;
+# upstream's build-desktop.yaml needs Fluxer's own infrastructure and is not used here.
+#
+# One-time setup (repository Settings > Secrets and variables > Actions):
+#   secret   SIGNPATH_API_TOKEN            API token of a SignPath CI user that may submit signing requests
+#   variable SIGNPATH_ORGANIZATION_ID      from the SignPath dashboard URL
+#   variable SIGNPATH_PROJECT_SLUG         the project SignPath created for Soverix
+#   variable SIGNPATH_SIGNING_POLICY_SLUG  release-signing, unless SignPath named it differently
+#   variable MSIX_IDENTITY_NAME            Partner Center > Product identity > Package/Identity/Name
+#   variable MSIX_PUBLISHER                Partner Center > Product identity > Package/Identity/Publisher (CN=...)
+#   variable MSIX_PUBLISHER_DISPLAY_NAME   Partner Center > Product identity > Package/Properties/PublisherDisplayName
+# Without the three MSIX_* variables the workflow skips the Store package.
+# The two SignPath artifact configurations it uses are in .signpath/artifact-configurations/.
+
+name: soverix desktop (windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_version:
+        description: Explicit CalVer build version (YYYY.MDD.MICRO). Leave empty to use the current UTC time.
+        required: false
+        default: ""
+        type: string
+      draft_release:
+        description: Create a draft GitHub release with the signed installer and the Store package
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soverix-desktop-windows
+  cancel-in-progress: false
+
+env:
+  BUILD_CHANNEL: stable
+  RUST_TOOLCHAIN: "1.100.1"
+
+jobs:
+  meta:
+    name: Resolve build metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.calver.outputs.version }}
+      pub_date: ${{ steps.pub_date.outputs.pub_date }}
+      source_sha: ${{ github.sha }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Rust toolchain (CI helpers)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - name: Resolve CalVer version
+        id: calver
+        env:
+          BUILD_VERSION: ${{ inputs.build_version }}
+        run: cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- resolve-calver --github-output
+
+      - name: Set publish date
+        id: pub_date
+        run: echo "pub_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+  shared_assets:
+    name: Build shared renderer assets
+    needs: meta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BUILD_VERSION: ${{ needs.meta.outputs.version }}
+      SOURCE_SHA: ${{ needs.meta.outputs.source_sha }}
+      CI_TOOL: ${{ github.workspace }}/_ci/tools/ci/Cargo.toml
+    steps:
+      - name: Checkout CI helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.meta.outputs.source_sha }}
+          path: _ci
+
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.meta.outputs.source_sha }}
+          path: source
+
+      - name: Set up Rust toolchain (renderer wasm)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+
+      - name: Set workdir
+        env:
+          SUBST_TARGET: ${{ github.workspace }}/source
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step set_workdir_unix
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Set up pnpm
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step setup_pnpm
+
+      - name: Resolve pnpm store path
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step resolve_pnpm_store_unix
+
+      - name: Cache pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.PNPM_STORE_PATH }}
+          key: ${{ runner.os }}-soverix-renderer-pnpm-store-${{ hashFiles('source/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-soverix-renderer-pnpm-store-
+
+      - name: Install dependencies
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step install_dependencies
+
+      - name: Update version
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step update_version
+
+      - name: Build shared renderer assets
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step build_shared_assets
+
+      - name: Prepare shared renderer artifact
+        run: cargo run --locked --quiet --manifest-path "$CI_TOOL" -- build-desktop --step prepare_shared_assets
+
+      - name: Upload shared renderer artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: soverix-shared-${{ needs.meta.outputs.version }}
+          path: source/desktop-shared-assets
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  windows:
+    name: Build, sign and pack Windows (x64)
+    needs:
+      - meta
+      - shared_assets
+    runs-on: windows-2025
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
+    env:
+      BUILD_VERSION: ${{ needs.meta.outputs.version }}
+      PUB_DATE: ${{ needs.meta.outputs.pub_date }}
+      SOURCE_SHA: ${{ needs.meta.outputs.source_sha }}
+      PLATFORM: windows
+      ARCH: x64
+      ELECTRON_ARCH: x64
+      DESKTOP_PLATFORM: windows
+      DESKTOP_ARCH: x64
+      FLUXER_MODULES: "1"
+      WINDOWS_SIGNING_PROVIDER: signpath
+      WINDOWS_SIGNER_COMMON_NAME: SignPath Foundation
+      CI_TOOL: ${{ github.workspace }}/_ci/tools/ci/Cargo.toml
+      DESKTOP_DIR: ${{ github.workspace }}/source/fluxer_desktop
+    steps:
+      - name: Checkout CI helpers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.meta.outputs.source_sha }}
+          path: _ci
+
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.meta.outputs.source_sha }}
+          path: source
+
+      - name: Set up Rust toolchain (CI helpers)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+
+      - name: Ensure python3 command
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step ensure_python3_windows
+
+      - name: Shorten Windows paths and pin pnpm store
+        env:
+          SUBST_TARGET: ${{ github.workspace }}/source
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step windows_paths
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Set up pnpm
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step setup_pnpm
+
+      - name: Resolve pnpm store path
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step resolve_pnpm_store_windows
+
+      - name: Cache pnpm store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ env.PNPM_STORE_PATH }}
+          key: ${{ runner.os }}-x64-soverix-pnpm-store-${{ hashFiles('source/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-x64-soverix-pnpm-store-
+
+      - name: Set up MSVC env
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
+        with:
+          arch: amd64
+
+      - name: Set up Rust targets
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step install_rust_windows_targets
+
+      - name: Install dependencies
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step install_dependencies
+
+      - name: Update version
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step update_version
+
+      - name: Download shared renderer artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: soverix-shared-${{ needs.meta.outputs.version }}
+          path: source/desktop-shared-assets
+
+      - name: Restore shared renderer assets
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step restore_shared_assets
+
+      - name: Build Electron main process
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step build_electron_main
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Velopack CLI
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step install_velopack_cli
+
+      - name: Build Electron app
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        env:
+          TEMP: C:\t
+          TMP: C:\t
+          ELECTRON_BUILDER_CACHE: C:\ebcache
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step build_app_windows
+
+      # --- SignPath, step 1: every PE file in the unpacked app, before anything packs it ---------------------
+
+      - name: Upload unsigned app for SignPath
+        id: upload_unsigned_app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: soverix-win-x64-unsigned-app-${{ needs.meta.outputs.version }}
+          path: source/fluxer_desktop/dist-electron/win-unpacked
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign app files with SignPath
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-unpacked
+          github-artifact-id: ${{ steps.upload_unsigned_app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed-app
+
+      - name: Replace the unpacked app with the signed one
+        shell: pwsh
+        run: |
+          $unpacked = Join-Path $env:DESKTOP_DIR 'dist-electron\win-unpacked'
+          $signed = Join-Path $env:RUNNER_TEMP 'signed-app'
+          if (-not (Test-Path (Join-Path $signed 'Soverix.exe'))) { throw "SignPath returned no Soverix.exe in $signed" }
+          Remove-Item -LiteralPath $unpacked -Recurse -Force
+          Move-Item -LiteralPath $signed -Destination $unpacked
+
+      - name: Verify unpacked Windows signatures
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step verify_windows_unpacked_signatures
+
+      - name: Verify the packaged shell starts and boots its bundled renderer
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step verify_bundled_renderer_windows
+
+      - name: Create portable ZIP
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step create_portable_zip_windows
+
+      - name: Package Windows app with Velopack
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step package_app_windows_velopack
+
+      - name: Analyze Velopack nupkg for long paths
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        env:
+          MAX_WINDOWS_PATH_LEN: 260
+          PATH_HEADROOM: 10
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step analyse_velopack_paths
+
+      # --- SignPath, step 2: the Setup.exe Velopack just built --------------------------------------------------
+
+      - name: Upload unsigned installer for SignPath
+        id: upload_unsigned_setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: soverix-win-x64-unsigned-setup-${{ needs.meta.outputs.version }}
+          path: source/fluxer_desktop/dist-electron/velopack-windows-x64/Soverix-${{ needs.meta.outputs.version }}-win-x64.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign installer with SignPath
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: windows-setup
+          github-artifact-id: ${{ steps.upload_unsigned_setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: ${{ runner.temp }}/signed-setup
+
+      - name: Replace the installer with the signed one
+        shell: pwsh
+        run: |
+          $name = "Soverix-$env:BUILD_VERSION-win-x64.exe"
+          $signed = Join-Path $env:RUNNER_TEMP "signed-setup\$name"
+          if (-not (Test-Path -LiteralPath $signed)) { throw "SignPath returned no $name" }
+          Copy-Item -LiteralPath $signed -Destination (Join-Path $env:DESKTOP_DIR "dist-electron\velopack-windows-x64\$name") -Force
+
+      - name: Verify signed Windows artifacts
+        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
+        run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step verify_windows_signed_artifacts
+
+      # --- Microsoft Store ---------------------------------------------------------------------------------------
+
+      - name: Pack MSIX for the Microsoft Store
+        if: vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' && vars.MSIX_PUBLISHER_DISPLAY_NAME != ''
+        working-directory: ${{ env.DESKTOP_DIR }}
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: >-
+          node scripts/soverix-msix.mjs
+          --app-dir dist-electron/win-unpacked
+          --version "$env:BUILD_VERSION"
+          --arch x64
+          --out "dist-electron/msix/Soverix-$env:BUILD_VERSION-x64.msix"
+          --staging-dir C:\msix-staging
+
+      - name: Upload direct-download artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: soverix-windows-x64-${{ needs.meta.outputs.version }}
+          path: |
+            source/fluxer_desktop/dist-electron/velopack-windows-x64/*
+            source/fluxer_desktop/dist-electron/Soverix-${{ needs.meta.outputs.version }}-portable-win-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Microsoft Store package
+        if: vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' && vars.MSIX_PUBLISHER_DISPLAY_NAME != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: soverix-msix-x64-${{ needs.meta.outputs.version }}
+          path: source/fluxer_desktop/dist-electron/msix/*.msix
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  draft_release:
+    name: Draft GitHub release
+    if: inputs.draft_release
+    needs:
+      - meta
+      - windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: soverix-*-x64-${{ needs.meta.outputs.version }}
+          path: release
+          merge-multiple: true
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          SOURCE_SHA: ${{ needs.meta.outputs.source_sha }}
+        run: |
+          gh release create "soverix-desktop@$VERSION" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "Soverix desktop $VERSION" \
+            --notes "Windows build $VERSION. Free code signing provided by SignPath.io, certificate by SignPath Foundation." \
+            --draft

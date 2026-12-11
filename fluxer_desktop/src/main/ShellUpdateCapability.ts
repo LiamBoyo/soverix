@@ -27,7 +27,7 @@ export type ShellUpdatePlan =
 	| {readonly capability: typeof ShellUpdateCapability.MANUAL_DOWNLOAD; readonly reason: 'platform' | 'unpackaged'}
 	| {
 			readonly capability: typeof ShellUpdateCapability.MANAGED_PACKAGE;
-			readonly manager: 'packager' | 'flatpak' | 'snap' | 'system';
+			readonly manager: 'packager' | 'flatpak' | 'snap' | 'system' | 'microsoft-store';
 	  };
 
 export type ShellUpdateSource = 'app' | 'download' | 'package-manager';
@@ -39,6 +39,7 @@ interface ShellUpdateRuntime {
 	readonly updateCheckDisabled: boolean;
 	readonly flatpak: boolean;
 	readonly snap: boolean;
+	readonly windowsStore: boolean;
 	readonly appImage: AppImageTarget | null;
 	readonly installWritable: boolean;
 	readonly platform: NodeJS.Platform;
@@ -56,6 +57,10 @@ function decideShellUpdatePlan(runtime: ShellUpdateRuntime): ShellUpdatePlan {
 	}
 	if (runtime.snap) {
 		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'snap'};
+	}
+	// Soverix: the Microsoft Store updates MSIX installs itself, and its policy forbids in-app self-updates.
+	if (runtime.windowsStore) {
+		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'microsoft-store'};
 	}
 	if (runtime.platform === 'linux') {
 		if (!runtime.portable && runtime.appImage != null) {
@@ -112,6 +117,7 @@ export function resolveShellUpdatePlan(): ShellUpdatePlan {
 		updateCheckDisabled: isUpdateCheckDisabledForLaunch(),
 		flatpak: isFlatpakRuntime(),
 		snap: isRunningFromSnap(),
+		windowsStore: process.platform === 'win32' && process.windowsStore === true,
 		appImage: resolveRunningAppImage(),
 		installWritable: process.platform !== 'linux' || isInstallDirectoryWritable(),
 		platform: process.platform,

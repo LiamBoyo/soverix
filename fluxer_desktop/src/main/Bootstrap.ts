@@ -81,7 +81,9 @@ declare const __FLUXER_MAIN_APP_OUTPUT_FILE__: string;
 
 const requireModule = createRequire(import.meta.url);
 
-if (process.platform === 'win32') {
+// Soverix: a Microsoft Store (MSIX) install is installed and updated by the Store. Velopack has nothing to do
+// there, and Windows gives the package its own AppUserModelID, so a custom one would break taskbar pinning.
+if (process.platform === 'win32' && !process.windowsStore) {
 	const {VelopackApp} = requireModule('velopack') as typeof import('velopack');
 	VelopackApp.build()
 		.onAfterInstallFastCallback(() => {

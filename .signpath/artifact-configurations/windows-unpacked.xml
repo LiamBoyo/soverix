@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Soverix: SignPath artifact configuration "windows-unpacked".
+  Paste this into SignPath (project > Artifact configurations > New, slug: windows-unpacked).
+  Input: the unpacked Windows app (dist-electron/win-unpacked) as the GitHub Actions artifact zip.
+  Signs every PE file in it: Soverix.exe, the Electron runtime DLLs and the native .node add-ons.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="**/*.exe" max-matches="unbounded" />
+      <include path="**/*.dll" max-matches="unbounded" />
+      <include path="**/*.node" max-matches="unbounded" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
