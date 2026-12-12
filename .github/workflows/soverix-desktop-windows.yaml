@@ -429,7 +429,10 @@ jobs:
           VERSION: ${{ needs.meta.outputs.version }}
           SOURCE_SHA: ${{ needs.meta.outputs.source_sha }}
         run: |
-          gh release create "soverix-desktop@$VERSION" release/* \
+          # The artifacts keep their folder layout (velopack-windows-x64/...), so upload every file, not the folders.
+          mapfile -t files < <(find release -type f | sort)
+          printf 'Uploading %s\n' "${files[@]}"
+          gh release create "soverix-desktop@$VERSION" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SOURCE_SHA" \
             --title "Soverix desktop $VERSION" \
