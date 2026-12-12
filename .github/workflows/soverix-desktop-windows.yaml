@@ -1,12 +1,15 @@
-# Soverix: builds the Windows desktop app, signs it with SignPath and packs it for direct download (Velopack)
-# and for the Microsoft Store (MSIX). This file is Soverix's own, so upstream Fluxer merges never touch it;
+# Soverix: builds the Windows desktop app and packs it for direct download (Velopack) and for the Microsoft
+# Store (MSIX). The Store signs the MSIX itself. The direct-download build is signed with SignPath only when
+# the SIGNPATH_PROJECT_SLUG variable is set; without it the workflow builds it unsigned (SmartScreen warns). This file is Soverix's own, so upstream Fluxer merges never touch it;
 # upstream's build-desktop.yaml needs Fluxer's own infrastructure and is not used here.
 #
 # One-time setup (repository Settings > Secrets and variables > Actions):
+# Optional, only for SignPath signing of the direct-download build:
 #   secret   SIGNPATH_API_TOKEN            API token of a SignPath CI user that may submit signing requests
 #   variable SIGNPATH_ORGANIZATION_ID      from the SignPath dashboard URL
 #   variable SIGNPATH_PROJECT_SLUG         the project SignPath created for Soverix
 #   variable SIGNPATH_SIGNING_POLICY_SLUG  release-signing, unless SignPath named it differently
+# For the Microsoft Store package:
 #   variable MSIX_IDENTITY_NAME            Partner Center > Product identity > Package/Identity/Name
 #   variable MSIX_PUBLISHER                Partner Center > Product identity > Package/Identity/Publisher (CN=...)
 #   variable MSIX_PUBLISHER_DISPLAY_NAME   Partner Center > Product identity > Package/Properties/PublisherDisplayName
@@ -164,7 +167,7 @@ jobs:
       DESKTOP_PLATFORM: windows
       DESKTOP_ARCH: x64
       FLUXER_MODULES: "1"
-      WINDOWS_SIGNING_PROVIDER: signpath
+      WINDOWS_SIGNING_PROVIDER: ${{ vars.SIGNPATH_PROJECT_SLUG != '' && 'signpath' || 'none' }}
       WINDOWS_SIGNER_COMMON_NAME: SignPath Foundation
       CI_TOOL: ${{ github.workspace }}/_ci/tools/ci/Cargo.toml
       DESKTOP_DIR: ${{ github.workspace }}/source/fluxer_desktop
@@ -267,6 +270,7 @@ jobs:
       # --- SignPath, step 1: every PE file in the unpacked app, before anything packs it ---------------------
 
       - name: Upload unsigned app for SignPath
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         id: upload_unsigned_app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -276,6 +280,7 @@ jobs:
           retention-days: 1
 
       - name: Sign app files with SignPath
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -289,6 +294,7 @@ jobs:
           output-artifact-directory: ${{ runner.temp }}/signed-app
 
       - name: Replace the unpacked app with the signed one
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         shell: pwsh
         run: |
           $unpacked = Join-Path $env:DESKTOP_DIR 'dist-electron\win-unpacked'
@@ -298,6 +304,7 @@ jobs:
           Move-Item -LiteralPath $signed -Destination $unpacked
 
       - name: Verify unpacked Windows signatures
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         working-directory: ${{ env.WORKDIR }}/fluxer_desktop
         run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step verify_windows_unpacked_signatures
 
@@ -323,6 +330,7 @@ jobs:
       # --- SignPath, step 2: the Setup.exe Velopack just built --------------------------------------------------
 
       - name: Upload unsigned installer for SignPath
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         id: upload_unsigned_setup
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -332,6 +340,7 @@ jobs:
           retention-days: 1
 
       - name: Sign installer with SignPath
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -345,6 +354,7 @@ jobs:
           output-artifact-directory: ${{ runner.temp }}/signed-setup
 
       - name: Replace the installer with the signed one
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         shell: pwsh
         run: |
           $name = "Soverix-$env:BUILD_VERSION-win-x64.exe"
@@ -353,6 +363,7 @@ jobs:
           Copy-Item -LiteralPath $signed -Destination (Join-Path $env:DESKTOP_DIR "dist-electron\velopack-windows-x64\$name") -Force
 
       - name: Verify signed Windows artifacts
+        if: env.WINDOWS_SIGNING_PROVIDER == 'signpath'
         working-directory: ${{ env.WORKDIR }}/fluxer_desktop
         run: cargo run --locked --quiet --manifest-path "$env:CI_TOOL" -- build-desktop --step verify_windows_signed_artifacts
 
@@ -422,5 +433,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$SOURCE_SHA" \
             --title "Soverix desktop $VERSION" \
-            --notes "Windows build $VERSION. Free code signing provided by SignPath.io, certificate by SignPath Foundation." \
+            --notes "Windows build $VERSION." \
             --draft

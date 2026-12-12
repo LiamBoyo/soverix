@@ -2768,7 +2768,8 @@ const WINDOWS_SIGNING_ENV: &[&str] = &[
 ];
 const VELOPACK_TRUSTED_SIGN_FILE_ENV: &str = "VELOPACK_TRUSTED_SIGN_FILE";
 // Soverix: Windows binaries are signed either by Azure Artifact Signing inside this tool (upstream's path) or by
-// SignPath in the workflow, before and after Velopack packs them. WINDOWS_SIGNING_PROVIDER picks one.
+// SignPath in the workflow, before and after Velopack packs them. WINDOWS_SIGNING_PROVIDER picks one; "none" packs
+// an unsigned direct-download build (the Microsoft Store signs the MSIX itself).
 const WINDOWS_SIGNING_PROVIDER_ENV: &str = "WINDOWS_SIGNING_PROVIDER";
 const WINDOWS_SIGNER_COMMON_NAME_ENV: &str = "WINDOWS_SIGNER_COMMON_NAME";
 const WINDOWS_PACK_AUTHORS: &str = "Soverix";
@@ -2777,14 +2778,18 @@ const WINDOWS_PACK_AUTHORS: &str = "Soverix";
 enum WindowsSigningProvider {
     Azure,
     SignPath,
+    None,
 }
 
 fn parse_windows_signing_provider(value: Option<&str>) -> Result<WindowsSigningProvider> {
     match value.map(str::trim).filter(|value| !value.is_empty()) {
         None | Some("azure") => Ok(WindowsSigningProvider::Azure),
         Some("signpath") => Ok(WindowsSigningProvider::SignPath),
+        Some("none") => Ok(WindowsSigningProvider::None),
         Some(other) => {
-            bail!("Unsupported {WINDOWS_SIGNING_PROVIDER_ENV}: {other}. Expected azure or signpath")
+            bail!(
+                "Unsupported {WINDOWS_SIGNING_PROVIDER_ENV}: {other}. Expected azure, signpath or none"
+            )
         }
     }
 }
@@ -2960,10 +2965,18 @@ fn package_app_windows_velopack_step() -> Result<()> {
         )
     })?;
     let vpk = find_velopack_cli()?;
-    if windows_signing_provider()? == WindowsSigningProvider::SignPath {
+    let provider = windows_signing_provider()?;
+    if provider == WindowsSigningProvider::SignPath {
         println!(
             "{WINDOWS_SIGNING_PROVIDER_ENV}=signpath: packing without Azure signing. The workflow signs the unpacked app before this step and Setup.exe after it, and verify_windows_signed_artifacts refuses anything left unsigned."
         );
+    }
+    if provider == WindowsSigningProvider::None {
+        println!(
+            "{WINDOWS_SIGNING_PROVIDER_ENV}=none: packing an UNSIGNED Windows build. Windows SmartScreen will warn users who download it directly."
+        );
+    }
+    if provider != WindowsSigningProvider::Azure {
         pack_and_validate_windows_velopack(&vpk, &config, &version, &arch, &pack_dir, None)?;
         return print_directory(&config.output_dir);
     }
@@ -8170,6 +8183,10 @@ mod tests {
         assert_eq!(
             parse_windows_signing_provider(Some("signpath")).unwrap(),
             WindowsSigningProvider::SignPath
+        );
+        assert_eq!(
+            parse_windows_signing_provider(Some("none")).unwrap(),
+            WindowsSigningProvider::None
         );
         assert!(parse_windows_signing_provider(Some("unsigned")).is_err());
     }
