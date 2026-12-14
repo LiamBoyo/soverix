@@ -43,12 +43,14 @@ import {resolveTierCount, resolveTierValue} from '@app/features/premium/componen
 import {isOperatorPassAvailable} from '@app/features/premium/utils/OperatorPassUtils';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
 	MAX_GUILD_CHANNELS,
 	MAX_GUILD_EMOJIS,
 	MAX_GUILD_ROLES,
 	MAX_GUILD_STICKERS,
 } from '@fluxer/constants/src/LimitConstants';
+import {resolveLimit} from '@fluxer/limits/src/LimitResolver';
 import {useLingui} from '@lingui/react/macro';
 import {ArrowSquareOutIcon, GiftIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
@@ -121,12 +123,29 @@ function FreeItem({children}: {children: string}) {
 	);
 }
 
+// Soverix: the community counts come from the instance limits (as Guild.resolveGuildLimit does for a guild
+// without features), so the list stays true on a self-hosted instance with its own limits.
+function resolveBaseGuildLimit(key: LimitKey, fallback: number): number {
+	const resolved = resolveLimit(
+		RuntimeConfig.limits,
+		{traits: new Set(), guildFeatures: new Set()},
+		key,
+		{evaluationContext: 'guild'},
+	);
+	if (!Number.isFinite(resolved) || resolved < 0) return fallback;
+	return Math.floor(resolved);
+}
+
 export const PlutoniumPageFree = observer(function PlutoniumPageFree() {
 	const {i18n} = useLingui();
 	const premiumProductName = getPremiumProductName();
 	const communities = resolveTierCount('max_guilds', 'free');
 	const messageLength = resolveTierCount('max_message_length', 'free');
 	const uploadSize = resolveTierValue('max_attachment_file_size', 'free', i18n.locale);
+	const guildEmojis = resolveBaseGuildLimit('max_guild_emojis', MAX_GUILD_EMOJIS);
+	const guildStickers = resolveBaseGuildLimit('max_guild_stickers', MAX_GUILD_STICKERS);
+	const guildRoles = resolveBaseGuildLimit('max_guild_roles', MAX_GUILD_ROLES);
+	const guildChannels = resolveBaseGuildLimit('max_guild_channels', MAX_GUILD_CHANNELS);
 	return (
 		<section
 			className={styles.section}
@@ -176,10 +195,10 @@ export const PlutoniumPageFree = observer(function PlutoniumPageFree() {
 					</h3>
 					<ul className={styles.freeList} data-flx="premium.plutonium-page.free.community.list">
 						<FreeItem data-flx="premium.plutonium-page.free.community.emojis">
-							{i18n._(FREE_EMOJIS_DESCRIPTOR, {count: MAX_GUILD_EMOJIS})}
+							{i18n._(FREE_EMOJIS_DESCRIPTOR, {count: guildEmojis})}
 						</FreeItem>
 						<FreeItem data-flx="premium.plutonium-page.free.community.stickers">
-							{i18n._(FREE_STICKERS_DESCRIPTOR, {count: MAX_GUILD_STICKERS})}
+							{i18n._(FREE_STICKERS_DESCRIPTOR, {count: guildStickers})}
 						</FreeItem>
 						<FreeItem data-flx="premium.plutonium-page.free.community.role-icons">
 							{i18n._(FREE_ROLE_ICONS_DESCRIPTOR)}
@@ -188,10 +207,10 @@ export const PlutoniumPageFree = observer(function PlutoniumPageFree() {
 							{i18n._(FREE_ANIMATED_ICON_DESCRIPTOR)}
 						</FreeItem>
 						<FreeItem data-flx="premium.plutonium-page.free.community.roles">
-							{i18n._(FREE_ROLES_DESCRIPTOR, {count: MAX_GUILD_ROLES})}
+							{i18n._(FREE_ROLES_DESCRIPTOR, {count: guildRoles})}
 						</FreeItem>
 						<FreeItem data-flx="premium.plutonium-page.free.community.channels">
-							{i18n._(FREE_CHANNELS_DESCRIPTOR, {count: MAX_GUILD_CHANNELS})}
+							{i18n._(FREE_CHANNELS_DESCRIPTOR, {count: guildChannels})}
 						</FreeItem>
 					</ul>
 				</div>

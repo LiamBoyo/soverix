@@ -499,7 +499,7 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 						footnote={footnote}
 						data-flx="premium.plutonium-page.perks-section"
 					/>
-					{!isSelfHosted && <PlutoniumPageFree data-flx="premium.plutonium-page.free-section" />}
+					<PlutoniumPageFree data-flx="premium.plutonium-page.free-section" />
 					{!isSelfHosted && (
 						<PlutoniumPageOtherWays
 							giftAvailable={giftPurchasesAvailable}
