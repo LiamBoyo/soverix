@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Brez naročnine Plutonium ne moreš uporabljati nalepk po meri zunaj njihovih izvornih skupnosti.",
 	"premium_and_plans.discriminator_change_requires_premium": "Spreminjanje oznake zahteva naročnino Plutonium.",
 	"premium_and_plans.no_active_subscription": "Ni aktivne naročnine.",
-	"premium_and_plans.visionary_required_for_discriminator": "Za uporabo te oznake potrebuješ doživljenjski paket Visionary.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Barva poudarka je bila v zadnjem času spremenjena prepogosto. Poskusi znova čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 	"rate_limits.avatar_changed_too_often": "Avatar je bil v zadnjem času spremenjen prepogosto. Poskusi znova čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",
 	"rate_limits.banner_changed_too_often": "Pasica je bila v zadnjem času spremenjena prepogosto. Poskusi znova čez {minutes, plural, one {# minuto} two {# minuti} few {# minute} other {# minut}}.",

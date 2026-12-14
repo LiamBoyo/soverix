@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Не можеш да използваш персонализирани стикери извън техните общности без Plutonium.",
 	"premium_and_plans.discriminator_change_requires_premium": "Смяната на дискриминатора ти изисква Plutonium.",
 	"premium_and_plans.no_active_subscription": "Няма активен абонамент.",
-	"premium_and_plans.visionary_required_for_discriminator": "Трябва да си на доживотния план Visionary, за да използваш този дискриминатор.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Сменяш акцентния си цвят твърде често напоследък. Опитай отново след {minutes, plural, one {# минута} other {# минути}}.",
 	"rate_limits.avatar_changed_too_often": "Сменяш аватара си твърде често напоследък. Опитай отново след {minutes, plural, one {# минута} other {# минути}}.",
 	"rate_limits.banner_changed_too_often": "Сменяш банера си твърде често напоследък. Опитай отново след {minutes, plural, one {# минута} other {# минути}}.",

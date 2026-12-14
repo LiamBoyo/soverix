@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Plutonium 없이는 원래 커뮤니티 밖에서 맞춤 스티커를 사용할 수 없습니다.",
 	"premium_and_plans.discriminator_change_requires_premium": "식별자를 변경하려면 Plutonium이 필요합니다.",
 	"premium_and_plans.no_active_subscription": "활성화된 구독이 없습니다.",
-	"premium_and_plans.visionary_required_for_discriminator": "해당 식별자를 사용하려면 Visionary 평생 요금제를 이용해야 합니다.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "최근에 강조 색상을 너무 자주 변경했습니다. {minutes, plural, other {#분}} 후에 다시 시도해 주세요.",
 	"rate_limits.avatar_changed_too_often": "최근에 아바타를 너무 자주 변경했습니다. {minutes, plural, other {#분}} 후에 다시 시도해 주세요.",
 	"rate_limits.banner_changed_too_often": "최근에 배너를 너무 자주 변경했습니다. {minutes, plural, other {#분}} 후에 다시 시도해 주세요.",

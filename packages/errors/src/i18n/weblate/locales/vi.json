@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Bạn không thể dùng nhãn dán tùy chỉnh bên ngoài cộng đồng gốc của chúng nếu không có gói Plutonium.",
 	"premium_and_plans.discriminator_change_requires_premium": "Cần gói Plutonium để thay đổi mã phân biệt của bạn.",
 	"premium_and_plans.no_active_subscription": "Không có gói đăng ký đang hoạt động.",
-	"premium_and_plans.visionary_required_for_discriminator": "Bạn phải sử dụng gói trọn đời Visionary để dùng mã phân biệt đó.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Bạn đã thay đổi màu nhấn quá thường xuyên gần đây. Vui lòng thử lại sau {minutes, plural, other {# phút}}.",
 	"rate_limits.avatar_changed_too_often": "Bạn đã thay đổi ảnh đại diện quá thường xuyên gần đây. Vui lòng thử lại sau {minutes, plural, other {# phút}}.",
 	"rate_limits.banner_changed_too_often": "Bạn đã thay đổi ảnh bìa quá thường xuyên gần đây. Vui lòng thử lại sau {minutes, plural, other {# phút}}.",

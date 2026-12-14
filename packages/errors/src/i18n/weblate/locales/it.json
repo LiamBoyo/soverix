@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Non puoi usare sticker personalizzati al di fuori delle loro community di origine senza Plutonium.",
 	"premium_and_plans.discriminator_change_requires_premium": "Cambiare il discriminatore richiede Plutonium.",
 	"premium_and_plans.no_active_subscription": "Nessun abbonamento attivo.",
-	"premium_and_plans.visionary_required_for_discriminator": "Devi avere il piano Visionary a vita per usare quel discriminatore.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Hai cambiato il colore accento troppo spesso di recente. Riprova tra {minutes, plural, one {# minuto} other {# minuti}}.",
 	"rate_limits.avatar_changed_too_often": "Hai cambiato l'avatar troppo spesso di recente. Riprova tra {minutes, plural, one {# minuto} other {# minuti}}.",
 	"rate_limits.banner_changed_too_often": "Hai cambiato il banner troppo spesso di recente. Riprova tra {minutes, plural, one {# minuto} other {# minuti}}.",

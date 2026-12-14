@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Nie możesz używać niestandardowych naklejek poza ich społecznościami źródłowymi bez Plutonium.",
 	"premium_and_plans.discriminator_change_requires_premium": "Zmiana dyskryminatora wymaga Plutonium.",
 	"premium_and_plans.no_active_subscription": "Brak aktywnej subskrypcji.",
-	"premium_and_plans.visionary_required_for_discriminator": "Aby użyć tego dyskryminatora, musisz mieć dożywotni plan Visionary.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Ostatnio zbyt często zmieniasz kolor akcentu. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 	"rate_limits.avatar_changed_too_often": "Ostatnio zbyt często zmieniasz awatar. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
 	"rate_limits.banner_changed_too_often": "Ostatnio zbyt często zmieniasz baner. Spróbuj ponownie za {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",

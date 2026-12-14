@@ -6,7 +6,7 @@ import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHa
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {grantPremium, updateUserProfile} from '@app/api/user/tests/UserTestUtils';
-import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
+import {UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
@@ -19,6 +19,14 @@ async function withSelfHostedInstance(callback: () => Promise<void>): Promise<vo
 	} finally {
 		config.instance.selfHosted = originalSelfHosted;
 	}
+}
+
+async function setUserFlags(harness: ApiTestHarness, userId: string, flags: bigint): Promise<void> {
+	await createBuilder(harness, '')
+		.patch(`/test/users/${userId}/flags`)
+		.body({flags: flags.toString()})
+		.expect(HTTP_STATUS.OK)
+		.execute();
 }
 
 describe('User discriminator #0000', () => {
@@ -39,9 +47,22 @@ describe('User discriminator #0000', () => {
 		expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
 		expect(text).toContain(ValidationErrorCodes.VISIONARY_REQUIRED_FOR_DISCRIMINATOR);
 	});
-	test('allows #0000 on self-hosted instances', async () => {
+	test('blocks #0000 for non-staff users on self-hosted instances too (Soverix)', async () => {
+		const account = await createTestAccount(harness);
+		await grantPremium(harness, account.userId, UserPremiumTypes.LIFETIME);
+		await withSelfHostedInstance(async () => {
+			const {response, text} = await createBuilder(harness, account.token)
+				.patch('/users/@me')
+				.body({discriminator: '0000', password: account.password})
+				.executeRaw();
+			expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+			expect(text).toContain(ValidationErrorCodes.VISIONARY_REQUIRED_FOR_DISCRIMINATOR);
+		});
+	});
+	test('allows #0000 for staff on self-hosted instances (Soverix)', async () => {
 		const account = await createTestAccount(harness);
 		await grantPremium(harness, account.userId, UserPremiumTypes.SUBSCRIPTION);
+		await setUserFlags(harness, account.userId, UserFlags.STAFF);
 		await withSelfHostedInstance(async () => {
 			const updated = await updateUserProfile(harness, account.token, {
 				discriminator: '0000',

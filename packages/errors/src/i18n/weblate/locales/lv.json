@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Bez Plutonium abonementa nevar izmantot pielāgotas uzlīmes ārpus to izcelsmes kopienām.",
 	"premium_and_plans.discriminator_change_requires_premium": "Lai mainītu savu birku, nepieciešams Plutonium abonements.",
 	"premium_and_plans.no_active_subscription": "Nav aktīva abonementa.",
-	"premium_and_plans.visionary_required_for_discriminator": "Lai izmantotu šo birku, tev nepieciešams mūža plāns Visionary.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Tu pēdējā laikā pārāk bieži mainīji akcenta krāsu. Mēģini vēlreiz pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 	"rate_limits.avatar_changed_too_often": "Tu pēdējā laikā pārāk bieži mainīji avatāru. Mēģini vēlreiz pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",
 	"rate_limits.banner_changed_too_often": "Tu pēdējā laikā pārāk bieži mainīji baneri. Mēģini vēlreiz pēc {minutes, plural, zero {# minūtēm} one {# minūtes} other {# minūtēm}}.",

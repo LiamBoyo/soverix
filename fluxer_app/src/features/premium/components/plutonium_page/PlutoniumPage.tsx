@@ -40,8 +40,6 @@ import {
 	SUBSCRIBE_MONTHLY_DESCRIPTOR,
 	SUBSCRIBE_YEARLY_DESCRIPTOR,
 	TAG_FOOTNOTE_DESCRIPTOR,
-	TAG_FOOTNOTE_LINK_DESCRIPTOR,
-	TAG_FOOTNOTE_VISIONARY_DESCRIPTOR,
 	VISIONARY_THANKS_DESCRIPTOR,
 	YEARLY_PLAN_DESCRIPTOR,
 	YEARLY_PRICE_DESCRIPTOR,
@@ -69,6 +67,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
+import {DISCRIMINATOR_0000_RESERVED_DESCRIPTOR} from '@app/features/user/utils/FluxerTagDiscriminatorUtils';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
 import {getFormattedLongDate} from '@fluxer/date_utils/src/DateFormatting';
 import {msg} from '@lingui/core/macro';
@@ -223,31 +222,10 @@ export const PlutoniumPage = observer(function PlutoniumPage() {
 	const premiumInfoUrl = isSelfHosted ? RuntimeConfig.appPublic.branding.premium_info_url : null;
 	const pageColors = getPremiumPageVariables(isSelfHosted ? RuntimeConfig.appPublic.branding.premium_page_color : null);
 	const heroArt = heroArtFor(isSelfHosted);
-	const visionaryHelpUrl = Routes.helpArticle('visionary');
-	const [visionaryBefore, visionaryAfter] = splitTemplate(
-		i18n._(TAG_FOOTNOTE_VISIONARY_DESCRIPTOR, {productName: RuntimeConfig.productName, visionaryLink: '\u0000'}),
-		'\u0000',
-	);
 	const footnote = RuntimeConfig.usesUniqueUsernames ? null : (
 		<p id={FOOTNOTE_ID} className={styles.footnote} data-flx="premium.plutonium-page.footnote">
 			<span data-flx="premium.plutonium-page.footnote.tags">{`* ${i18n._(TAG_FOOTNOTE_DESCRIPTOR)}`}</span>
-			{visionaryHelpUrl && (
-				<>
-					<span data-flx="premium.plutonium-page.footnote.visionary-before">{` ${visionaryBefore}`}</span>
-					<FocusRing offset={-2} data-flx="premium.plutonium-page.footnote.visionary-focus-ring">
-						<a
-							className={styles.inlineLink}
-							href={visionaryHelpUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							data-flx="premium.plutonium-page.footnote.visionary-link"
-						>
-							{i18n._(TAG_FOOTNOTE_LINK_DESCRIPTOR)}
-						</a>
-					</FocusRing>
-					<span data-flx="premium.plutonium-page.footnote.visionary-after">{visionaryAfter}</span>
-				</>
-			)}
+			<span data-flx="premium.plutonium-page.footnote.reserved">{` ${i18n._(DISCRIMINATOR_0000_RESERVED_DESCRIPTOR)}`}</span>
 		</p>
 	);
 	const renderPlan = (plan: 'yearly' | 'monthly') => {

@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Hindi mo puwedeng gamitin ang mga custom na sticker sa labas ng mga komunidad na pinagmulan nila nang walang Plutonium.",
 	"premium_and_plans.discriminator_change_requires_premium": "Kailangan ng Plutonium para mapalitan ang discriminator mo.",
 	"premium_and_plans.no_active_subscription": "Walang aktibong subscription.",
-	"premium_and_plans.visionary_required_for_discriminator": "Kailangan mong nasa Visionary lifetime plan para magamit ang discriminator na iyan.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Masyadong madalas mong pinalitan ang accent color mo kamakailan. Pakisubukan ulit pagkalipas ng {minutes, plural, one {# minuto} other {# minuto}}.",
 	"rate_limits.avatar_changed_too_often": "Masyadong madalas mong pinalitan ang avatar mo kamakailan. Pakisubukan ulit pagkalipas ng {minutes, plural, one {# minuto} other {# minuto}}.",
 	"rate_limits.banner_changed_too_often": "Masyadong madalas mong pinalitan ang banner mo kamakailan. Pakisubukan ulit pagkalipas ng {minutes, plural, one {# minuto} other {# minuto}}.",

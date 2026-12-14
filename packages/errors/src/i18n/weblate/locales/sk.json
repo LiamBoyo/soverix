@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Bez predplatného Plutonium nemôžeš používať vlastné nálepky mimo komunít, z ktorých pochádzajú.",
 	"premium_and_plans.discriminator_change_requires_premium": "Zmena tagu vyžaduje predplatné Plutonium.",
 	"premium_and_plans.no_active_subscription": "Žiadne aktívne predplatné.",
-	"premium_and_plans.visionary_required_for_discriminator": "Na použitie tohto tagu musíš mať doživotný plán Visionary.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Farbu zvýraznenia si v poslednom čase meníš príliš často. Skús to znova o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 	"rate_limits.avatar_changed_too_often": "Avatar si v poslednom čase meníš príliš často. Skús to znova o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",
 	"rate_limits.banner_changed_too_often": "Banner si v poslednom čase meníš príliš často. Skús to znova o {minutes, plural, one {# minútu} few {# minúty} many {# minúty} other {# minút}}.",

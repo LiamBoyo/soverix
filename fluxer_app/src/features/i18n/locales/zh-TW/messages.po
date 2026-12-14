@@ -22255,11 +22255,6 @@ msgstr "了解詳情"
 msgid "Learn more about {premiumProductName}"
 msgstr "了解 {premiumProductName} 詳情"
 
-#. Link text in the Plutonium page tag footnote. Opens the Visionary help article.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "Learn more about Visionary"
-msgstr "了解 Visionary 詳情"
-
 #. Confirmation text before leaving a private thread. threadName is the thread name.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Leave {threadName}? It's private, so you can only come back if someone adds you again."
@@ -38541,15 +38536,10 @@ msgstr "{PRODUCT_NAME} 應用程式未登入。您可以關閉此分頁。"
 msgid "The {productName} safety team will review your report. We won't reveal that it came from you."
 msgstr "{productName} 安全團隊會審核您的檢舉。我們不會透露是您檢舉的。"
 
-#. Second part of the Plutonium page footnote about custom username tags. Keep #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary". Only shown on fluxer.com.
-#: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
-msgid "The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}."
-msgstr "#0000 標籤保留給擁有 {productName} Visionary 的使用者。{visionaryLink}。"
-
-#. Description text in the FluxerTag change modal.
-#: src/features/user/components/modals/FluxerTagChangeModal.tsx
-msgid "The #0000 tag is reserved for Visionary subscribers. Visionary is no longer available for purchase."
-msgstr "#0000 標籤保留給 Visionary 訂閱者。Visionary 已停止販售。"
+#. Shown on the Plutonium page tag footnote and as an error in the tag change modal. Keep #0000 and Soverix unchanged.
+#: src/features/user/utils/FluxerTagDiscriminatorUtils.ts
+msgid "The #0000 tag is reserved for Soverix staff."
+msgstr ""
 
 #. Sentence after the line that starts with By paying in the Operator Pass checkout dialog on an instance that links no privacy policy. The linked text names the Operator Pass privacy notice, which covers the certificate name, the checkout record and the name and avatar people send for the Operators' wall. People never agree to it, it only informs. {OPERATOR_PASS_NAME} is a product name and stays untranslated. Capitalize the linked text the way your language does at its position in the sentence.
 #: src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx

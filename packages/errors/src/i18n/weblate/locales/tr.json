@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Plutonium olmadan özel çıkartmaları kaynak toplulukları dışında kullanamazsınız.",
 	"premium_and_plans.discriminator_change_requires_premium": "Etiketinizi değiştirmek için Plutonium gerekli.",
 	"premium_and_plans.no_active_subscription": "Etkin abonelik yok.",
-	"premium_and_plans.visionary_required_for_discriminator": "Bu etiketi kullanmak için Visionary ömür boyu planına sahip olmalısınız.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Son zamanlarda vurgu renginizi çok sık değiştirdiniz. Lütfen {minutes, plural, one {# dakika} other {# dakika}} sonra tekrar deneyin.",
 	"rate_limits.avatar_changed_too_often": "Son zamanlarda avatarınızı çok sık değiştirdiniz. Lütfen {minutes, plural, one {# dakika} other {# dakika}} sonra tekrar deneyin.",
 	"rate_limits.banner_changed_too_often": "Son zamanlarda afişinizi çok sık değiştirdiniz. Lütfen {minutes, plural, one {# dakika} other {# dakika}} sonra tekrar deneyin.",

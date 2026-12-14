@@ -6,7 +6,6 @@ import * as AuthSession from '@app/api/auth/AuthSession';
 import {assertEmailNotBlocklisted} from '@app/api/auth/EmailBlocklist';
 import {createSudoModeRequiredError} from '@app/api/auth/services/SudoMethods';
 import type {SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
-import {Config} from '@app/api/Config';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
@@ -25,7 +24,7 @@ import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {hashPassword} from '@app/api/utils/PasswordUtils';
 import {AccountIdentityModes, TagStyles} from '@fluxer/constants/src/AccountIdentityConstants';
 import {AccountTiers} from '@fluxer/constants/src/AccountTierConstants';
-import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
+import {PremiumFlags, UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -261,7 +260,7 @@ export class UserAccountSecurityService {
 			};
 		}
 		const discriminatorToUse = normalizedRequestedDiscriminator ?? user.discriminator;
-		if (this.requiresVisionaryForDiscriminator0000(user, discriminatorToUse)) {
+		if (this.requiresStaffForDiscriminator0000(user, discriminatorToUse)) {
 			throw InputValidationError.fromCode('discriminator', ValidationErrorCodes.VISIONARY_REQUIRED_FOR_DISCRIMINATOR);
 		}
 		const discriminatorResult = await this.deps.discriminatorService.generateDiscriminator({
@@ -297,7 +296,7 @@ export class UserAccountSecurityService {
 				ValidationErrorCodes.CHANGING_DISCRIMINATOR_REQUIRES_PREMIUM,
 			);
 		}
-		if (this.requiresVisionaryForDiscriminator0000(user, discriminator)) {
+		if (this.requiresStaffForDiscriminator0000(user, discriminator)) {
 			throw InputValidationError.fromCode('discriminator', ValidationErrorCodes.VISIONARY_REQUIRED_FOR_DISCRIMINATOR);
 		}
 		const discriminatorResult = await this.deps.discriminatorService.generateDiscriminator({
@@ -311,11 +310,9 @@ export class UserAccountSecurityService {
 		return discriminator;
 	}
 
-	private requiresVisionaryForDiscriminator0000(user: User, discriminator: number): boolean {
-		if (Config.instance.selfHosted) {
-			return false;
-		}
-		return discriminator === 0 && user.premiumType !== UserPremiumTypes.LIFETIME;
+	// Soverix: #0000 is reserved for staff-flagged accounts on every instance, self-hosted included.
+	private requiresStaffForDiscriminator0000(user: User, discriminator: number): boolean {
+		return discriminator === 0 && (user.flags & UserFlags.STAFF) === 0n;
 	}
 
 	private async enforceFluxerTagChangeRateLimit(params: {

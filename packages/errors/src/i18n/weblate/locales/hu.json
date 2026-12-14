@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Plutonium-előfizetés nélkül nem használhatsz egyéni matricákat a forrásközösségükön kívül.",
 	"premium_and_plans.discriminator_change_requires_premium": "A számazonosító megváltoztatásához Plutonium-előfizetés szükséges.",
 	"premium_and_plans.no_active_subscription": "Nincs aktív előfizetés.",
-	"premium_and_plans.visionary_required_for_discriminator": "Ennek a számazonosítónak a használatához élethosszig tartó Visionary csomaggal kell rendelkezned.",
+	"premium_and_plans.visionary_required_for_discriminator": "A #0000 tag a Soverix staff számára van fenntartva.",
 	"rate_limits.accent_color_changed_too_often": "Mostanában túl gyakran változtattad meg a kiemelőszínedet. Próbáld újra {minutes, plural, one {# perc} other {# perc}} múlva.",
 	"rate_limits.avatar_changed_too_often": "Mostanában túl gyakran változtattad meg a profilképedet. Próbáld újra {minutes, plural, one {# perc} other {# perc}} múlva.",
 	"rate_limits.banner_changed_too_often": "Mostanában túl gyakran változtattad meg a borítóképedet. Próbáld újra {minutes, plural, one {# perc} other {# perc}} múlva.",

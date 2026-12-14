@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Et voi käyttää mukautettuja tarroja muissa kuin niiden omissa yhteisöissä ilman Plutoniumia.",
 	"premium_and_plans.discriminator_change_requires_premium": "Nelinumeroisen tunnisteen vaihtaminen vaatii Plutoniumin.",
 	"premium_and_plans.no_active_subscription": "Ei aktiivista tilausta.",
-	"premium_and_plans.visionary_required_for_discriminator": "Tämän nelinumeroisen tunnisteen käyttö vaatii elinikäisen Visionary-jäsenyyden.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Olet vaihtanut korostusväriäsi liian usein viime aikoina. Yritä uudelleen {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 	"rate_limits.avatar_changed_too_often": "Olet vaihtanut profiilikuvaasi liian usein viime aikoina. Yritä uudelleen {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",
 	"rate_limits.banner_changed_too_often": "Olet vaihtanut banneriasi liian usein viime aikoina. Yritä uudelleen {minutes, plural, one {# minuutin} other {# minuutin}} kuluttua.",

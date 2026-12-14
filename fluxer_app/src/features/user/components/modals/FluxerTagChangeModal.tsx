@@ -30,7 +30,10 @@ import * as UserCommands from '@app/features/user/commands/UserCommands';
 import styles from '@app/features/user/components/modals/FluxerTagChangeModal.module.css';
 import type {User} from '@app/features/user/models/User';
 import {getFormattedDateTime} from '@app/features/user/utils/DateFormatting';
-import {isVisionaryDiscriminator0000Blocked} from '@app/features/user/utils/FluxerTagDiscriminatorUtils';
+import {
+	DISCRIMINATOR_0000_RESERVED_DESCRIPTOR,
+	isDiscriminator0000Reserved,
+} from '@app/features/user/utils/FluxerTagDiscriminatorUtils';
 import {CHANGE_YOUR_USERNAME_DESCRIPTOR, TAG_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
 import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {msg} from '@lingui/core/macro';
@@ -61,10 +64,6 @@ const GET_TO_CUSTOMIZE_YOUR_TAG_OR_KEEP_IT_DESCRIPTOR = msg({
 const CUSTOM_DISCRIMINATORS_ARE_NOT_AVAILABLE_ON_THIS_INSTANCE_DESCRIPTOR = msg({
 	message: 'Custom discriminators are not available on this instance',
 	comment: 'Error message in the FluxerTag change modal.',
-});
-const THE_0000_TAG_IS_RESERVED_FOR_VISIONARY_SUBSCRIBERS_DESCRIPTOR = msg({
-	message: 'The #0000 tag is reserved for Visionary subscribers. Visionary is no longer available for purchase.',
-	comment: 'Description text in the FluxerTag change modal.',
 });
 
 interface FormInputs {
@@ -302,12 +301,11 @@ export const FluxerTagChangeModal = observer(({user}: FluxerTagChangeModalProps)
 					data-flx="user.fluxer-tag-change-modal.input.set-value.text--3"
 					{...form.register('discriminator', {
 						validate: (value) =>
-							isVisionaryDiscriminator0000Blocked({
-								showPremium,
-								isVisionary,
+							isDiscriminator0000Reserved({
+								isStaff: user.isStaff(),
 								discriminator: value,
 							})
-								? i18n._(THE_0000_TAG_IS_RESERVED_FOR_VISIONARY_SUBSCRIBERS_DESCRIPTOR)
+								? i18n._(DISCRIMINATOR_0000_RESERVED_DESCRIPTOR)
 								: true,
 					})}
 					aria-label={i18n._(TAG_DESCRIPTOR)}

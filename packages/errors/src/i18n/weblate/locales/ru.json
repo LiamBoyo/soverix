@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Без подписки Plutonium нельзя использовать стикеры сообществ за пределами этих сообществ.",
 	"premium_and_plans.discriminator_change_requires_premium": "Для смены дискриминатора нужна подписка Plutonium.",
 	"premium_and_plans.no_active_subscription": "Нет активной подписки.",
-	"premium_and_plans.visionary_required_for_discriminator": "Использовать этот дискриминатор можно только с пожизненным тарифом Visionary.",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "Вы слишком часто меняете акцентный цвет. Попробуйте ещё раз через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}.",
 	"rate_limits.avatar_changed_too_often": "Вы слишком часто меняете аватар. Попробуйте ещё раз через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}.",
 	"rate_limits.banner_changed_too_often": "Вы слишком часто меняете баннер. Попробуйте ещё раз через {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}.",

@@ -137,15 +137,6 @@ export const TAG_FOOTNOTE_DESCRIPTOR = msg({
 		"You can only pick a tag that nobody else with the same username already has. Usernames aren't case sensitive, so Mina#4821 and mina#4821 count as the same.",
 	comment: 'Footnote on the Plutonium page about custom username tags. Keep Mina#4821 and mina#4821 unchanged.',
 });
-export const TAG_FOOTNOTE_VISIONARY_DESCRIPTOR = msg({
-	message: 'The #0000 tag is reserved for {productName} Visionary members. {visionaryLink}.',
-	comment:
-		'Second part of the Plutonium page footnote about custom username tags. Keep #0000 unchanged. visionaryLink is a link whose text is "Learn more about Visionary". Only shown on fluxer.com.',
-});
-export const TAG_FOOTNOTE_LINK_DESCRIPTOR = msg({
-	message: 'Learn more about Visionary',
-	comment: 'Link text in the Plutonium page tag footnote. Opens the Visionary help article.',
-});
 export const TAG_FOOTNOTE_MARKER_DESCRIPTOR = msg({
 	message: 'Footnote about custom tags',
 	comment: 'Screen reader label for the asterisk that jumps to the custom tag footnote on the Plutonium page.',

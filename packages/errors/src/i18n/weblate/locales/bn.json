@@ -539,7 +539,7 @@
 	"premium_and_plans.custom_stickers_outside_source_require_premium": "Plutonium ছাড়া কাস্টম স্টিকার তাদের নিজস্ব কমিউনিটির বাইরে ব্যবহার করা যায় না।",
 	"premium_and_plans.discriminator_change_requires_premium": "ডিসক্রিমিনেটর বদলাতে Plutonium দরকার।",
 	"premium_and_plans.no_active_subscription": "কোনো চালু সাবস্ক্রিপশন নেই।",
-	"premium_and_plans.visionary_required_for_discriminator": "ওই ডিসক্রিমিনেটর ব্যবহার করতে আপনাকে আজীবনের Visionary প্ল্যানে থাকতে হবে।",
+	"premium_and_plans.visionary_required_for_discriminator": "",
 	"rate_limits.accent_color_changed_too_often": "সম্প্রতি আপনি অনেকবার অ্যাকসেন্ট রঙ বদলেছেন। {minutes, plural, one {# মিনিট} other {# মিনিট}} পরে আবার চেষ্টা করুন।",
 	"rate_limits.avatar_changed_too_often": "সম্প্রতি আপনি অনেকবার অ্যাভাটার বদলেছেন। {minutes, plural, one {# মিনিট} other {# মিনিট}} পরে আবার চেষ্টা করুন।",
 	"rate_limits.banner_changed_too_often": "সম্প্রতি আপনি অনেকবার ব্যানার বদলেছেন। {minutes, plural, one {# মিনিট} other {# মিনিট}} পরে আবার চেষ্টা করুন।",
