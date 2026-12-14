@@ -32,10 +32,12 @@ import type {Message as MessageModel} from '@app/features/messaging/models/Messa
 import type {JumpOptions} from '@app/features/messaging/state/ChannelMessages';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageQueue from '@app/features/messaging/state/MessageQueue';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {prefetchMessageAuthors} from '@app/features/messaging/utils/MessageAuthorPrefetch';
 import {
 	collectMessageModelGuildMemberUserIds,
@@ -292,11 +294,14 @@ async function requestChannelMessages(
 	limit: number,
 	around: string | null,
 ): Promise<Array<WireMessage>> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<Array<WireMessage>>(Endpoints.CHANNEL_MESSAGES(channelId), {
-		query: {before, after, limit, around},
+		query: {before, after, limit, around, ...SavedMessageState.readQuery},
 		retries: 2,
 	});
-	return response.body ?? [];
+	const messages = SavedMessageState.takeMessages(asOf, response.body ?? []);
+	for (const message of messages) MessagePollVotes.handlePollMessage(message);
+	return messages;
 }
 
 function calculateMessagePageState(

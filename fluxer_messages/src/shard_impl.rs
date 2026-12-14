@@ -21,6 +21,8 @@ use crate::types::{
 use crate::udt;
 use base64::prelude::{BASE64_STANDARD, Engine};
 use chrono::{DateTime, Utc};
+use fluxer_common::config::EnvMap;
+use fluxer_common::media_keys::KeyRing;
 use fluxer_common::time::{unix_millis, unix_seconds};
 use fluxer_common::user_partial::{FLUXER_SYSTEM_USER_ID, UserPartialFields, fluxer_system_user};
 use fluxer_svc::shard::ShardService;
@@ -33,6 +35,8 @@ use scylla::DeserializeRow;
 use scylla::client::session::Session;
 #[cfg(feature = "scylla")]
 use scylla::response::query_result::QueryRowsResult;
+#[cfg(feature = "scylla")]
+use scylla::statement::Consistency;
 #[cfg(feature = "scylla")]
 use scylla::statement::prepared::PreparedStatement;
 use serde::Deserialize;
@@ -96,6 +100,7 @@ fn copy_source(message: &Message) -> Option<(i64, i64)> {
 
 const MESSAGE_FLAG_SUPPRESS_EMBEDS: i64 = 1 << 2;
 const MESSAGE_TYPE_THREAD_CREATED: i32 = 18;
+const MESSAGE_TYPE_POLL_RESULT: i32 = 46;
 const THREAD_MESSAGE_FLAG_MASK: i64 = 0x120;
 const THREAD_FEATURE_CHANNEL_TYPES: [i32; 5] = [10, 11, 12, 15, 16];
 const EMBED_MEDIA_OWNED_ATTACHMENT_FLAG: i32 = 1 << 30;
@@ -105,6 +110,8 @@ const BUCKET_SCAN_CONCURRENCY: usize = 16;
 const BUCKET_SCAN_WAVE: usize = 4;
 const ENRICHMENT_QUERY_CONCURRENCY: usize = 16;
 const REACTION_MESSAGE_BATCH_SIZE: usize = 64;
+#[cfg(feature = "scylla")]
+const SAVED_MESSAGE_ID_BATCH_SIZE: usize = 100;
 const REACTION_PAGE_ROW_CAP: usize = 25_000;
 #[cfg(feature = "scylla")]
 const REACTION_BATCH_ROW_CAP: usize = 1_000;
@@ -139,9 +146,38 @@ const MESSAGE_COLUMNS: &str = "\
     has_reaction, version, \
     attachments, embeds, poll, sticker_items, message_reference, call, message_snapshots";
 
+const ATTACHMENT_URL_SECRETS_VAR: &str = "FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64";
+
 pub struct MessagesShard<T> {
     storage: MessagesStorage,
     transport: T,
+    media_signing: MediaSigning,
+}
+
+#[derive(Clone, Default)]
+pub struct MediaSigning {
+    url_signing_key: Vec<u8>,
+    attachment_url_secret: Vec<u8>,
+}
+
+impl MediaSigning {
+    pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
+        let url_signing = KeyRing::url_signing(env)?;
+        let attachment_url_secret = match env.get(ATTACHMENT_URL_SECRETS_VAR).and_then(|list| {
+            list.split(',')
+                .map(str::trim)
+                .find(|entry| !entry.is_empty())
+        }) {
+            Some(encoded) => BASE64_STANDARD.decode(encoded).map_err(|_| {
+                anyhow::anyhow!("{ATTACHMENT_URL_SECRETS_VAR} entries must be standard base64")
+            })?,
+            None => Vec::new(),
+        };
+        Ok(Self {
+            url_signing_key: url_signing.signing_key().to_vec(),
+            attachment_url_secret,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -180,6 +216,7 @@ struct ScyllaMessagesStorage {
     stmt_get_reaction_by_user: PreparedStatement,
     stmt_get_attachment_decay: PreparedStatement,
     stmt_get_attachment_decay_many: PreparedStatement,
+    stmt_get_saved_message_ids: PreparedStatement,
     stmt_delete_message: PreparedStatement,
     reaction_counts: Option<Arc<ReactionCounts>>,
     poll_counts: Arc<ReactionCounts>,
@@ -274,6 +311,11 @@ struct MessageReactionKvRow {
 }
 
 #[derive(Debug, Deserialize)]
+struct SavedMessageIdKvRow {
+    message_id: i64,
+}
+
+#[derive(Debug, Deserialize)]
 struct AttachmentDecayKvRow {
     attachment_id: i64,
     expires_at: i64,
@@ -365,12 +407,13 @@ struct ResponseBuildOptions {
     message_history_cutoff_ms: Option<i64>,
     can_read_message_history: bool,
     media_endpoint: String,
-    media_proxy_secret_key: String,
+    url_signing_key: Vec<u8>,
     attachment_url_secret: Vec<u8>,
     include_reactions: bool,
     nonce: Option<String>,
     tts: bool,
     include_hidden: bool,
+    include_saved: bool,
     threads_mask: bool,
     excluded_types: Vec<i32>,
     attachment_decay: bool,
@@ -434,6 +477,7 @@ struct ResponseContext {
     attachment_decay: HashMap<i64, DateTime<Utc>>,
     channel_mentions: HashMap<String, ApiChannelMentionResponse>,
     mention_context: HashMap<i64, MessageMentionContext>,
+    saved: Option<HashSet<i64>>,
 }
 
 type PollAnswers = (i64, Vec<i32>);
@@ -450,6 +494,7 @@ impl<T: Transport> MessagesShard<T> {
         kv: postgres::KvClient,
         transport: T,
         reaction_count_config: ReactionCountConfig,
+        media_signing: MediaSigning,
     ) -> anyhow::Result<Self> {
         let poll_counts = ReactionCounts::new(
             CountStore::postgres(kv.clone(), CountFamily::PollVotes),
@@ -469,6 +514,7 @@ impl<T: Transport> MessagesShard<T> {
                 poll_counts,
             }),
             transport,
+            media_signing,
         })
     }
 
@@ -477,6 +523,7 @@ impl<T: Transport> MessagesShard<T> {
         db: Arc<Session>,
         transport: T,
         reaction_count_config: ReactionCountConfig,
+        media_signing: MediaSigning,
     ) -> anyhow::Result<Self> {
         let stmt_get_by_id = db
             .prepare(format!(
@@ -543,6 +590,10 @@ impl<T: Transport> MessagesShard<T> {
                 "SELECT attachment_id, expires_at FROM attachment_decay_by_id WHERE attachment_id IN ?"
             )
             .await?;
+        let mut stmt_get_saved_message_ids = db
+            .prepare("SELECT message_id FROM saved_messages WHERE user_id = ? AND message_id IN ?")
+            .await?;
+        stmt_get_saved_message_ids.set_consistency(Consistency::LocalQuorum);
         let stmt_delete_message = db
             .prepare("DELETE FROM messages WHERE channel_id = ? AND bucket = ? AND message_id = ?")
             .await?;
@@ -574,11 +625,13 @@ impl<T: Transport> MessagesShard<T> {
                 stmt_get_reaction_by_user,
                 stmt_get_attachment_decay,
                 stmt_get_attachment_decay_many,
+                stmt_get_saved_message_ids,
                 stmt_delete_message,
                 reaction_counts,
                 poll_counts,
             })),
             transport,
+            media_signing,
         })
     }
 
@@ -1157,12 +1210,14 @@ impl<T: Transport> MessagesShard<T> {
         let attachment_decay_future = self.fetch_attachment_decay(attachment_ids);
         let channel_mentions_future = self.resolve_channel_mentions(channel_ids, options);
         let users_future = self.load_user_partials(user_ids, &options.instance_name, &mut users);
-        let (reactions, polls, attachment_decay, channel_mentions, ()) = tokio::join!(
+        let saved_future = self.fetch_saved_message_ids(&all_messages, options);
+        let (reactions, polls, attachment_decay, channel_mentions, (), saved) = tokio::join!(
             reactions_future,
             polls_future,
             attachment_decay_future,
             channel_mentions_future,
-            users_future
+            users_future,
+            saved_future
         );
         let attachment_decay = attachment_decay?;
         if !options.include_hidden {
@@ -1182,7 +1237,39 @@ impl<T: Transport> MessagesShard<T> {
             attachment_decay,
             channel_mentions,
             mention_context,
+            saved,
         })
+    }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        messages: &[&Message],
+        options: &ResponseBuildOptions,
+    ) -> Option<HashSet<i64>> {
+        if !options.include_saved {
+            return None;
+        }
+        let mut message_ids = messages
+            .iter()
+            .map(|message| message.message_id)
+            .collect::<Vec<_>>();
+        message_ids.sort_unstable();
+        message_ids.dedup();
+        match self
+            .storage
+            .fetch_saved_message_ids(options.viewer_user_id, message_ids)
+            .await
+        {
+            Ok(saved) => Some(saved),
+            Err(error) => {
+                tracing::warn!(
+                    viewer_user_id = options.viewer_user_id,
+                    error = %error,
+                    "failed to read saved message ids during response build"
+                );
+                None
+            }
+        }
     }
 
     async fn fetch_referenced_messages(
@@ -1543,7 +1630,11 @@ impl<T: Transport> MessagesShard<T> {
             .mention_users
             .iter()
             .copied()
-            .filter(|id| content_mentions.users.contains(id) || !referenced_user_ids.contains(id))
+            .filter(|id| {
+                message.message_type == MESSAGE_TYPE_POLL_RESULT
+                    || content_mentions.users.contains(id)
+                    || !referenced_user_ids.contains(id)
+            })
             .collect::<Vec<_>>();
         let mentions = mentioned_user_ids
             .iter()
@@ -1626,6 +1717,10 @@ impl<T: Transport> MessagesShard<T> {
             nonce: options.nonce.clone(),
             call: message.call.as_ref().map(map_call),
             referenced_message,
+            saved: context
+                .saved
+                .as_ref()
+                .map(|saved| saved.contains(&message.message_id)),
         }
     }
 
@@ -1656,6 +1751,7 @@ impl<T: Transport> MessagesShard<T> {
                 system: None,
                 flags: 0,
                 mention_flags: None,
+                mention_reply_flags: None,
             };
         }
         deleted_user(0, &options.instance_name)
@@ -2104,6 +2200,27 @@ impl MessagesStorage {
             MessagesStorage::Deletions(_) => Ok(HashMap::new()),
         }
     }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        if message_ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        match self {
+            MessagesStorage::Postgres(storage) => {
+                storage.fetch_saved_message_ids(user_id, message_ids).await
+            }
+            #[cfg(feature = "scylla")]
+            MessagesStorage::Scylla(storage) => {
+                storage.fetch_saved_message_ids(user_id, message_ids).await
+            }
+            #[cfg(test)]
+            MessagesStorage::Deletions(_) => Ok(HashSet::new()),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -2285,6 +2402,28 @@ impl PostgresMessagesStorage {
         rows.into_iter()
             .map(|(_, row)| decode_postgres_attachment_decay(row))
             .collect::<anyhow::Result<HashMap<_, _>>>()
+    }
+
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        let partition_key = postgres::kv_key(&[KeyPart::BigInt(user_id)])?;
+        self.kv
+            .get_partition_rows_by_bigint_field_values(
+                "saved_messages",
+                &partition_key,
+                "message_id",
+                &message_ids,
+            )
+            .await?
+            .into_iter()
+            .map(|(_, row)| {
+                let row: SavedMessageIdKvRow = serde_json::from_value(row)?;
+                Ok(row.message_id)
+            })
+            .collect()
     }
 }
 
@@ -2647,6 +2786,37 @@ impl ScyllaMessagesStorage {
         .collect::<anyhow::Result<HashMap<_, _>>>()
     }
 
+    async fn fetch_saved_message_ids(
+        &self,
+        user_id: i64,
+        message_ids: Vec<i64>,
+    ) -> anyhow::Result<HashSet<i64>> {
+        let chunks = message_ids
+            .chunks(SAVED_MESSAGE_ID_BATCH_SIZE)
+            .map(<[i64]>::to_vec)
+            .collect::<Vec<_>>();
+        let batches = stream::iter(chunks)
+            .map(|chunk| async move {
+                let result = self
+                    .db
+                    .execute_unpaged(&self.stmt_get_saved_message_ids, (user_id, chunk))
+                    .await?;
+                result
+                    .into_rows_result()?
+                    .rows::<(i64,)>()?
+                    .map(|row| row.map(|(message_id,)| message_id).map_err(Into::into))
+                    .collect::<anyhow::Result<Vec<_>>>()
+            })
+            .buffer_unordered(ENRICHMENT_QUERY_CONCURRENCY)
+            .collect::<Vec<_>>()
+            .await;
+        let mut saved = HashSet::new();
+        for batch in batches {
+            saved.extend(batch?);
+        }
+        Ok(saved)
+    }
+
     async fn fetch_attachment_decay_individually(
         &self,
         attachment_ids: Vec<i64>,
@@ -2688,13 +2858,12 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 nonce,
                 tts,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 instance_name,
                 attachment_api_base,
@@ -2716,15 +2885,14 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce,
                             tts: tts.unwrap_or(false),
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2744,8 +2912,6 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 nonce,
@@ -2769,15 +2935,14 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce,
                             tts: tts.unwrap_or(false),
                             include_hidden,
+                            include_saved: false,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2797,11 +2962,10 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 instance_name,
                 attachment_api_base,
@@ -2820,15 +2984,14 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce: None,
                             tts: false,
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: Vec::new(),
                             instance_name,
@@ -2849,11 +3012,10 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                 message_history_cutoff_ms,
                 can_read_message_history,
                 media_endpoint,
-                media_proxy_secret_key,
-                attachment_url_secret_base64,
                 include_reactions,
                 attachment_decay,
                 include_hidden,
+                include_saved,
                 threads_mask,
                 mut exclude_types,
                 instance_name,
@@ -2893,15 +3055,14 @@ impl<T: Transport> ShardService for MessagesShard<T> {
                             message_history_cutoff_ms,
                             can_read_message_history,
                             media_endpoint,
-                            media_proxy_secret_key,
-                            attachment_url_secret: decode_attachment_url_secret(
-                                attachment_url_secret_base64.as_deref(),
-                            ),
+                            url_signing_key: self.media_signing.url_signing_key.clone(),
+                            attachment_url_secret: self.media_signing.attachment_url_secret.clone(),
                             include_reactions: include_reactions.unwrap_or(true),
                             attachment_decay: attachment_decay.unwrap_or(true),
                             nonce: None,
                             tts: false,
                             include_hidden,
+                            include_saved,
                             threads_mask,
                             excluded_types: exclude_types,
                             instance_name,
@@ -3341,6 +3502,7 @@ fn deleted_user(user_id: i64, instance_name: &str) -> ApiUserPartial {
         system: None,
         flags: 0,
         mention_flags: None,
+        mention_reply_flags: None,
     }
 }
 
@@ -3451,19 +3613,6 @@ fn make_attachment_cdn_url(
         media_endpoint.trim_end_matches('/'),
         make_attachment_cdn_key(channel_id, attachment_id, filename)
     )
-}
-
-fn decode_attachment_url_secret(encoded: Option<&str>) -> Vec<u8> {
-    let Some(encoded) = encoded.filter(|value| !value.is_empty()) else {
-        return Vec::new();
-    };
-    match BASE64_STANDARD.decode(encoded) {
-        Ok(secret) => secret,
-        Err(error) => {
-            tracing::warn!(%error, "attachment url secret is not standard base64");
-            Vec::new()
-        }
-    }
 }
 
 fn attachment_anchor_secs(attachment_id: i64) -> u64 {
@@ -3774,13 +3923,13 @@ fn media_proxy_url_at(input_url: &str, options: &ResponseBuildOptions, now_secs:
             &options.attachment_url_secret,
         );
     }
-    if options.media_proxy_secret_key.is_empty() {
+    if options.url_signing_key.is_empty() {
         return input_url.to_owned();
     }
     fluxer_common::external_media_path::build_external_media_proxy_url(
         media_endpoint,
         parsed_url.as_str(),
-        options.media_proxy_secret_key.as_bytes(),
+        &options.url_signing_key,
     )
     .unwrap_or_else(|| input_url.to_owned())
 }
@@ -3915,7 +4064,12 @@ fn map_poll_emoji(emoji: &MessagePollEmoji) -> Option<ApiPollEmoji> {
     })
 }
 
+const POLL_RESULTS_ALWAYS: i32 = 0;
+const POLL_RESULTS_AFTER_VOTING: i32 = 1;
+
 fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessagePoll {
+    let results_visibility = poll.results_visibility.unwrap_or(POLL_RESULTS_ALWAYS);
+    let expiry = poll.expiry.unwrap_or_default();
     ApiMessagePoll {
         question: ApiPollQuestion {
             text: poll
@@ -3943,13 +4097,46 @@ fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessag
                 })
             })
             .collect(),
-        expiry: epoch_millis_to_iso(poll.expiry.unwrap_or_default()),
+        expiry: epoch_millis_to_iso(expiry),
         allow_multiselect: poll.allow_multiselect.unwrap_or(false),
         anonymous_voting: poll.anonymous_voting.unwrap_or(false),
+        moderators_see_votes: poll.moderators_see_votes.unwrap_or(false),
+        results_visibility,
         layout_type: poll.layout_type.unwrap_or(1),
-        results: tally.map(|tally| ApiPollResults {
+        results: tally.map(|tally| map_poll_results(tally, results_visibility, expiry)),
+    }
+}
+
+fn map_poll_results(tally: &PollTally, results_visibility: i32, expiry: i64) -> ApiPollResults {
+    let total_votes = tally
+        .answers
+        .iter()
+        .fold(0i32, |total, (_, count, _)| total.saturating_add(*count));
+    let me_answer_ids: Vec<i32> = tally
+        .answers
+        .iter()
+        .filter(|(_, _, me_voted)| *me_voted == Some(true))
+        .map(|(id, _, _)| *id)
+        .collect();
+    let ended = tally.finalized || expiry <= unix_millis();
+    let visible = match results_visibility {
+        POLL_RESULTS_ALWAYS => true,
+        POLL_RESULTS_AFTER_VOTING => ended || !me_answer_ids.is_empty(),
+        _ => ended,
+    };
+    if !visible {
+        return ApiPollResults {
             is_finalized: tally.finalized,
-            answer_counts: tally
+            total_votes,
+            answer_counts: None,
+            me_answer_ids: tally.viewer.then_some(me_answer_ids),
+        };
+    }
+    ApiPollResults {
+        is_finalized: tally.finalized,
+        total_votes,
+        answer_counts: Some(
+            tally
                 .answers
                 .iter()
                 .map(|(id, count, me_voted)| ApiPollAnswerCount {
@@ -3958,7 +4145,8 @@ fn map_poll_response(poll: &MessagePoll, tally: Option<&PollTally>) -> ApiMessag
                     me_voted: *me_voted,
                 })
                 .collect(),
-        }),
+        ),
+        me_answer_ids: None,
     }
 }
 
@@ -3989,6 +4177,8 @@ fn convert_poll(poll: udt::PollUdt) -> MessagePoll {
         allow_multiselect: poll.allow_multiselect,
         layout_type: poll.layout_type,
         anonymous_voting: poll.anonymous_voting,
+        results_visibility: poll.results_visibility,
+        moderators_see_votes: poll.moderators_see_votes,
     }
 }
 
@@ -4179,7 +4369,8 @@ mod tests {
             "message_history_cutoff_ms": null,
             "can_read_message_history": true,
             "media_endpoint": "https://media.example",
-            "media_proxy_secret_key": "secret",
+            "media_proxy_secret_key": "sent-by-an-older-api",
+            "attachment_url_secret_base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
             "include_reactions": true
         }))
         .unwrap();
@@ -4232,6 +4423,7 @@ mod tests {
         MessagesShard {
             storage: MessagesStorage::Deletions(deleted.clone()),
             transport: InMemoryTransport::new(),
+            media_signing: MediaSigning::default(),
         }
     }
 
@@ -4250,6 +4442,41 @@ mod tests {
         assert_eq!(deleted.lock().unwrap().len(), 1);
     }
 
+    #[test]
+    fn media_signing_comes_from_the_shard_env_and_never_from_the_request() {
+        let legacy = MediaSigning::from_env(&EnvMap::from_pairs([
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+            (
+                ATTACHMENT_URL_SECRETS_VAR,
+                " AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=, AQEB",
+            ),
+        ]))
+        .unwrap();
+        assert_eq!(b"legacy-secret".to_vec(), legacy.url_signing_key);
+        assert_eq!((0u8..32).collect::<Vec<_>>(), legacy.attachment_url_secret);
+        let split = MediaSigning::from_env(&EnvMap::from_pairs([
+            ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+            (
+                "FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS",
+                "k2:newest-url-signing-key-0123456789abcdef,legacy:legacy-secret-0123456789abcdef0123",
+            ),
+        ]))
+        .unwrap();
+        assert_eq!(
+            b"newest-url-signing-key-0123456789abcdef".to_vec(),
+            split.url_signing_key
+        );
+        assert!(split.attachment_url_secret.is_empty());
+        assert!(MediaSigning::from_env(&EnvMap::default()).is_err());
+        assert!(
+            MediaSigning::from_env(&EnvMap::from_pairs([
+                ("FLUXER_MEDIA_PROXY_SECRET_KEY", "legacy-secret"),
+                (ATTACHMENT_URL_SECRETS_VAR, "not base64!"),
+            ]))
+            .is_err()
+        );
+    }
+
     fn build_options() -> ResponseBuildOptions {
         ResponseBuildOptions {
             viewer_user_id: 1,
@@ -4257,12 +4484,13 @@ mod tests {
             message_history_cutoff_ms: None,
             can_read_message_history: true,
             media_endpoint: "https://media.example.com".to_owned(),
-            media_proxy_secret_key: "secret".to_owned(),
+            url_signing_key: b"secret".to_vec(),
             attachment_url_secret: Vec::new(),
             include_reactions: false,
             nonce: None,
             tts: false,
             include_hidden: false,
+            include_saved: false,
             threads_mask: false,
             excluded_types: Vec::new(),
             attachment_decay: true,
@@ -4271,8 +4499,9 @@ mod tests {
         }
     }
 
-    const SIGNATURE_VECTORS: &str =
-        include_str!("../../fluxer_common/src/testdata/attachment_url_signature_vectors.json");
+    const SIGNATURE_VECTORS: &str = include_str!(
+        "../../fluxer_common/rs/fluxer-common/src/testdata/attachment_url_signature_vectors.json"
+    );
     const SIGNED_CHANNEL_ID: i64 = 1_544_725_486_800_732_163;
     const SIGNED_ATTACHMENT_ID: i64 = 1_544_971_349_200_470_016;
     const SIGNED_FILENAME: &str = "cat.gif";

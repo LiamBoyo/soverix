@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
 import {MessageInteractionAuthService} from '@app/api/channel/services/interaction/MessageInteractionAuthService';
@@ -119,12 +119,14 @@ export class MessageInteractionService {
 		channelId,
 		beforeTimestamp,
 		limit,
+		includeSaved,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		beforeTimestamp?: Date;
 		limit?: number;
+		includeSaved: boolean;
 	}): Promise<{
 		items: Array<ChannelPinResponse>;
 		has_more: boolean;
@@ -135,7 +137,7 @@ export class MessageInteractionService {
 			viewer,
 			access: 'visitor_read',
 		});
-		const pins = await this.pinService.getChannelPins({authChannel, userId, beforeTimestamp, limit});
+		const pins = await this.pinService.getChannelPins({authChannel, userId, beforeTimestamp, limit, includeSaved});
 		const original = pins.items.map((item) => item.message as MessageResponse);
 		const messages = maskThreadArtifactsFor(viewer, authChannel.channel.guildId, original);
 		if (messages === original) return pins;
@@ -278,7 +280,11 @@ export class MessageInteractionService {
 		after?: UserID;
 	}): Promise<UserPage> {
 		const authChannel = await this.authService.getChannelAuthenticated({userId, channelId, viewer});
-		return this.pollVoteService.getVoters({authChannel, messageId, answerId, limit, after});
+		return this.pollVoteService.getVoters({authChannel, userId, messageId, answerId, limit, after});
+	}
+
+	removeOpenPollVotes(userId: UserID, guildId: GuildID | null): Promise<number> {
+		return this.pollVoteService.removeOpenVotes(userId, guildId);
 	}
 
 	private async startsNewConversation(channel: Channel, userId: UserID): Promise<boolean> {

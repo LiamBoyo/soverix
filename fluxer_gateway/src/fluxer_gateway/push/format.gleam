@@ -7,7 +7,7 @@ import fluxer_gateway/push/markdown.{
 }
 import fluxer_gateway/push/message.{
   type Author, type Embed, type Media, type Mention, type MessageData,
-  type Snapshot,
+  type Snapshot, EmbedField,
 }
 import gleam/bit_array
 import gleam/dict.{type Dict}
@@ -15,6 +15,7 @@ import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/set.{type Set}
 import gleam/string
 
@@ -58,16 +59,24 @@ fn truncate_preview(text: String) -> String {
 }
 
 pub fn preview(data: MessageData, context: PreviewContext) -> Preview {
-  case message.is_stage_start(data) {
-    True ->
-      Preview(
-        body: truncate_preview(
-          stage_start_preview(markdown.preview(data.content, context)),
-        ),
-        fields: [],
+  case message.is_stage_start(data), message.is_poll_result(data) {
+    True, _ ->
+      system_preview(
+        stage_start_preview(markdown.preview(data.content, context)),
       )
-    False -> message_preview(data, context)
+    False, True ->
+      system_preview(
+        poll_result_preview(markdown.preview(
+          poll_result_question(data.embeds),
+          context,
+        )),
+      )
+    False, False -> message_preview(data, context)
   }
+}
+
+fn system_preview(body: String) -> Preview {
+  Preview(body: truncate_preview(body), fields: [])
 }
 
 fn stage_start_preview(topic: String) -> String {
@@ -77,18 +86,50 @@ fn stage_start_preview(topic: String) -> String {
   }
 }
 
+fn poll_result_preview(question: String) -> String {
+  case question {
+    "" -> "Your poll has ended"
+    _ -> "Your poll has ended: " <> question
+  }
+}
+
+fn poll_result_question(embeds: List(Option(Embed))) -> String {
+  case embeds {
+    [Some(embed), ..] ->
+      list.find_map(embed.fields, fn(field) {
+        case field {
+          Some(EmbedField(name: Some("poll_question_text"), value: Some(text))) ->
+            Ok(text)
+          _ -> Error(Nil)
+        }
+      })
+      |> result.unwrap("")
+    _ -> ""
+  }
+}
+
 fn message_preview(data: MessageData, context: PreviewContext) -> Preview {
   case markdown.preview(data.content, context) {
     "" ->
       Preview(
         body: truncate_preview(fallback_preview(data, context)),
-        fields: fallback_fields(data),
+        fields: fallback_fields(data, context),
       )
     rendered -> Preview(body: truncate_preview(rendered), fields: [])
   }
 }
 
-fn fallback_fields(data: MessageData) -> List(#(String, Json)) {
+fn fallback_fields(
+  data: MessageData,
+  context: PreviewContext,
+) -> List(#(String, Json)) {
+  case data.poll_question {
+    Some(question) -> with_arg("poll", markdown.preview(question, context))
+    None -> media_fields(data)
+  }
+}
+
+fn media_fields(data: MessageData) -> List(#(String, Json)) {
   case data.stickers, data.attachments {
     [Some(sticker)], _ -> with_arg("sticker", sticker)
     [_, _, ..], _ ->
@@ -117,6 +158,7 @@ fn sticker_names(stickers: List(Option(String))) -> List(String) {
 
 fn fallback_preview(data: MessageData, context: PreviewContext) -> String {
   first_nonempty([
+    poll_preview(data.poll_question, context),
     sticker_preview(data.stickers),
     attachment_preview(data.attachments),
     embed_preview(data.embeds, context),
@@ -137,6 +179,13 @@ fn snapshot_preview(
         embed_preview(snapshot.embeds, context),
       ])
     _ -> ""
+  }
+}
+
+fn poll_preview(question: Option(String), context: PreviewContext) -> String {
+  case question {
+    Some(question) -> "Poll: " <> markdown.preview(question, context)
+    None -> ""
   }
 }
 

@@ -55,8 +55,8 @@ export class GuildMemberService {
 			previousSnapshot,
 			this.auditService.serializeMemberForAudit(updatedMember),
 		);
-		if (selfAssignable && changes.length === 0) return;
 		await this.eventService.dispatchGuildMemberUpdate({guildId, member: updatedMember, requestCache});
+		if (selfAssignable && changes.length === 0) return;
 		await this.refreshMemberSearchIndex(updatedMember);
 		await this.guildAuditLogService.record({
 			guildId,
@@ -436,6 +436,10 @@ export class GuildMemberService {
 		mentionsOnlyNotifications?: boolean;
 	}): Promise<GuildMember> {
 		return this.operationsService.addUserToGuild(params, this.eventService);
+	}
+
+	async restoreGatewayMember(params: {userId: UserID; guildId: GuildID; requestCache: RequestCache}): Promise<boolean> {
+		return this.operationsService.restoreGatewayMember(params, this.eventService);
 	}
 
 	async leaveGuild(

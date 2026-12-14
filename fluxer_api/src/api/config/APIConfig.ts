@@ -27,6 +27,7 @@ interface SmtpConfig {
 	username: string;
 	password: string;
 	tlsMode: SmtpTlsMode | null;
+	headers?: Record<string, string>;
 }
 
 interface APICachePurgeTarget {
@@ -131,7 +132,8 @@ export interface APIConfig {
 	mediaProxy: {
 		host: string;
 		port: number;
-		secretKey: string;
+		internalKey: string;
+		urlSigningKey: string;
 		uploadRelay: {
 			endpoint: string;
 			relaySecretBase64: string;
@@ -204,6 +206,7 @@ export interface APIConfig {
 		enabled: boolean;
 		provider: 'smtp' | 'none';
 		webhookSecret?: string;
+		sendgridWebhookPublicKey?: string;
 		fromEmail: string;
 		fromName: string;
 		replyToEmail: string;
@@ -214,7 +217,7 @@ export interface APIConfig {
 		fallback?: {
 			domains: Array<string>;
 			failover: boolean;
-			smtp: SmtpConfig & {headers?: Record<string, string>};
+			smtp: SmtpConfig;
 		};
 	};
 	blocklistFeeds: {
@@ -282,6 +285,7 @@ export interface APIConfig {
 		sessionTokens: AdminAccessMode;
 		apiKeyMaxDays: number;
 		serviceApiKeyIds: ReadonlySet<string>;
+		operatorSocketEnabled: boolean;
 	};
 	admin: {
 		oauthClientSecret?: string;
@@ -289,6 +293,8 @@ export interface APIConfig {
 		sso: {
 			issuer: string;
 			clientId: string;
+			subjects: ReadonlyMap<string, string>;
+			maxAuthAgeSeconds: number;
 		};
 	};
 	auth: {
@@ -354,6 +360,7 @@ export interface APIConfig {
 	discovery: {
 		enabled: boolean;
 		minMemberCount: number;
+		applicationsPaused: boolean;
 	};
 	paymentDisputes: {
 		closureEffectiveAt: Date | null;

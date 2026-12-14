@@ -75,16 +75,17 @@ export function MessageInteractionController(app: HonoApp) {
 			tags: 'Channels',
 		}),
 		async (ctx) => {
-			const userId = ctx.get('user').id;
+			const user = ctx.get('user');
 			const channelId = createChannelID(ctx.req.valid('param').channel_id);
-			const {limit, before} = ctx.req.valid('query');
+			const {limit, before, with_saved} = ctx.req.valid('query');
 			return ctx.json(
 				await ctx.get('channelService').interactions.getChannelPins({
 					viewer: viewerFromCtx(ctx),
-					userId,
+					userId: user.id,
 					channelId,
 					limit,
 					beforeTimestamp: before,
+					includeSaved: with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -455,7 +456,7 @@ export function MessageInteractionController(app: HonoApp) {
 			operationId: 'list_poll_answer_voters',
 			summary: 'List voters for a poll answer',
 			description:
-				'Returns the users who voted for a poll answer. On an anonymous poll this needs MANAGE_MESSAGES or SEE_VOTES_ON_ANONYMOUS_POLLS in a guild channel and fails with MISSING_PERMISSIONS otherwise. In a DM nobody can see who voted on an anonymous poll.',
+				'Returns the users who voted for a poll answer. It fails with MISSING_PERMISSIONS while results_visibility hides the counts from you. On an anonymous poll it works only when moderators_see_votes is true and you have SEE_VOTES_ON_ANONYMOUS_POLLS in the channel, and fails with MISSING_PERMISSIONS for everyone else.',
 			responseSchema: PollAnswerVotersResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

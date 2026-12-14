@@ -160,6 +160,20 @@ import {
 	type UserExtensionDataRow,
 } from '@app/api/database/types/ExtensionTypes';
 import {
+	FAVORITE_ITEM_COLUMNS,
+	FAVORITES_BUCKET_COLUMNS,
+	FAVORITES_FILE_COLUMNS,
+	FAVORITES_KEY_COLUMNS,
+	FAVORITES_SOURCE_COLUMNS,
+	FAVORITES_STATE_COLUMNS,
+	type FavoriteItemRow,
+	type FavoritesBucketRow,
+	type FavoritesFileRow,
+	type FavoritesKeyRow,
+	type FavoritesSourceRow,
+	type FavoritesStateRow,
+} from '@app/api/database/types/FavoritesTypes';
+import {
 	GUILD_DISCOVERY_BY_STATUS_COLUMNS,
 	GUILD_DISCOVERY_COLUMNS,
 	type GuildDiscoveryByStatusRow,
@@ -237,7 +251,9 @@ import {
 	type MessageReactionRow,
 	type MessageRow,
 	POLL_EXPIRY_COLUMNS,
+	POLL_VOTE_BY_USER_COLUMNS,
 	type PollExpiryRow,
+	type PollVoteByUserRow,
 	REPLY_BY_REFERENCED_MESSAGE_COLUMNS,
 	type ReplyByReferencedMessageRow,
 } from '@app/api/database/types/MessageTypes';
@@ -296,6 +312,14 @@ import {
 	USER_REPORT_SUBMISSION_BY_REPORTER_COLUMNS,
 	type UserReportSubmissionByReporterRow,
 } from '@app/api/database/types/ReportTypes';
+import {
+	SAVED_MESSAGE_ITEM_BUCKET_COLUMNS,
+	SAVED_MESSAGE_ITEM_COLUMNS,
+	SAVED_MESSAGE_SNAPSHOT_COLUMNS,
+	type SavedMessageItemBucketRow,
+	type SavedMessageItemRow,
+	type SavedMessageSnapshotRow,
+} from '@app/api/database/types/SavedMessageItemTypes';
 import {STAGE_INSTANCE_COLUMNS, type StageInstanceRow} from '@app/api/database/types/StageTypes';
 import {
 	ACTIVE_THREADS_BY_GUILD_COLUMNS,
@@ -852,6 +876,12 @@ export const MessagePollState = defineTable<
 	primaryKey: ['channel_id', 'bucket', 'message_id'],
 	partitionKey: ['channel_id', 'bucket'],
 });
+export const PollVotesByUser = defineTable<PollVoteByUserRow, 'user_id' | 'channel_id' | 'message_id', 'user_id'>({
+	name: 'poll_votes_by_user',
+	columns: POLL_VOTE_BY_USER_COLUMNS,
+	primaryKey: ['user_id', 'channel_id', 'message_id'],
+	partitionKey: ['user_id'],
+});
 export const PollExpiries = defineTable<PollExpiryRow, 'minute_bucket' | 'expires_at' | 'message_id', 'minute_bucket'>({
 	name: 'poll_expiries',
 	columns: POLL_EXPIRY_COLUMNS,
@@ -965,6 +995,27 @@ export const SavedMessages = defineTable<SavedMessageRow, 'user_id' | 'message_i
 	name: 'saved_messages',
 	columns: SAVED_MESSAGE_COLUMNS,
 	primaryKey: ['user_id', 'message_id'],
+});
+export const SavedMessageItems = defineTable<
+	SavedMessageItemRow,
+	'user_id' | 'bucket' | 'item_id',
+	'user_id' | 'bucket'
+>({
+	name: 'saved_message_items',
+	columns: SAVED_MESSAGE_ITEM_COLUMNS,
+	primaryKey: ['user_id', 'bucket', 'item_id'],
+	partitionKey: ['user_id', 'bucket'],
+});
+export const SavedMessageItemBuckets = defineTable<SavedMessageItemBucketRow, 'user_id' | 'bucket', 'user_id'>({
+	name: 'saved_message_item_buckets',
+	columns: SAVED_MESSAGE_ITEM_BUCKET_COLUMNS,
+	primaryKey: ['user_id', 'bucket'],
+	partitionKey: ['user_id'],
+});
+export const SavedMessageSnapshots = defineTable<SavedMessageSnapshotRow, 'user_id' | 'item_id'>({
+	name: 'saved_message_snapshots',
+	columns: SAVED_MESSAGE_SNAPSHOT_COLUMNS,
+	primaryKey: ['user_id', 'item_id'],
 });
 export const PushSubscriptions = defineTable<PushSubscriptionRow, 'user_id' | 'subscription_id'>({
 	name: 'push_subscriptions',
@@ -1362,6 +1413,43 @@ export const FavoriteMemes = defineTable<FavoriteMemeRow, 'user_id' | 'meme_id'>
 	name: 'favorite_memes',
 	columns: FAVORITE_MEME_COLUMNS,
 	primaryKey: ['user_id', 'meme_id'],
+});
+export const FavoriteItems = defineTable<FavoriteItemRow, 'user_id' | 'bucket' | 'item_id', 'user_id' | 'bucket'>({
+	name: 'favorite_items',
+	columns: FAVORITE_ITEM_COLUMNS,
+	primaryKey: ['user_id', 'bucket', 'item_id'],
+	partitionKey: ['user_id', 'bucket'],
+});
+export const FavoritesBuckets = defineTable<FavoritesBucketRow, 'user_id' | 'bucket', 'user_id'>({
+	name: 'favorites_buckets',
+	columns: FAVORITES_BUCKET_COLUMNS,
+	primaryKey: ['user_id', 'bucket'],
+	partitionKey: ['user_id'],
+});
+export const FavoritesKeys = defineTable<FavoritesKeyRow, 'user_id' | 'dedupe_key'>({
+	name: 'favorites_keys',
+	columns: FAVORITES_KEY_COLUMNS,
+	primaryKey: ['user_id', 'dedupe_key'],
+});
+export const FavoritesFiles = defineTable<FavoritesFileRow, 'user_id' | 'attachment_id'>({
+	name: 'favorites_files',
+	columns: FAVORITES_FILE_COLUMNS,
+	primaryKey: ['user_id', 'attachment_id'],
+});
+export const FavoritesSources = defineTable<
+	FavoritesSourceRow,
+	'attachment_id' | 'user_id' | 'item_id',
+	'attachment_id'
+>({
+	name: 'favorites_sources',
+	columns: FAVORITES_SOURCE_COLUMNS,
+	primaryKey: ['attachment_id', 'user_id', 'item_id'],
+	partitionKey: ['attachment_id'],
+});
+export const FavoritesState = defineTable<FavoritesStateRow, 'user_id'>({
+	name: 'favorites_state',
+	columns: FAVORITES_STATE_COLUMNS,
+	primaryKey: ['user_id'],
 });
 export const FavoriteMemesByMemeId = defineTable<FavoriteMemesByMemeIdRow, 'meme_id' | 'user_id'>({
 	name: 'favorite_memes_by_meme_id',

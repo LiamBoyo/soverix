@@ -5,7 +5,11 @@ import type {AgePolicyConfig, APIConfig, BlueskyOAuthConfig, TrustedCallerConfig
 import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {trimTrailingSlash} from '@app/api/utils/UrlUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import {parseUploadsTtlMs} from '@fluxer/config/src/ConfigLoader';
+import {
+	parseUploadsTtlMs,
+	resolveMediaProxyInternalKeys,
+	resolveMediaProxyUrlSigningKeys,
+} from '@fluxer/config/src/ConfigLoader';
 import type {MasterConfig} from '@fluxer/config/src/MasterConfig';
 import {EmailDeliveryModes} from '@fluxer/constants/src/AccountConfigConstants';
 import {smtpTlsModeFromSecure} from '@fluxer/constants/src/SmtpConstants';
@@ -53,6 +57,7 @@ function toSmtpConfig(
 		username: smtp.username,
 		password: smtp.password,
 		tlsMode: smtp.tls_mode ?? smtpTlsModeFromSecure(smtp.secure, smtp.port),
+		...(smtp.headers ? {headers: smtp.headers} : {}),
 	};
 }
 
@@ -327,7 +332,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			port: new URL(master.internal.media_proxy).port
 				? Number.parseInt(new URL(master.internal.media_proxy).port, 10)
 				: 80,
-			secretKey: master.services.media_proxy.secret_key,
+			internalKey: resolveMediaProxyInternalKeys(master)[0].secret,
+			urlSigningKey: resolveMediaProxyUrlSigningKeys(master)[0].secret,
 			uploadRelay: {
 				endpoint: trimTrailingSlash(uploadRelayConfig.endpoint),
 				relaySecretBase64: uploadRelaySecretBase64,
@@ -394,6 +400,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		email: {
 			...resolveEnvEmailSwitch(master.integrations.email),
 			webhookSecret: master.integrations.email.webhook_secret ?? undefined,
+			sendgridWebhookPublicKey: master.integrations.email.sendgrid_webhook_public_key || undefined,
 			fromEmail: master.integrations.email.from_email,
 			fromName: master.integrations.email.from_name,
 			replyToEmail: master.integrations.email.reply_to_email,
@@ -405,10 +412,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 				? {
 						domains: master.integrations.email.fallback.domains,
 						failover: master.integrations.email.fallback.failover ?? false,
-						smtp: {
-							...toSmtpConfig(master.integrations.email.fallback.smtp),
-							headers: master.integrations.email.fallback.smtp.headers,
-						},
+						smtp: toSmtpConfig(master.integrations.email.fallback.smtp),
 					}
 				: undefined,
 		},
@@ -483,6 +487,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			sessionTokens: master.services.api.admin_access.session_tokens,
 			apiKeyMaxDays: master.services.api.admin_access.api_key_max_days,
 			serviceApiKeyIds: new Set(master.services.api.admin_access.service_api_key_ids),
+			operatorSocketEnabled: master.services.api.admin_access.operator_socket_enabled,
 		},
 		admin: {
 			oauthClientSecret: master.services.admin.oauth_client_secret,
@@ -490,6 +495,13 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 			sso: {
 				issuer: master.services.admin.sso.issuer,
 				clientId: master.services.admin.sso.client_id,
+				subjects: new Map(
+					master.services.admin.sso.subjects.map((entry) => {
+						const separator = entry.indexOf(':');
+						return [entry.slice(0, separator), entry.slice(separator + 1)];
+					}),
+				),
+				maxAuthAgeSeconds: master.services.admin.sso.max_auth_age_seconds,
 			},
 		},
 		auth: {
@@ -555,6 +567,7 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		discovery: {
 			enabled: master.discovery.enabled,
 			minMemberCount: master.discovery.min_member_count,
+			applicationsPaused: master.discovery.applications_paused,
 		},
 		paymentDisputes: {
 			closureEffectiveAt: parseOptionalIsoInstant(

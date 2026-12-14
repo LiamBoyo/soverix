@@ -70,6 +70,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <dt>`FLUXER_GATEWAY_RPC_AUTH_TOKEN`</dt>
 <dd>The token the api, worker, gateway and push services use to authenticate internal calls to each other. Keep it secret.</dd>
 </div>
+<div class="flx-setting" id="fluxer_media_proxy_internal_keys">
+<dt>`FLUXER_MEDIA_PROXY_INTERNAL_KEYS`</dt>
+<dd>Keys the API and workers use to call the media proxy's internal endpoints, as `id:secret` pairs separated by commas, newest first. The media proxy accepts every key in the list and callers use the first, so you can add a new key, roll, then remove the old one without downtime. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
+</div>
 <div class="flx-setting" id="fluxer_media_proxy_secret_key">
 <dt>`FLUXER_MEDIA_PROXY_SECRET_KEY`</dt>
 <dd>The key that signs the `/external/` URLs for third-party media, such as link preview images and GIF results. The API also uses it to call the media proxy's internal endpoints. It doesn't sign uploaded attachments, which use `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64`. Changing it doesn't affect anything stored, but proxy URLs that were already handed out stop working, such as link preview images in clients that are open, until they reload. Keep the value secret.</dd>
@@ -77,6 +81,10 @@ Fluxer creates these on its first start and keeps them in its data folder, so ba
 <div class="flx-setting" id="fluxer_media_proxy_upload_relay_secret_base64">
 <dt>`FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64`</dt>
 <dd>The key that signs upload relay tokens, as standard base64 that decodes to at least 32 bytes. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_media_proxy_url_signing_keys">
+<dt>`FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS`</dt>
+<dd>Keys that sign the `/external/` media URLs, as `id:secret` pairs separated by commas, newest first. New URLs use the first key and the media proxy accepts every key in the list, so URLs signed with an older key keep working until you remove it. Saved favorites store signed URLs, so keep old keys listed. When it's empty, Fluxer uses `FLUXER_MEDIA_PROXY_SECRET_KEY`. Keep the value secret.</dd>
 </div>
 <div class="flx-setting" id="fluxer_profile_pseudonym_secret">
 <dt>`FLUXER_PROFILE_PSEUDONYM_SECRET`</dt>
@@ -187,7 +195,7 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 </div>
 <div class="flx-setting" id="fluxer_public_origin">
 <dt>`FLUXER_PUBLIC_ORIGIN`</dt>
-<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path or trailing slash, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID, the default sender and VAPID contact addresses and the gateway still use `FLUXER_DOMAIN`.</dd>
+<dd>The origin browsers use to open the instance, as a scheme, host and optional port with no path, such as `https://chat.example.com:8443`. When it's set, the default public addresses of the api, gateway, worker and other services come from it. Keep `FLUXER_DOMAIN` set to the same host. The edge site address, the passkey relying party ID and the default sender and VAPID contact addresses still use `FLUXER_DOMAIN`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_public_scheme">
 <dt>`FLUXER_PUBLIC_SCHEME`</dt>
@@ -373,6 +381,21 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 <div class="flx-setting" id="fluxer_voice_stage_relay_url">
 <dt>`FLUXER_VOICE_STAGE_RELAY_URL`</dt>
 <dd>The URL the API uses for the stage relay, which forwards speakers in large stage channels to extra voice rooms for listeners. To run more than one relay, list each one's own URL, separated by commas. Each stage then uses one relay, and moves to another when its relay stops. Fluxer doesn't start the relay itself. When it's empty, or `FLUXER_VOICE_STAGE_RELAY_SECRET` is empty, stage listeners join only the stage's own voice room, up to the larger of "Listeners in the main room" and "Listeners per audience room" under Stage channels in the admin panel.</dd>
+</div>
+</dl>
+
+## Folders
+
+<dl class="flx-settings">
+<div class="flx-setting" id="fluxer_data_dir">
+<dt>`FLUXER_DATA_DIR`</dt>
+<dd class="flx-setting-default">Default `/var/lib/fluxer`</dd>
+<dd>The folder for the database, uploads, search index, passwords and keys. Create it for the account Fluxer runs as before you start Fluxer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`. See [Keep data on another disk](/operator/configuration/#keep-data-on-another-disk).</dd>
+</div>
+<div class="flx-setting" id="runtime_directory">
+<dt>`RUNTIME_DIRECTORY`</dt>
+<dd class="flx-setting-default">Default `/run/fluxer`</dd>
+<dd>The folder for Fluxer's sockets. Under systemd, `RuntimeDirectory=` in the unit sets it. Fluxer's sockets go in this folder, and Linux allows at most 107 characters in a socket path. Keep the path at 86 characters or fewer. `fluxerd health`, `ps`, `logs` and `ctl` read it from the shell and not from `fluxer.env`.</dd>
 </div>
 </dl>
 
@@ -853,6 +876,14 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <dt>`FLUXER_EMAIL_REPLY_TO_EMAIL`</dt>
 <dd>The address replies go to, sent as the Reply-To header on every email, such as `support@example.com`. When it's empty, Fluxer sends no Reply-To header.</dd>
 </div>
+<div class="flx-setting" id="fluxer_email_sendgrid_webhook_public_key">
+<dt>`FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY`</dt>
+<dd>The verification key SendGrid shows for a Signed Event Webhook, which Fluxer uses to check bounce, drop and spam report events sent to `/webhooks/sendgrid`. Paste the key as SendGrid shows it. When it's empty, Fluxer turns those webhooks away.</dd>
+</div>
+<div class="flx-setting" id="fluxer_email_smtp_headers">
+<dt>`FLUXER_EMAIL_SMTP_HEADERS`</dt>
+<dd>Extra headers added to every message sent through your SMTP server, as a JSON object that maps header names to string values, such as an `X-SMTPAPI` header for SendGrid. They are not sent when the admin panel points email at a different SMTP host. Core headers such as From, To, Subject and Reply-To can't be set here.</dd>
+</div>
 <div class="flx-setting" id="fluxer_email_smtp_host">
 <dt>`FLUXER_EMAIL_SMTP_HOST`</dt>
 <dd>The hostname of your SMTP server.</dd>
@@ -1322,6 +1353,15 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <dt>`FLUXER_IP_BAN_REFRESH_INTERVAL_MS`</dt>
 <dd>How often the API reloads its IP ban list, in milliseconds. When it's empty, the API uses `300000`. A value of `0` turns the periodic reload off.</dd>
 </div>
+<div class="flx-setting" id="fluxer_operator_socket_enabled">
+<dt>`FLUXER_OPERATOR_SOCKET_ENABLED`</dt>
+<dd class="flx-setting-default">Default `true`</dd>
+<dd>Whether the api listens on its operator socket, which serves admin routes with full access to anyone on the same machine who can open the socket. Use `true` or `false`. Self-hosted instances need it, since `rexctl setup`, the other rexctl admin commands and the `fluxerd` commands that manage accounts and voice all talk to Fluxer through it. With `false`, the api never creates the socket, and the one-time sign-in link for accounts with full admin access can't be made.</dd>
+</div>
+<div class="flx-setting" id="fluxer_payment_dispute_closure_effective_at">
+<dt>`FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT`</dt>
+<dd>The time from which staff can find a payment dispute unjustified, as an ISO 8601 instant such as `2026-11-01T16:00:00Z`. Set it to when your terms started to allow closing an account over a dispute. It applies only when both the payment and the dispute are on or after this time. A dispute found unjustified warns the account, and the account is closed if the dispute ends with the money returned. When it's empty, staff can still review disputes and find them justified.</dd>
+</div>
 <div class="flx-setting" id="fluxer_trust_client_ip_header">
 <dt>`FLUXER_TRUST_CLIENT_IP_HEADER`</dt>
 <dd class="flx-setting-default">Default `true`</dd>
@@ -1397,6 +1437,10 @@ Fluxer uses the product name, images, theme colour and status page links set her
 <div class="flx-setting" id="fluxer_deletion_grace_period_hours">
 <dt>`FLUXER_DELETION_GRACE_PERIOD_HOURS`</dt>
 <dd>How many hours a deleted account can still be recovered before Fluxer removes it. When it's empty, Fluxer uses `336`, which is 14 days.</dd>
+</div>
+<div class="flx-setting" id="fluxer_discovery_applications_paused">
+<dt>`FLUXER_DISCOVERY_APPLICATIONS_PAUSED`</dt>
+<dd>Whether applications to discovery are paused. Use `true` or `false`. With `true`, communities can't apply to discovery or edit their listing, and the apps show that applications are paused. Listed communities stay listed and can still withdraw. When it's empty, Fluxer uses `false`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_discovery_enabled">
 <dt>`FLUXER_DISCOVERY_ENABLED`</dt>
@@ -1978,3 +2022,7 @@ Every setting also takes its value from a file, such as a Docker or Kubernetes s
 1. Set `NAME_FILE` to the path of the file.
 2. Leave `NAME` unset. Fluxer refuses to start when both have a value.
 3. Let the account Fluxer runs as read the file.
+
+## Settings for one part
+
+To give one part of Fluxer its own value, put `FLUXER_NATIVE_`, the part's name and two underscores before the setting's name. Write the part's name in capitals with `_` for `-`, as in `FLUXER_NATIVE_MEDIA_PROXY__RUST_LOG=debug`. The parts are named as in the settings above, such as `api`, `media-proxy` or `messages`. That part uses this value, and the other parts keep the plain setting. With rexctl, set it with `rexctl config set`.

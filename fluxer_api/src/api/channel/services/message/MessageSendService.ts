@@ -49,6 +49,7 @@ import type {MessageAttachment, MessageEmbed, MessageReference} from '@app/api/d
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {accountPollsActive, webhookPollsActive} from '@app/api/experiment/PollsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {GatewayChannelMention, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -247,7 +248,7 @@ export class MessageSendService {
 			hasPermission(Permissions.MENTION_EVERYONE),
 			hasPermission(Permissions.ATTACH_FILES),
 		]);
-		const hasFavoriteMeme = data.favorite_meme_id != null;
+		const hasFavoriteMeme = data.favorite_meme_id != null || data.favorite_item_id != null;
 		const hasUploadedAttachments = this.attachmentsToProcess(data.attachments) !== undefined;
 		if (data.embeds && data.embeds.length > 0 && !canEmbedLinks) {
 			throw new MissingPermissionsError();
@@ -290,7 +291,12 @@ export class MessageSendService {
 	}
 
 	private assertForwardableReference(isForwardMessage: boolean, referencedMessage: Message | null): void {
-		if (isForwardMessage && referencedMessage?.poll) {
+		if (
+			isForwardMessage &&
+			(referencedMessage?.poll ||
+				referencedMessage?.type === MessageTypes.POLL_RESULT ||
+				referencedMessage?.messageSnapshots?.[0]?.type === MessageTypes.POLL_RESULT)
+		) {
 			throw new CannotForwardPollError();
 		}
 		if (isForwardMessage && referencedMessage?.type === MessageTypes.THREAD_CREATED) {
@@ -617,11 +623,13 @@ export class MessageSendService {
 	}> {
 		const attachmentsToProcess = this.attachmentsToProcess(data.attachments);
 		let favoriteMemeAttachment: MessageAttachment | undefined;
-		if (data.favorite_meme_id) {
+		const savedItemId = data.favorite_item_id ?? data.favorite_meme_id;
+		if (savedItemId) {
 			favoriteMemeAttachment = await this.deps.operationsHelpers.processFavoriteMeme({
 				user,
 				channelId,
-				favoriteMemeId: data.favorite_meme_id,
+				favoriteMemeId: savedItemId,
+				viaFavorites: data.favorite_item_id != null,
 			});
 		}
 		return {attachmentsToProcess, favoriteMemeAttachment};
@@ -1028,6 +1036,11 @@ export class MessageSendService {
 					void enqueueDeferredEmbeds().catch((error) => {
 						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
 					});
+					void Promise.resolve()
+						.then(() => getFavorites().service.touchSentCopies(user.id, data.content))
+						.catch((error) => {
+							Logger.warn({error, messageId: messageId.toString()}, 'Failed to keep sent favorite copies');
+						});
 					if (authChannel.thread) enqueueThreadSearchSync(channel.id, {activity: true});
 					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
 						this.deps.searchService.indexMessage(message, user.isBot);
@@ -1218,6 +1231,7 @@ export class MessageSendService {
 								channel,
 								guildFeatures: guild?.features ?? null,
 								author: null,
+								webhookId: webhook.id,
 								createdAt: snowflakeToDate(messageId),
 							})
 						: undefined;

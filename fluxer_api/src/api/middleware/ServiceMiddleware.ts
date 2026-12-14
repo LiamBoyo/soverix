@@ -22,6 +22,7 @@ import {ConnectionService} from '@app/api/connection/ConnectionService';
 import {OAuthConnectionService} from '@app/api/connection/OAuthConnectionService';
 import {FavoriteMemeRequestService} from '@app/api/favorite_meme/FavoriteMemeRequestService';
 import {FavoriteMemeService} from '@app/api/favorite_meme/FavoriteMemeService';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {GuildVisitService} from '@app/api/guild/visits/GuildVisitService';
 import {DisabledLiveKitService} from '@app/api/infrastructure/DisabledLiveKitService';
@@ -97,6 +98,7 @@ import {
 	getReadStateRequestService,
 	getReadStateService,
 	getReportRepository,
+	getSendGridWebhookService,
 	getStorageService,
 	getStoredSecretVerifier,
 	getStreamPreviewService,
@@ -705,7 +707,9 @@ class RequestServices implements RequestScopedServices {
 	}
 
 	get favoriteMemeRequestService(): FavoriteMemeRequestService {
-		this.cachedFavoriteMemeRequestService ??= new FavoriteMemeRequestService(this.favoriteMemeService);
+		this.cachedFavoriteMemeRequestService ??= new FavoriteMemeRequestService(this.favoriteMemeService, () =>
+			getFavorites(this.channelService),
+		);
 		return this.cachedFavoriteMemeRequestService;
 	}
 
@@ -951,6 +955,7 @@ class RequestServices implements RequestScopedServices {
 			getUserCacheService(),
 			this.liveKitWebhookService ?? null,
 			getSweegoWebhookService(),
+			getSendGridWebhookService(),
 			this.gatewayService,
 		);
 		return this.cachedWebhookRequestService;

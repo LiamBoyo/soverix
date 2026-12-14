@@ -159,6 +159,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `DISCOVERY_ALREADY_APPLIED` | This community has already applied to be listed in Explore |
 | `DISCOVERY_APPLICATION_ALREADY_REVIEWED` | This application to Explore has already been reviewed |
 | `DISCOVERY_APPLICATION_NOT_FOUND` | The application to Explore wasn't found |
+| `DISCOVERY_APPLICATIONS_PAUSED` | Applications to Explore are paused right now |
 | `DISCOVERY_DISABLED` | Explore isn't available on this instance |
 | `DISCOVERY_INSUFFICIENT_MEMBERS` | This community doesn't have enough members to be listed in Explore |
 | `DISCOVERY_NOT_DISCOVERABLE` | This community isn't listed in Explore |
@@ -288,7 +289,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MISSING_ACCESS` | You don't have access to this resource or feature |
 | `MISSING_ACL` | Missing ACL |
 | `MISSING_AUTHORIZATION` | Missing or invalid authorization header |
-| `MISSING_OAUTH_SCOPE` | The requested scope isn't supported or you don't have permission to request it |
+| `MISSING_OAUTH_SCOPE` | This token doesn't have the OAuth2 scope this request needs |
 | `MISSING_PERMISSIONS` | You don't have the permissions required to perform this action |
 | `NEW_CONVERSATIONS_LIMITED` | You can't start new conversations right now |
 | `NOT_A_BOT_APPLICATION` | This application isn't a bot |
@@ -301,7 +302,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `NO_PASSKEYS_REGISTERED` | No passkeys are registered |
 | `NO_PENDING_DELETION` | Invalid request |
 | `NO_TAGS_AVAILABLE_TO_NON_MODERATORS` | A tag is required, but only moderators can apply the tags in this channel |
-| `NO_USERS_WITH_FLUXERTAG_EXIST` | There are too many users with this username |
+| `NO_USERS_WITH_FLUXERTAG_EXIST` | No user has that username and tag |
 | `NSFW_CONTENT_AGE_RESTRICTED` | This mature content isn't available to your account |
 | `PASSKEY_AUTHENTICATION_FAILED` | Passkey authentication failed |
 | `PASSKEY_CONFIRMATION_REQUIRED` | Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication |
@@ -311,7 +312,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `POLL_EXPIRED` | This poll has ended |
 | `POLLS_UNAVAILABLE` | Polls aren't available for your account |
 | `POLL_VOTE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
-| `PREMIUM_PURCHASE_BLOCKED` | No active subscription |
+| `PREMIUM_PURCHASE_BLOCKED` | You can't make this purchase right now |
 | `PREVIEW_MUST_BE_JPEG` | Preview must be JPEG |
 | `PROCESSING_FAILED` | We couldn't process the request |
 | `PROFILE_EMAIL_VERIFICATION_REQUIRED` | Email verification is required for this action |
@@ -352,6 +353,9 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `STAGE_REQUEST_QUEUE_FULL` | Too many people are asking to speak in this stage |
 | `STAGE_SPEAKERS_FULL` | This stage has the most speakers it can have |
 | `STAGE_UNAVAILABLE` | Stages are unavailable right now. Try again later |
+| `FAVORITE_ITEM_UNAVAILABLE` | The original of this favorite is no longer available |
+| `FAVORITE_FILE_MISMATCH` | That file isn't the one this favorite had |
+| `FAVORITES_UNAVAILABLE` | Favorites isn't available yet |
 | `STREAM_KEY_CHANNEL_MISMATCH` | Stream key channel mismatch |
 | `STREAM_KEY_SCOPE_MISMATCH` | Stream key scope mismatch |
 | `STRIPE_BILLING_CYCLE_CHANGE_NEEDS_RESUBSCRIBE` | A Pix or UPI subscription can't switch between monthly and yearly |
@@ -417,6 +421,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `UNKNOWN_ROLE` | Role wasn't found |
 | `UNKNOWN_SIGN_IN_TICKET` | This sign-in attempt has expired |
 | `UNKNOWN_STAGE_INSTANCE` | Unknown stage instance |
+| `UNKNOWN_FAVORITE_ITEM` | That favorite wasn't found |
 | `UNKNOWN_STICKER` | Unknown sticker |
 | `UNKNOWN_THREAD_MEMBER` | Thread member wasn't found |
 | `UNKNOWN_USER` | User wasn't found |
@@ -466,6 +471,7 @@ These are the values of `code` inside `errors`.
 | `ALL_CHANNELS_MUST_BELONG_TO_GUILD` | All channels must belong to this community |
 | `ANIMATED_AVATARS_REQUIRE_PREMIUM` | Animated avatars require Premium |
 | `ANIMATED_GUILD_BANNER_REQUIRES_FEATURE` | Animated community banner requires ANIMATED_BANNER feature |
+| `ANONYMOUS_POLL_IN_DM_NOT_ALLOWED` | A poll in a direct message with one person can't be anonymous |
 | `ATTACHMENTS_NOT_ALLOWED_FOR_MESSAGE` | Attachments aren't allowed for this message |
 | `ATTACHMENT_ID_NOT_FOUND_IN_MESSAGE` | Attachment with ID {attachmentId} wasn't found in the message |
 | `ATTACHMENT_MUST_BE_IMAGE` | Attachment "{filename}" must be an image file (png, jpg, jpeg, webp, or gif) |

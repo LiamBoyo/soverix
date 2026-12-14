@@ -163,12 +163,14 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_EMAIL_REPLY_TO_EMAIL":                           "${FLUXER_EMAIL_REPLY_TO_EMAIL:-}",
 	"FLUXER_EMAIL_APP_BASE_URL":                             "${FLUXER_EMAIL_APP_BASE_URL:-}",
 	"FLUXER_EMAIL_WEBHOOK_SECRET":                           "${FLUXER_EMAIL_WEBHOOK_SECRET:-}",
+	"FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY":              "${FLUXER_EMAIL_SENDGRID_WEBHOOK_PUBLIC_KEY:-}",
 	"FLUXER_EMAIL_SMTP_HOST":                                "${FLUXER_EMAIL_SMTP_HOST:-}",
 	"FLUXER_EMAIL_SMTP_PORT":                                "${FLUXER_EMAIL_SMTP_PORT:-}",
 	"FLUXER_EMAIL_SMTP_USERNAME":                            "${FLUXER_EMAIL_SMTP_USERNAME:-}",
 	"FLUXER_EMAIL_SMTP_PASSWORD":                            "${FLUXER_EMAIL_SMTP_PASSWORD:-}",
 	"FLUXER_EMAIL_SMTP_TLS_MODE":                            "${FLUXER_EMAIL_SMTP_TLS_MODE:-}",
 	"FLUXER_EMAIL_SMTP_SECURE":                              "${FLUXER_EMAIL_SMTP_SECURE:-}",
+	"FLUXER_EMAIL_SMTP_HEADERS":                             "${FLUXER_EMAIL_SMTP_HEADERS:-}",
 	"FLUXER_EMAIL_OUTBOX_TEMPLATES":                         "${FLUXER_EMAIL_OUTBOX_TEMPLATES:-}",
 	"FLUXER_EMAIL_FALLBACK_DOMAINS":                         "${FLUXER_EMAIL_FALLBACK_DOMAINS:-}",
 	"FLUXER_EMAIL_FALLBACK_FAILOVER":                        "${FLUXER_EMAIL_FALLBACK_FAILOVER:-}",
@@ -201,6 +203,7 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_PREMIUM_PRODUCT_NAME":                           "${FLUXER_PREMIUM_PRODUCT_NAME:-}",
 	"FLUXER_PREMIUM_INFO_URL":                               "${FLUXER_PREMIUM_INFO_URL:-}",
 	"FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION":                "${FLUXER_PREMIUM_UPI_MANDATE_DESCRIPTION:-}",
+	"FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT":           "${FLUXER_PAYMENT_DISPUTE_CLOSURE_EFFECTIVE_AT:-}",
 	"FLUXER_API_TRUSTED_CALLERS":                            "${FLUXER_API_TRUSTED_CALLERS:-}",
 	"FLUXER_CLAMAV_ENABLED":                                 "${FLUXER_CLAMAV_ENABLED:-}",
 	"FLUXER_CLAMAV_HOST":                                    "${FLUXER_CLAMAV_HOST:-}",
@@ -223,6 +226,7 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_AUTO_JOIN_INVITE_CODE":                          "${FLUXER_AUTO_JOIN_INVITE_CODE:-}",
 	"FLUXER_DISCOVERY_ENABLED":                              "${FLUXER_DISCOVERY_ENABLED:-}",
 	"FLUXER_DISCOVERY_MIN_MEMBER_COUNT":                     "${FLUXER_DISCOVERY_MIN_MEMBER_COUNT:-}",
+	"FLUXER_DISCOVERY_APPLICATIONS_PAUSED":                  "${FLUXER_DISCOVERY_APPLICATIONS_PAUSED:-}",
 	"FLUXER_DELETION_GRACE_PERIOD_HOURS":                    "${FLUXER_DELETION_GRACE_PERIOD_HOURS:-}",
 	"FLUXER_REPORT_RETENTION_DAYS":                          "${FLUXER_REPORT_RETENTION_DAYS:-}",
 	"FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS":                  "${FLUXER_LAST_ACTIVE_IP_RETENTION_DAYS:-}",
@@ -264,6 +268,8 @@ var fluxerEnv = with(postgresEnv, map[string]string{
 	"FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS":             "${FLUXER_PASSKEY_ADDITIONAL_ALLOWED_ORIGINS:-${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN:-}}}",
 	"FLUXER_GATEWAY_RPC_AUTH_TOKEN":                         "${FLUXER_GATEWAY_RPC_AUTH_TOKEN:-}",
 	"FLUXER_MEDIA_PROXY_SECRET_KEY":                         "${FLUXER_MEDIA_PROXY_SECRET_KEY:-}",
+	"FLUXER_MEDIA_PROXY_INTERNAL_KEYS":                      "${FLUXER_MEDIA_PROXY_INTERNAL_KEYS:-}",
+	"FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS":                   "${FLUXER_MEDIA_PROXY_URL_SIGNING_KEYS:-}",
 	"FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64":         "${FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64:-}",
 	"FLUXER_ADMIN_SECRET_KEY_BASE":                          "${FLUXER_ADMIN_SECRET_KEY_BASE:-}",
 	"FLUXER_ADMIN_OAUTH_CLIENT_SECRET":                      "${FLUXER_ADMIN_OAUTH_CLIENT_SECRET:-}",
@@ -350,6 +356,7 @@ var childEnv = map[string]map[string]string{
 		"FLUXER_API_EMBEDDED_WORKER":                       "${FLUXER_API_EMBEDDED_WORKER:-false}",
 		"FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64": "${FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64:-}",
 		"FLUXER_UNFURL_ENABLED":                            "${FLUXER_UNFURL_ENABLED:-true}",
+		"FLUXER_OPERATOR_SOCKET_ENABLED":                   "${FLUXER_OPERATOR_SOCKET_ENABLED:-true}",
 	}),
 
 	spec.Gateway: with(fluxerEnv, map[string]string{
@@ -492,9 +499,10 @@ var childEnv = map[string]map[string]string{
 	}),
 
 	spec.Messages: with(rustEnv, map[string]string{
-		"FLUXER_SVC_NAME":                 "messages",
-		"FLUXER_SVC_MODE":                 "combined",
-		"FLUXER_POSTGRES_MAX_CONNECTIONS": "${FLUXER_MESSAGES_POSTGRES_MAX_CONNECTIONS:-20}",
+		"FLUXER_SVC_NAME":                                  "messages",
+		"FLUXER_SVC_MODE":                                  "combined",
+		"FLUXER_POSTGRES_MAX_CONNECTIONS":                  "${FLUXER_MESSAGES_POSTGRES_MAX_CONNECTIONS:-20}",
+		"FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64": "${FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64:-}",
 	}),
 
 	spec.Unfurl: with(rustEnv, map[string]string{
@@ -618,7 +626,7 @@ var directSettings = map[string]direct{
 	spec.UpgradeCommandEnv:       {"", []string{UpdateReader}},
 }
 
-var secretParts = []string{"PASSWORD", "SECRET", "_TOKEN", "PRIVATE_KEY", "COOKIE", "API_KEY", "PROXY_KEY", "BLUESKY_KEYS", "SECRETS_BASE64", "TRUSTED_CALLERS", "SIGNING_KEY", "MASTER_KEY"}
+var secretParts = []string{"PASSWORD", "SECRET", "_TOKEN", "PRIVATE_KEY", "COOKIE", "API_KEY", "PROXY_KEY", "BLUESKY_KEYS", "SECRETS_BASE64", "TRUSTED_CALLERS", "SIGNING_KEY", "MASTER_KEY", "INTERNAL_KEYS"}
 
 func secretName(name string) bool {
 	return slices.ContainsFunc(secretParts, func(p string) bool { return strings.Contains(name, p) })

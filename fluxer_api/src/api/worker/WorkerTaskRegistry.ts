@@ -9,6 +9,7 @@ import bulkDeleteMessagesForUsers from '@app/api/worker/tasks/admin_bulk/BulkDel
 import bulkScheduleUserDeletion from '@app/api/worker/tasks/admin_bulk/BulkScheduleUserDeletion';
 import bulkUpdateGuildFeatures from '@app/api/worker/tasks/admin_bulk/BulkUpdateGuildFeatures';
 import bulkUpdateUserFlags from '@app/api/worker/tasks/admin_bulk/BulkUpdateUserFlags';
+import backfillFavoriteCopyDecay from '@app/api/worker/tasks/BackfillFavoriteCopyDecay';
 import batchGuildAuditLogMessageDeletes from '@app/api/worker/tasks/BatchGuildAuditLogMessageDeletes';
 import bulkDeleteSelfMessagesImmediate from '@app/api/worker/tasks/BulkDeleteSelfMessagesImmediate';
 import bulkDeleteUserMessages from '@app/api/worker/tasks/BulkDeleteUserMessages';
@@ -26,6 +27,16 @@ import expireAttachments from '@app/api/worker/tasks/ExpireAttachments';
 import expireReportSnapshots from '@app/api/worker/tasks/ExpireReportSnapshots';
 import expireStaleJobs from '@app/api/worker/tasks/ExpireStaleJobs';
 import extractEmbeds from '@app/api/worker/tasks/ExtractEmbeds';
+import {
+	favoritesApplyGifSync,
+	favoritesBackfillSweep,
+	favoritesBackfillUser,
+	favoritesCheckSources,
+	favoritesGifMirror,
+	favoritesReindexUser,
+	favoritesResolveItem,
+	favoritesSourcesGone,
+} from '@app/api/worker/tasks/FavoritesTasks';
 import flushUserActivityBuffer from '@app/api/worker/tasks/FlushUserActivityBuffer';
 import guildProcessDeletion from '@app/api/worker/tasks/GuildProcessDeletion';
 import {
@@ -46,7 +57,7 @@ import mentionFanoutSnapshot from '@app/api/worker/tasks/MentionFanoutSnapshot';
 import mentionGuildRunner from '@app/api/worker/tasks/MentionGuildRunner';
 import messageShred from '@app/api/worker/tasks/MessageShred';
 import notifyRegistrationApprovers from '@app/api/worker/tasks/NotifyRegistrationApprovers';
-import {finalizePoll, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
+import {finalizePoll, removeOpenPollVotes, scanPollExpiries} from '@app/api/worker/tasks/PollTasks';
 import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
 import processCachePurgeQueue from '@app/api/worker/tasks/ProcessCachePurgeQueue';
 import processExpiredPremiumSweep from '@app/api/worker/tasks/ProcessExpiredPremiumSweep';
@@ -61,6 +72,7 @@ import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
 import refreshSearchIndex from '@app/api/worker/tasks/RefreshSearchIndex';
 import relayBillingEvent from '@app/api/worker/tasks/RelayBillingEvent';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
+import {savedMessageIndex, savedMessagesBackfillSweep} from '@app/api/worker/tasks/SavedMessageTasks';
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
@@ -119,6 +131,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	endUnassignedGuildVisits: endUnassignedGuildVisitsTask,
 	expireAttachments,
 	finalizePoll,
+	removeOpenPollVotes,
 	scanPollExpiries,
 	expireReportSnapshots,
 	expireStaleJobs,
@@ -147,6 +160,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	processPendingBulkMessageDeletions,
 	processPremiumStateReconciliationQueue,
 	reconcileAttachmentDecay,
+	backfillFavoriteCopyDecay,
 	reconcileUserPayments,
 	prunePostgresKvTtl,
 	sweepFilesystemStorage,
@@ -157,6 +171,16 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	seedThreadPermissions,
 	scanBillingNotices,
 	sendBillingEmail,
+	favoritesApplyGifSync,
+	favoritesBackfillSweep,
+	favoritesBackfillUser,
+	favoritesCheckSources,
+	favoritesGifMirror,
+	favoritesReindexUser,
+	favoritesResolveItem,
+	favoritesSourcesGone,
+	savedMessageIndex,
+	savedMessagesBackfillSweep,
 	sendEmail,
 	removeChannelFollowers,
 	sendSystemDm,

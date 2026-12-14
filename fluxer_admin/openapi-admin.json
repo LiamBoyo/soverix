@@ -6752,7 +6752,7 @@
 					}
 				},
 				"summary": "List payment dispute reviews",
-				"description": "Lists Operator Pass and Plutonium payment dispute reviews, newest first. Requires the USER_LOOKUP permission.",
+				"description": "Lists payment dispute reviews, newest first. Requires the USER_LOOKUP permission.",
 				"security": [{"adminApiKey": []}]
 			}
 		},
@@ -15500,7 +15500,7 @@
 				"type": "object",
 				"properties": {
 					"dispute_id": {"type": "string", "description": "Stripe dispute ID"},
-					"product": {"allOf": [{"$ref": "#/components/schemas/AdminPaymentDisputeProductSchema"}]},
+					"product": {"type": "string", "description": "Product the disputed payment was for"},
 					"order_id": {
 						"type": "string",
 						"description": "Disputed order: the checkout session, or the invoice or payment intent of a renewal"
@@ -15587,7 +15587,7 @@
 					},
 					"perks_removed_at": {
 						"nullable": true,
-						"description": "First Operator Pass perk removal under section 8 on or before the dispute date",
+						"description": "When what the payment bought was first taken away, on or before the dispute date",
 						"type": "string",
 						"format": "date-time",
 						"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -15982,6 +15982,7 @@
 							"max_voice_message_duration",
 							"max_webhooks_per_channel",
 							"max_webhooks_per_guild",
+							"max_favorite_tags",
 							"sticker_max_size"
 						]
 					},
@@ -16177,6 +16178,7 @@
 					"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesConfigResponse"},
 					"polls": {"$ref": "#/components/schemas/PollsConfigResponse"},
 					"stage_channels": {"$ref": "#/components/schemas/StageChannelsConfigResponse"},
+					"favorites": {"$ref": "#/components/schemas/FavoritesConfigResponse"},
 					"experiment_delivery": {"$ref": "#/components/schemas/ExperimentDeliveryConfigResponse"},
 					"registration": {
 						"type": "object",
@@ -16681,6 +16683,7 @@
 					"self_assignable_roles",
 					"polls",
 					"stage_channels",
+					"favorites",
 					"experiment_delivery",
 					"registration",
 					"self_hosted",
@@ -16915,6 +16918,7 @@
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/StageChannelsConfigUpdateRequest"}]
 					},
+					"favorites": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/FavoritesConfigUpdateRequest"}]},
 					"experiment_delivery": {
 						"nullable": true,
 						"allOf": [{"$ref": "#/components/schemas/ExperimentDeliveryConfigUpdateRequest"}]
@@ -19919,6 +19923,10 @@
 						"minimum": 1,
 						"maximum": 365
 					},
+					"service": {
+						"description": "Create a service key that never expires. It authenticates only once its ID is in the service key IDs of the instance",
+						"type": "boolean"
+					},
 					"acls": {
 						"maxItems": 119,
 						"type": "array",
@@ -20768,6 +20776,10 @@
 						"description": "The thread started from this message, when the viewer can see threads",
 						"allOf": [{"$ref": "#/components/schemas/ThreadChannelResponse"}]
 					},
+					"saved": {
+						"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+						"type": "boolean"
+					},
 					"referenced_message": {
 						"description": "The reply target. Present and populated when the target resolved, present and null when the target is gone, absent when this message has no default reference. Clients must tell null apart from absent by key presence.",
 						"nullable": true,
@@ -20922,6 +20934,10 @@
 							"thread": {
 								"description": "The thread started from this message, when the viewer can see threads",
 								"allOf": [{"$ref": "#/components/schemas/ThreadChannelResponse"}]
+							},
+							"saved": {
+								"description": "Whether the current user has saved this message. Present only when the request asked for it with with_saved and the saved state could be read",
+								"type": "boolean"
 							}
 						},
 						"required": [
@@ -21085,6 +21101,22 @@
 					},
 					"allow_multiselect": {"type": "boolean", "description": "Whether a voter can pick more than one answer"},
 					"anonymous_voting": {"type": "boolean", "description": "Whether the votes are anonymous on this poll"},
+					"moderators_see_votes": {
+						"type": "boolean",
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on this anonymous poll. Copied from the channel when the poll is posted"
+					},
+					"results_visibility": {
+						"description": "When the vote counts are shown",
+						"type": "integer",
+						"enum": [0, 1, 2],
+						"format": "int32",
+						"x-enumNames": ["ALWAYS", "AFTER_VOTING", "AFTER_END"],
+						"x-enumDescriptions": [
+							"Everyone sees the vote counts at any time",
+							"A user sees the vote counts once they have voted or the poll has ended",
+							"Everyone sees the vote counts once the poll has ended"
+						]
+					},
 					"layout_type": {
 						"description": "The layout of the poll",
 						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
@@ -21097,7 +21129,12 @@
 								"type": "boolean",
 								"description": "Whether the counts are final because the poll has ended"
 							},
+							"total_votes": {
+								"description": "The number of votes on all answers together",
+								"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
+							},
 							"answer_counts": {
+								"description": "The counts of the answers that have votes. Answers without votes are left out. The whole list is left out while results_visibility hides the counts from you",
 								"type": "array",
 								"items": {
 									"type": "object",
@@ -21117,15 +21154,28 @@
 									},
 									"required": ["id", "count"],
 									"additionalProperties": false
-								},
-								"description": "The counts of the answers that have votes. Answers without votes are left out"
+								}
+							},
+							"me_answer_ids": {
+								"description": "The answers you voted for. Sent only to you, and only while answer_counts is left out",
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/Int32Type"}
 							}
 						},
-						"required": ["is_finalized", "answer_counts"],
+						"required": ["is_finalized", "total_votes"],
 						"additionalProperties": false
 					}
 				},
-				"required": ["question", "answers", "expiry", "allow_multiselect", "anonymous_voting", "layout_type"],
+				"required": [
+					"question",
+					"answers",
+					"expiry",
+					"allow_multiselect",
+					"anonymous_voting",
+					"moderators_see_votes",
+					"results_visibility",
+					"layout_type"
+				],
 				"additionalProperties": false
 			},
 			"MessageEmbedResponse": {
@@ -21526,6 +21576,10 @@
 						"description": "Whether calls in the voice channel connect participants directly instead of through a voice server",
 						"type": "boolean"
 					},
+					"moderators_see_anonymous_votes": {
+						"description": "Whether members with SEE_VOTES_ON_ANONYMOUS_POLLS can see who voted on anonymous polls posted in this channel from now on",
+						"type": "boolean"
+					},
 					"last_message_id": {
 						"description": "The ID of the last message sent in this channel",
 						"nullable": true,
@@ -21829,7 +21883,11 @@
 					"system": {"description": "Whether the user is an official system user", "type": "boolean"},
 					"flags": {"allOf": [{"$ref": "#/components/schemas/PublicUserFlags"}]},
 					"mention_flags": {
-						"description": "The user's account-wide reply mention preference. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+						"description": "The user's account-wide reply mention preference masked to & 3 for older clients. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
+						"allOf": [{"$ref": "#/components/schemas/LegacyMentionReplyPreferences"}]
+					},
+					"mention_reply_flags": {
+						"description": "The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
 						"allOf": [{"$ref": "#/components/schemas/MentionReplyPreferences"}]
 					}
 				},
@@ -21939,15 +21997,35 @@
 				]
 			},
 			"MentionReplyPreferences": {
-				"description": "Reply mention preference",
+				"description": "Reply mention preference bitfield. PREFER_MENTION (1) or PREFER_NO_MENTION (2) sets the default, and NO_WARNING (4) on top of either turns off the warning",
+				"type": "integer",
+				"enum": [0, 1, 2, 5, 6],
+				"format": "int32",
+				"x-enumNames": [
+					"NO_PREFERENCE",
+					"PREFER_MENTION",
+					"PREFER_NO_MENTION",
+					"PREFER_MENTION_NO_WARNING",
+					"PREFER_NO_MENTION_NO_WARNING"
+				],
+				"x-enumDescriptions": [
+					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on",
+					"PREFER_MENTION | NO_WARNING: default replies to @mention this user, with no warning when the sender turns it off",
+					"PREFER_NO_MENTION | NO_WARNING: default replies to omit the @mention for this user, with no warning when the sender turns it on"
+				]
+			},
+			"LegacyMentionReplyPreferences": {
+				"description": "Reply mention preference masked to PREFER_MENTION | PREFER_NO_MENTION (& 3), so the NO_WARNING bit is never set",
 				"type": "integer",
 				"enum": [0, 1, 2],
 				"format": "int32",
 				"x-enumNames": ["NO_PREFERENCE", "PREFER_MENTION", "PREFER_NO_MENTION"],
 				"x-enumDescriptions": [
 					"Respect the sender intent on each reply, with no warning when toggling the @ mention. On a guild member, inherits the value from the user-level preference.",
-					"Default replies to @mention this user, and warn the sender when they disable the mention",
-					"Default replies to omit the @mention for this user, and warn the sender when they enable it"
+					"Default replies to @mention this user, and warn the sender when they turn the mention off",
+					"Default replies to omit the @mention for this user, and warn the sender when they turn it on"
 				]
 			},
 			"PublicUserFlags": {
@@ -22239,7 +22317,12 @@
 					"profile_flags": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/GuildMemberProfileFlags"}]},
 					"mention_flags": {
 						"nullable": true,
-						"description": "Per-guild reply mention preference override; NO_PREFERENCE means inherit the user-level mention_flags.",
+						"description": "Per-guild reply mention preference override masked to & 3 for older clients. NO_PREFERENCE means inherit the user-level preference.",
+						"allOf": [{"$ref": "#/components/schemas/LegacyMentionReplyPreferences"}]
+					},
+					"mention_reply_flags": {
+						"nullable": true,
+						"description": "Per-guild reply mention preference bitfield override. NO_PREFERENCE means inherit the user-level mention_reply_flags.",
 						"allOf": [{"$ref": "#/components/schemas/MentionReplyPreferences"}]
 					}
 				},
@@ -23348,6 +23431,87 @@
 					}
 				}
 			},
+			"FavoritesConfigUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"phase": {
+						"type": "string",
+						"enum": ["legacy", "shadow", "primary", "final"],
+						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
+					},
+					"ram_limit": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 100000,
+						"description": "Items a client keeps in memory before server mode"
+					},
+					"ram_hysteresis": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "How far below ram_limit a collection returns to local mode"
+					},
+					"legacy_view_limit": {
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 100000,
+						"description": "Newest Saved Media items shown to clients that only know Saved Media"
+					},
+					"inline_backfill_limit": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000,
+						"description": "Users with at most this many saved items are brought into Favorites during the request"
+					},
+					"backfill_users_per_second": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Rate of the background backfill sweep"
+					},
+					"search_scan_limit": {
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 200000,
+						"description": "Items scanned when search is off or unavailable"
+					},
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+					},
+					"user_basis_points": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always use Favorites in primary or final"
+					},
+					"included_guild_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always use Favorites in primary or final"
+					},
+					"excluded_user_ids": {
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never use Favorites, checked before the included lists"
+					}
+				}
+			},
 			"StageChannelsConfigUpdateRequest": {
 				"type": "object",
 				"properties": {
@@ -24323,6 +24487,130 @@
 				"required": ["poll_interval_seconds", "poll_jitter_percent"],
 				"additionalProperties": false
 			},
+			"FavoritesConfigResponse": {
+				"type": "object",
+				"properties": {
+					"phase": {
+						"default": "legacy",
+						"type": "string",
+						"enum": ["legacy", "shadow", "primary", "final"],
+						"description": "legacy: Saved Media and favourite GIFs as before. shadow: legacy is the truth and every change is copied into Favorites. primary: Favorites is the truth and backed up Saved Media is written back. final: Favorites only"
+					},
+					"ram_limit": {
+						"default": 5000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 100000,
+						"description": "Items a client keeps in memory before server mode"
+					},
+					"ram_hysteresis": {
+						"default": 250,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "How far below ram_limit a collection returns to local mode"
+					},
+					"legacy_view_limit": {
+						"default": 1000,
+						"type": "integer",
+						"minimum": 50,
+						"maximum": 100000,
+						"description": "Newest Saved Media items shown to clients that only know Saved Media"
+					},
+					"inline_backfill_limit": {
+						"default": 300,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 5000,
+						"description": "Users with at most this many saved items are brought into Favorites during the request"
+					},
+					"backfill_users_per_second": {
+						"default": 20,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000,
+						"description": "Rate of the background backfill sweep"
+					},
+					"search_scan_limit": {
+						"default": 5000,
+						"type": "integer",
+						"minimum": 100,
+						"maximum": 200000,
+						"description": "Items scanned when search is off or unavailable"
+					},
+					"enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether anyone can use Favorites. While false, every client shows Saved Media and favourite GIFs and the Favorites routes refuse"
+					},
+					"user_basis_points": {
+						"default": 0,
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000,
+						"description": "Share of people who can use Favorites in primary or final, in basis points where 10000 is everyone"
+					},
+					"user_salt": {
+						"default": "favorites-client-v1",
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 64,
+						"pattern": "^[\\x20-\\x7e]+$",
+						"description": "Text mixed into the rollout pick, where a new value picks a different set of people"
+					},
+					"included_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can always use Favorites in primary or final"
+					},
+					"included_guild_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "Communities whose members can always use Favorites in primary or final"
+					},
+					"excluded_user_ids": {
+						"default": [],
+						"maxItems": 1000,
+						"type": "array",
+						"items": {"type": "string", "pattern": "^\\d{1,20}$"},
+						"description": "People who can never use Favorites, checked before the included lists"
+					},
+					"backfill_epoch": {
+						"default": 0,
+						"description": "Raised each time the phase leaves legacy. Every collection is then brought in again from Saved Media",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"primary_reached": {
+						"default": false,
+						"description": "Whether the phase has been primary or final. The phase can then no longer go back to legacy",
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"phase",
+					"ram_limit",
+					"ram_hysteresis",
+					"legacy_view_limit",
+					"inline_backfill_limit",
+					"backfill_users_per_second",
+					"search_scan_limit",
+					"enabled",
+					"user_basis_points",
+					"user_salt",
+					"included_user_ids",
+					"included_guild_ids",
+					"excluded_user_ids",
+					"backfill_epoch",
+					"primary_reached"
+				],
+				"additionalProperties": false
+			},
 			"StageChannelsConfigResponse": {
 				"type": "object",
 				"properties": {
@@ -25204,8 +25492,8 @@
 					"The buyer withdrew from the purchase",
 					"The payment was refunded before the dispute",
 					"What the payment bought, or a working gift code, was never provided",
-					"The Operator Pass perks were removed under section 8 on or before the dispute date",
-					"A Plutonium payment or its dispute came before the terms that allow closing an account for a dispute took effect"
+					"What the payment bought was taken away on or before the dispute date",
+					"The payment or its dispute came before the terms that allow closing an account for a dispute took effect, or the instance has set no such date"
 				],
 				"enum": [
 					"exempt_reason",
@@ -25224,19 +25512,9 @@
 				"x-enumDescriptions": [
 					"Waiting for a person to review it",
 					"Found justified, no action against the account",
-					"Found unjustified, the account was warned and, if the dispute ends with the money returned, is closed for Plutonium or barred from the Operator Pass"
+					"Found unjustified, the account was warned and is closed if the dispute ends with the money returned"
 				],
 				"enum": ["open", "justified", "unjustified"],
-				"type": "string"
-			},
-			"AdminPaymentDisputeProductSchema": {
-				"description": "Product the disputed payment was for",
-				"x-enumNames": ["OPERATOR_PASS", "PLUTONIUM"],
-				"x-enumDescriptions": [
-					"An Operator Pass purchase or gift, under section 9 of the Operator Pass terms",
-					"A Plutonium subscription, purchase or gift, under section 4.4 of the terms of service"
-				],
-				"enum": ["operator_pass", "plutonium"],
 				"type": "string"
 			},
 			"ReportType": {
@@ -26008,6 +26286,7 @@
 					"DISCOVERY_ALREADY_APPLIED",
 					"DISCOVERY_APPLICATION_ALREADY_REVIEWED",
 					"DISCOVERY_APPLICATION_NOT_FOUND",
+					"DISCOVERY_APPLICATIONS_PAUSED",
 					"DISCOVERY_DISABLED",
 					"DISCOVERY_INSUFFICIENT_MEMBERS",
 					"DISCOVERY_NOT_DISCOVERABLE",
@@ -26346,7 +26625,11 @@
 					"STAGE_CHANNELS_UNAVAILABLE",
 					"SELF_ASSIGNABLE_ROLES_UNAVAILABLE",
 					"STAGE_CLIENT_UNSUPPORTED",
-					"STAGE_UNAVAILABLE"
+					"STAGE_UNAVAILABLE",
+					"UNKNOWN_FAVORITE_ITEM",
+					"FAVORITE_ITEM_UNAVAILABLE",
+					"FAVORITE_FILE_MISMATCH",
+					"FAVORITES_UNAVAILABLE"
 				],
 				"description": "Known error codes returned by API operations",
 				"x-enumDescriptions": [
@@ -26416,6 +26699,7 @@
 					"This community has already applied to be listed in Explore.",
 					"This application to Explore has already been reviewed.",
 					"The application to Explore wasn't found.",
+					"Applications to Explore are paused right now.",
 					"Explore isn't available on this instance.",
 					"This community doesn't have enough members to be listed in Explore.",
 					"This community isn't listed in Explore.",
@@ -26548,7 +26832,7 @@
 					"You don't have access to this resource or feature.",
 					"Missing ACL.",
 					"Missing or invalid authorization header.",
-					"The requested scope isn't supported or you don't have permission to request it.",
+					"This token doesn't have the OAuth2 scope this request needs.",
 					"You don't have the permissions required to perform this action.",
 					"No active call.",
 					"No active subscription.",
@@ -26557,7 +26841,7 @@
 					"Not implemented.",
 					"No passkeys are registered.",
 					"Invalid request.",
-					"There are too many users with this username.",
+					"No user has that username and tag.",
 					"This application isn't a bot.",
 					"This message doesn't have a poll.",
 					"You're not friends with this user.",
@@ -26566,7 +26850,7 @@
 					"Use one of your passkeys to confirm it works before you turn on passkey two-factor authentication.",
 					"This poll has ended.",
 					"Polls aren't available for your account.",
-					"No active subscription.",
+					"You can't make this purchase right now.",
 					"Preview must be JPEG.",
 					"We couldn't process the request. Please try again.",
 					"You're being rate limited.",
@@ -26754,7 +27038,11 @@
 					"Stages aren't available in this community.",
 					"Self-assignable roles aren't available in this community.",
 					"Update the app to join stages.",
-					"Stages aren't available right now. Try again in a moment."
+					"Stages aren't available right now. Try again in a moment.",
+					"That favorite wasn't found.",
+					"The original of this favorite is no longer available.",
+					"That file isn't the one this favorite had.",
+					"Favorites isn't available yet."
 				]
 			}
 		},

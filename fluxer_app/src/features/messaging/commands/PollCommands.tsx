@@ -3,7 +3,7 @@
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import Authentication from '@app/features/auth/state/Authentication';
-import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import type {Message, MessagePoll} from '@app/features/messaging/models/MessagingMessage';
 import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import {
@@ -22,6 +22,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
+import {PollResultsVisibility} from '@fluxer/constants/src/PollConstants';
 import type {
 	PollAnswerVotersResponse,
 	Message as WireMessage,
@@ -75,6 +76,8 @@ const END_POLL_FAILED_DESCRIPTOR = msg({
 	comment: 'Toast shown when ending a poll early fails.',
 });
 
+type VoteOutcome = 'sent' | 'failed' | 'expired';
+
 const voteSerials = new Map<string, number>();
 const voteQueues = new Map<string, Promise<unknown>>();
 
@@ -107,22 +110,39 @@ interface VoteTarget {
 	channelId: string;
 	messageId: string;
 	userId: string;
-	anonymous: boolean;
+	echo: OwnVoteEcho;
+}
+
+type OwnVoteEcho = 'voters' | 'answers' | 'answerless-shown' | 'answerless-hidden';
+
+function ownVoteEcho(poll: MessagePoll, messageId: string): OwnVoteEcho {
+	if (poll.results_visibility !== PollResultsVisibility.ALWAYS) {
+		return MessagePollVotes.areCountsHidden(messageId) ? 'answerless-hidden' : 'answerless-shown';
+	}
+	return poll.anonymous_voting ? 'answers' : 'voters';
 }
 
 function applyVotes(target: VoteTarget, from: ReadonlyArray<number>, to: ReadonlyArray<number>): void {
-	const {channelId, messageId, userId} = target;
-	if (target.anonymous) {
-		MessagePollVotes.setMine(messageId, to);
-	} else {
-		const removed = from.filter((answerId) => !to.includes(answerId));
-		const added = to.filter((answerId) => !from.includes(answerId));
-		MessagePollVotes.batch(() => {
+	const {channelId, messageId, userId, echo} = target;
+	const removed = from.filter((answerId) => !to.includes(answerId));
+	const added = to.filter((answerId) => !from.includes(answerId));
+	MessagePollVotes.batch(() => {
+		if (echo === 'voters') {
 			for (const answerId of removed) MessagePollVotes.handleRemove(messageId, userId, answerId, true);
 			for (const answerId of added) MessagePollVotes.handleAdd(messageId, userId, answerId, true);
-		});
-	}
+			return;
+		}
+		if (echo === 'answerless-shown') {
+			for (const answerId of removed) MessagePollVotes.handleRemove(messageId, null, answerId);
+			for (const answerId of added) MessagePollVotes.handleAdd(messageId, null, answerId);
+		}
+		MessagePollVotes.setMine(messageId, to);
+	});
 	Messages.handlePollVote({channelId, messageId});
+}
+
+function expectOwnEcho(target: VoteTarget, added: number, removed: number): void {
+	if (target.echo === 'answerless-shown') MessagePollVotes.expectOwnAnswerlessVotes(target.messageId, added, removed);
 }
 
 export function setVotes(
@@ -130,10 +150,10 @@ export function setVotes(
 	channelId: string,
 	messageId: string,
 	answerIds: ReadonlyArray<number>,
-	anonymous: boolean,
+	poll: MessagePoll,
 ): void {
 	const userId = Authentication.currentUserId;
-	if (!userId) return;
+	if (!userId || !MessagePollVotes.isOpen(messageId, Date.now())) return;
 	if (answerIds.length > 0 && blockIfAccountLimited()) return;
 	const requested = [...new Set(answerIds)];
 	const current = MessagePollVotes.getVotedAnswerIds(messageId);
@@ -142,8 +162,9 @@ export function setVotes(
 	if (removed.length === 0 && added.length === 0) return;
 	const serial = (voteSerials.get(messageId) ?? 0) + 1;
 	voteSerials.set(messageId, serial);
-	const target: VoteTarget = {channelId, messageId, userId, anonymous};
+	const target: VoteTarget = {channelId, messageId, userId, echo: ownVoteEcho(poll, messageId)};
 	applyVotes(target, current, requested);
+	expectOwnEcho(target, added.length, removed.length);
 	MessagePollVotes.beginOwnVote(messageId);
 	const request = (voteQueues.get(messageId) ?? Promise.resolve())
 		.catch(() => undefined)
@@ -157,17 +178,47 @@ export function setVotes(
 		);
 	voteQueues.set(messageId, request);
 	request
-		.catch((error) => {
-			logger.warn(`Vote on poll ${messageId} failed`, error);
-			if (voteSerials.get(messageId) === serial) applyVotes(target, requested, current);
-			checkPollResponse(i18n, error);
-		})
-		.finally(() => {
+		.then(
+			(): VoteOutcome => 'sent',
+			(error): VoteOutcome => {
+				logger.warn(`Vote on poll ${messageId} failed`, error);
+				expectOwnEcho(target, -added.length, -removed.length);
+				if (voteSerials.get(messageId) === serial) applyVotes(target, requested, current);
+				checkPollResponse(i18n, error);
+				if (failureCode(error) !== APIErrorCodes.POLL_EXPIRED) return 'failed';
+				MessagePollVotes.expire(messageId, Date.now());
+				return 'expired';
+			},
+		)
+		.then((outcome) => {
 			MessagePollVotes.endOwnVote(messageId);
 			if (voteSerials.get(messageId) !== serial) return;
 			voteSerials.delete(messageId);
 			voteQueues.delete(messageId);
+			if (
+				outcome === 'expired' ||
+				(outcome === 'sent' && poll.results_visibility === PollResultsVisibility.AFTER_VOTING)
+			) {
+				refreshResults(channelId, messageId);
+			}
 		});
+}
+
+const resultRefreshes = new Map<string, Promise<void>>();
+
+async function requestResults(channelId: string, messageId: string): Promise<void> {
+	const response = await http.get<WireMessage>(Endpoints.CHANNEL_MESSAGE(channelId, messageId));
+	if (!response.body || voteQueues.has(messageId)) return;
+	MessagePollVotes.handlePollMessage(response.body);
+	Messages.handleMessageUpdate({message: response.body});
+}
+
+export function refreshResults(channelId: string, messageId: string): void {
+	if (resultRefreshes.has(messageId) || voteQueues.has(messageId)) return;
+	const refresh = requestResults(channelId, messageId)
+		.catch((error) => logger.warn(`Refreshing poll results of ${messageId} failed`, error))
+		.finally(() => resultRefreshes.delete(messageId));
+	resultRefreshes.set(messageId, refresh);
 }
 
 function votersRequest(channelId: string, messageId: string, answerId: number): CountedSetUsersRequest {
@@ -221,7 +272,10 @@ export function loadMoreVoters(
 async function endPoll(i18n: I18n, message: Message): Promise<void> {
 	try {
 		const response = await http.post<WireMessage>(Endpoints.CHANNEL_POLL_EXPIRE(message.channelId, message.id));
-		if (response.body) Messages.handleMessageUpdate({message: response.body});
+		if (response.body) {
+			MessagePollVotes.handlePollMessage(response.body);
+			Messages.handleMessageUpdate({message: response.body});
+		}
 	} catch (error) {
 		logger.warn(`Ending poll ${message.id} failed`, error);
 		if (
