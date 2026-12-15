@@ -31,6 +31,9 @@ export const SoverixGuildTagUpdateRequest = z.object({
 });
 export type SoverixGuildTagUpdateRequest = z.infer<typeof SoverixGuildTagUpdateRequest>;
 
+export const SoverixGuildTagAssignRequest = SoverixGuildTagUpdateRequest.omit({enabled: true});
+export type SoverixGuildTagAssignRequest = z.infer<typeof SoverixGuildTagAssignRequest>;
+
 export interface SoverixGuildTagSettingsResponse {
 	configured: boolean;
 	enabled: boolean;

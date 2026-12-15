@@ -223,6 +223,37 @@ describe('Soverix guild tags', () => {
 		expect((await save({...TAG, tag: 'NEW'})).response.status).toBe(200);
 	});
 
+	test('staff can give a guild a reserved tag, and only that guild keeps it', async () => {
+		const admin = await createTestAccount(harness);
+		const assign = (guild: string, tag = 'SVRX') =>
+			createBuilder(harness, admin.token)
+				.put(`/admin/soverix/guild-tags/guilds/${guild}/tag`)
+				.body({tag, badge: 'crown', color: 1})
+				.executeRaw();
+		expect((await assign(guildId)).response.status).toBe(403);
+		await setUserACLs(harness, admin, ['admin:authenticate', 'guild:update:settings']);
+		expect((await assign('1')).response.status).toBe(404);
+		expect((await assign(guildId, 'TOOLONG')).response.status).toBe(400);
+		await save(TAG);
+		await wear(guildId);
+		await save({...TAG, tag: 'NEW'});
+		expect((await assign(guildId)).response.status).toBe(200);
+		expect((await worn())?.tag).toBe('SVRX');
+		await expireCooldown();
+		expect((await save({...TAG, tag: 'SVRX', color: 9})).response.status).toBe(200);
+		await expireCooldown();
+		expect((await save({...TAG, tag: 'SOVX'})).text).toContain('SOVERIX_GUILD_TAG_BLOCKED');
+		expect((await save({...TAG, tag: 'SVRX', enabled: false})).response.status).toBe(200);
+		await expireCooldown();
+		expect((await save({...TAG, tag: 'SVRX'})).response.status).toBe(200);
+		const other = await createBuilder<{id: string}>(harness, member.token)
+			.post('/guilds')
+			.body({name: 'Other'})
+			.execute();
+		guildId = other.id;
+		expect((await save({...TAG, tag: 'SVRX'}, member.token)).text).toContain('SOVERIX_GUILD_TAG_BLOCKED');
+	});
+
 	test('admin routes need their ACL', async () => {
 		const path = '/admin/soverix/guild-tags';
 		expect((await createBuilder(harness, member.token).get(path).executeRaw()).response.status).toBe(403);

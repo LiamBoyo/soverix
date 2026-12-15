@@ -18,7 +18,9 @@ import {activeSoverixGuildTag, syncSoverixGuildTagForUser} from '@app/api/soveri
 import type {SoverixGuildTagRow} from '@app/api/soverix_guild_tags/SoverixGuildTagTables';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {SOVERIX_GUILD_TAG_COOLDOWN_MS} from '@fluxer/constants/src/SoverixGuildTagConstants';
+import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import type {
+	SoverixGuildTagAssignRequest,
 	SoverixGuildTagCardResponse,
 	SoverixGuildTagPartial,
 	SoverixGuildTagSettingsResponse,
@@ -77,7 +79,8 @@ export async function updateSoverixGuildTag(
 	const blockedUntil = nextChangeAt(current);
 	if (blockedUntil) throw guildTagCooldownError(blockedUntil);
 	// A tag that was blocked later can still be turned off.
-	if (data.enabled || current?.tag !== data.tag) await assertTagAllowed(data.tag);
+	const granted = current?.staff_granted_tag === data.tag;
+	if (!granted && (data.enabled || current?.tag !== data.tag)) await assertTagAllowed(data.tag);
 	const now = new Date();
 	const row: SoverixGuildTagRow = {
 		guild_id: guildId,
@@ -91,6 +94,7 @@ export async function updateSoverixGuildTag(
 		staff_disabled_at: null,
 		staff_disabled_by: null,
 		staff_disabled_reason: null,
+		staff_granted_tag: current?.staff_granted_tag ?? null,
 	};
 	await tags.upsertTag(row);
 	if (current) await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
@@ -150,6 +154,40 @@ export async function setSoverixGuildTagStaffDisabled(
 	await tags.upsertTag(row);
 	await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
 	return row;
+}
+
+/**
+ * Staff gives a guild a tag and turns it on, reserved tags included. Ignores the blocklist and the cooldown, and
+ * does not start one. A staff-disabled tag stays disabled until staff restores it.
+ */
+export async function assignSoverixGuildTag(
+	guildId: GuildID,
+	adminUserId: UserID,
+	data: SoverixGuildTagAssignRequest,
+): Promise<{row: SoverixGuildTagRow; previousTag: string | null; reserved: boolean}> {
+	if (!(await getGuildRepository().findUnique(guildId))) throw new UnknownGuildError();
+	const current = await tags.getTag(guildId);
+	const row: SoverixGuildTagRow = {
+		guild_id: guildId,
+		tag: data.tag,
+		badge: data.badge,
+		color: data.color,
+		enabled: true,
+		changed_at: current?.changed_at ?? null,
+		updated_at: new Date(),
+		updated_by: adminUserId,
+		staff_disabled_at: current?.staff_disabled_at ?? null,
+		staff_disabled_by: current?.staff_disabled_by ?? null,
+		staff_disabled_reason: current?.staff_disabled_reason ?? null,
+		staff_granted_tag: data.tag,
+	};
+	await tags.upsertTag(row);
+	await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
+	return {
+		row,
+		previousTag: current?.tag ?? null,
+		reserved: isSoverixGuildTagBlocked(data.tag, await tags.listBlocklist()),
+	};
 }
 
 export async function setSoverixGuildTagsEnabled(enabled: boolean): Promise<void> {

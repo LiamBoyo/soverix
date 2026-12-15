@@ -21,6 +21,8 @@ export interface SoverixGuildTagRow {
 	staff_disabled_at: Date | null;
 	staff_disabled_by: UserID | null;
 	staff_disabled_reason: string | null;
+	/** Tag given by staff. The guild may keep using it even when the blocklist has it. */
+	staff_granted_tag: string | null;
 }
 
 export const SoverixGuildTags = defineTable<SoverixGuildTagRow, 'guild_id'>({
@@ -37,6 +39,7 @@ export const SoverixGuildTags = defineTable<SoverixGuildTagRow, 'guild_id'>({
 		'staff_disabled_at',
 		'staff_disabled_by',
 		'staff_disabled_reason',
+		'staff_granted_tag',
 	],
 	primaryKey: ['guild_id'],
 });

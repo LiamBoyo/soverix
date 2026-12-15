@@ -37,9 +37,12 @@ pub struct GuildTagDetail {
     pub enabled: bool,
     pub tag: Option<String>,
     pub badge: Option<String>,
+    pub color: Option<u32>,
     pub staff_disabled: bool,
     pub staff_disabled_by: Option<String>,
     pub staff_disabled_reason: Option<String>,
+    pub staff_granted_tag: Option<String>,
+    pub available_badges: Vec<String>,
 }
 
 pub fn guild_tags_page(
@@ -120,10 +123,14 @@ fn guild_card(
             @if let Some(id) = guild_id {
                 @match guild {
                     None => { (error_alert("Failed to load the tag of this guild")) }
-                    Some(guild) if !guild.configured => {
-                        p class="text-sm text-neutral-500" { "This guild has no tag." }
+                    Some(guild) => {
+                        @if guild.configured {
+                            (guild_detail(config, id, guild, can_moderate, csrf_token))
+                        } @else {
+                            p class="text-sm text-neutral-500" { "This guild has no tag." }
+                        }
+                        @if can_moderate { (assign_form(config, id, guild, csrf_token)) }
                     }
-                    Some(guild) => { (guild_detail(config, id, guild, can_moderate, csrf_token)) }
                 }
             }
         },
@@ -149,6 +156,9 @@ fn guild_detail(
                 ": " strong { (guild.tag.as_deref().unwrap_or("-")) }
                 " (badge: " (guild.badge.as_deref().unwrap_or("-")) ") - " (status)
             }
+            @if let Some(tag) = &guild.staff_granted_tag {
+                p class="text-neutral-500" { "Given by staff: " (tag) }
+            }
             @if let Some(admin_id) = &guild.staff_disabled_by {
                 p class="text-neutral-500" {
                     "Disabled by " (admin_id)
@@ -170,6 +180,49 @@ fn guild_detail(
                         (danger_button("Disable tag"))
                     }
                 }
+            }
+        }
+    }
+}
+
+fn assign_form(
+    config: &AdminConfig,
+    guild_id: &str,
+    guild: &GuildTagDetail,
+    csrf_token: &str,
+) -> Markup {
+    let color = format!("#{:06x}", guild.color.unwrap_or(0x005b_7cfa));
+    html! {
+        form method="post" action={(config.base_path) "/soverix-guild-tags/guild/tag"} class="mt-6 space-y-3" {
+            (csrf_input(csrf_token))
+            input type="hidden" name="guild_id" value=(guild_id);
+            p class="text-sm text-neutral-500" {
+                "Give this guild a tag and turn it on. Blocked and reserved tags work here too, and the cooldown does not apply. "
+                "Anyone who sees the tag can also see the name, icon and member count of the guild."
+            }
+            div class="flex flex-wrap items-end gap-2" {
+                div {
+                    label for="assign_tag" class=(FORM_LABEL_CLASS) { "Tag" }
+                    input id="assign_tag" type="text" name="tag" minlength="2" maxlength="4" required
+                        pattern="[A-Za-z0-9]{2,4}" class=(FORM_INPUT_CLASS);
+                }
+                div {
+                    label for="assign_badge" class=(FORM_LABEL_CLASS) { "Badge" }
+                    select id="assign_badge" name="badge" class=(FORM_SELECT_CLASS) {
+                        @for badge in &guild.available_badges {
+                            option value=(badge) selected[guild.badge.as_ref() == Some(badge)] { (badge) }
+                        }
+                    }
+                }
+                div {
+                    label for="assign_color" class=(FORM_LABEL_CLASS) { "Badge color" }
+                    input id="assign_color" type="color" name="color" value=(color) class="block h-10 w-16";
+                }
+                div {
+                    label for="assign_reason" class=(FORM_LABEL_CLASS) { "Reason (optional)" }
+                    input id="assign_reason" type="text" name="reason" maxlength="512" class=(FORM_INPUT_CLASS);
+                }
+                (submit_button("Give tag"))
             }
         }
     }

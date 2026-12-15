@@ -30,6 +30,7 @@ pub fn router() -> Router<AppState> {
         .route("/soverix-guild-tags/blocklist", post(add_blocked))
         .route("/soverix-guild-tags/blocklist/remove", post(remove_blocked))
         .route("/soverix-guild-tags/guild", post(set_guild_disabled))
+        .route("/soverix-guild-tags/guild/tag", post(assign_tag))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -56,6 +57,23 @@ struct GuildForm {
     disabled: bool,
     #[serde(default)]
     reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AssignForm {
+    guild_id: String,
+    tag: String,
+    badge: String,
+    color: String,
+    #[serde(default)]
+    reason: String,
+}
+
+fn parse_color(value: &str) -> Option<u32> {
+    let digits = value.trim().strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .then(|| u32::from_str_radix(digits, 16).ok())
+        .flatten()
 }
 
 fn snowflake(value: &str) -> Option<&str> {
@@ -220,6 +238,41 @@ async fn set_guild_disabled(
     finish(&state, Some(guild_id), result, success)
 }
 
+async fn assign_tag(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<AssignForm>,
+) -> Response {
+    let Some(guild_id) = snowflake(&form.guild_id) else {
+        return invalid(&state, "Enter a valid guild ID");
+    };
+    let (Some(tag), Some(color)) = (
+        tag_phrase(&form.tag).filter(|tag| tag.len() >= 2),
+        parse_color(&form.color),
+    ) else {
+        return invalid(
+            &state,
+            "Enter a tag of 2 to 4 characters, only A-Z and 0-9, and a color",
+        );
+    };
+    let reason = form.reason.trim();
+    let client = AdminApiClient::new(state.http_client(), state.config(), &auth.0.session);
+    let result = client
+        .send(
+            Method::PUT,
+            &format!("{API_PATH}/guilds/{guild_id}/tag"),
+            Some(&json!({
+                "tag": tag,
+                "badge": form.badge,
+                "color": color,
+                "reason": (!reason.is_empty()).then_some(reason),
+            })),
+            None,
+        )
+        .await;
+    finish(&state, Some(guild_id), result, "Server tag given")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,5 +286,8 @@ mod tests {
         assert_eq!(tag_phrase("a/b"), None);
         assert_eq!(tag_phrase("TOOLONG"), None);
         assert_eq!(tag_phrase(""), None);
+        assert_eq!(parse_color("#5b7cfa"), Some(0x005b_7cfa));
+        assert_eq!(parse_color("#+12345"), None);
+        assert_eq!(parse_color("5b7cfa"), None);
     }
 }

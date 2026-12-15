@@ -24,6 +24,7 @@ async function createTaggedGuild({harness, admin}: AdminAuditCoverageContext): P
 		staff_disabled_at: null,
 		staff_disabled_by: null,
 		staff_disabled_reason: null,
+		staff_granted_tag: null,
 	});
 	return guild.id;
 }
@@ -104,6 +105,32 @@ export const SoverixGuildTagAdminAuditCases: ReadonlyArray<AdminAuditCoverageCas
 					targetType: 'guild',
 					targetId: guildId,
 					metadata: {tag: 'AUD', reason: 'rude'},
+				},
+			};
+		},
+	},
+	{
+		method: 'PUT',
+		route: `${BASE}/guilds/:guild_id/tag`,
+		async prepare(context) {
+			const guildId = await createTaggedGuild(context);
+			return {
+				request: {
+					path: `${BASE}/guilds/${guildId}/tag`,
+					body: {tag: 'svrx', badge: 'crown', color: 5, reason: 'official'},
+				},
+				expected: {
+					action: 'soverix_assign_guild_tag',
+					targetType: 'guild',
+					targetId: guildId,
+					metadata: {
+						tag: 'SVRX',
+						badge: 'crown',
+						color: '5',
+						reserved: 'true',
+						previous_tag: 'AUD',
+						reason: 'official',
+					},
 				},
 			};
 		},
