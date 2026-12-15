@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
+import {soverixGuildTagSyncTask} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
 import bulkAddGuildMembers from '@app/api/worker/tasks/admin_bulk/BulkAddGuildMembers';
 import bulkBanFileShas from '@app/api/worker/tasks/admin_bulk/BulkBanFileShas';
@@ -178,6 +179,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	favoritesResolveItem,
 	favoritesSourcesGone,
 	savedMessageIndex,
+	soverixGuildTagSync: soverixGuildTagSyncTask,
 	savedMessagesBackfillSweep,
 	sendEmail,
 	removeChannelFollowers,

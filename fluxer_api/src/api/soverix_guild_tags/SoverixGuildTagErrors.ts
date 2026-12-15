@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {SoverixGuildTagErrorCodes} from '@fluxer/constants/src/SoverixGuildTagConstants';
+import {FluxerError} from '@fluxer/errors/src/FluxerError';
+
+/* The web client translates these by code. The English message is for API users. */
+
+export const guildTagsDisabledError = () =>
+	new FluxerError({
+		status: 403,
+		code: SoverixGuildTagErrorCodes.FEATURE_DISABLED,
+		message: 'Server tags are turned off on this instance.',
+	});
+
+export const guildTagBlockedError = () =>
+	new FluxerError({
+		status: 400,
+		code: SoverixGuildTagErrorCodes.BLOCKED,
+		message: 'This server tag is reserved or not allowed.',
+	});
+
+export const guildTagCooldownError = (nextChangeAt: Date) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixGuildTagErrorCodes.COOLDOWN,
+		message: 'The server tag can be changed once every 24 hours.',
+		data: {next_change_at: nextChangeAt.toISOString()},
+	});
+
+export const guildTagStaffDisabledError = () =>
+	new FluxerError({
+		status: 403,
+		code: SoverixGuildTagErrorCodes.STAFF_DISABLED,
+		message: 'Staff disabled the tag of this server.',
+	});
+
+export const guildTagUnavailableError = () =>
+	new FluxerError({
+		status: 404,
+		code: SoverixGuildTagErrorCodes.UNAVAILABLE,
+		message: 'This server has no active tag.',
+	});

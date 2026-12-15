@@ -72,6 +72,7 @@ export class User {
 	private readonly _traits: Set<string>;
 	readonly badgeIds: ReadonlySet<bigint>;
 	readonly hiddenProfileBadges: ReadonlySet<ProfileBadgeKey>;
+	readonly soverixGuildTag: string | null;
 	readonly lastRefundAt: Date | null;
 	readonly giftInventoryServerSeq: number | null;
 	readonly giftInventoryClientSeq: number | null;
@@ -143,6 +144,7 @@ export class User {
 		this._traits = row.traits ?? new Set();
 		this.badgeIds = row.badge_ids ?? new Set();
 		this.hiddenProfileBadges = new Set([...(row.hidden_profile_badges ?? [])].filter(isProfileBadgeKey));
+		this.soverixGuildTag = row.soverix_guild_tag ?? null;
 		this.lastRefundAt = row.first_refund_at ?? null;
 		this.giftInventoryServerSeq = row.gift_inventory_server_seq ?? null;
 		this.giftInventoryClientSeq = row.gift_inventory_client_seq ?? null;
@@ -232,6 +234,7 @@ export class User {
 			traits: this._traits.size > 0 ? this._traits : null,
 			badge_ids: this.badgeIds.size > 0 ? new Set(this.badgeIds) : null,
 			hidden_profile_badges: this.hiddenProfileBadges.size > 0 ? new Set(this.hiddenProfileBadges) : null,
+			soverix_guild_tag: this.soverixGuildTag,
 			first_refund_at: this.lastRefundAt,
 			gift_inventory_server_seq: this.giftInventoryServerSeq,
 			gift_inventory_client_seq: this.giftInventoryClientSeq,

@@ -26,6 +26,7 @@ import {SystemDmAdminController} from '@app/api/admin/controllers/SystemDmAdminC
 import {ThreadAdminController} from '@app/api/admin/controllers/ThreadAdminController';
 import {UserAdminController} from '@app/api/admin/controllers/UserAdminController';
 import {VoiceAdminController} from '@app/api/admin/controllers/VoiceAdminController';
+import {SoverixGuildTagAdminController} from '@app/api/soverix_guild_tags/SoverixGuildTagAdminController';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 
 export function registerAdminControllers(app: HonoApp) {
@@ -55,4 +56,5 @@ export function registerAdminControllers(app: HonoApp) {
 	DiscoveryAdminController(app);
 	SystemDmAdminController(app);
 	JobsAdminController(app);
+	SoverixGuildTagAdminController(app);
 }

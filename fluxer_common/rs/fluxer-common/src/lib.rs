@@ -4,6 +4,7 @@ pub mod attachment_url_signature;
 pub mod bot_user_agent;
 pub mod config;
 pub mod external_media_path;
+pub mod soverix_guild_tag;
 pub mod user_flags;
 
 pub mod http_range;

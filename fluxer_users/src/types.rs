@@ -56,6 +56,8 @@ pub struct UserPartial {
     pub content_hidden_since: Option<i64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden_profile_badges: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub soverix_guild_tag: Option<String>,
 }
 
 impl UserPartial {
@@ -73,6 +75,7 @@ impl UserPartial {
             banner_color: None,
             accent_color: None,
             avatar_color: None,
+            soverix_guild_tag: None,
             ..self
         }
     }
@@ -90,6 +93,7 @@ impl UserPartial {
             flags: self.flags,
             hidden_profile_badges: self.hidden_profile_badges.clone(),
             mention_flags: self.mention_flags,
+            soverix_guild_tag: self.soverix_guild_tag.clone(),
         })
     }
 }
@@ -133,7 +137,24 @@ mod tests {
             mention_flags: Some(0),
             content_hidden_since: None,
             hidden_profile_badges: Vec::new(),
+            soverix_guild_tag: None,
         }
+    }
+
+    #[test]
+    fn soverix_guild_tag_is_sent_as_an_object_or_null() {
+        let untagged = partial_with_flags(1, 0);
+        let api = serde_json::to_value(untagged.to_api_partial()).unwrap();
+        assert!(api.as_object().unwrap().contains_key("soverix_guild_tag"));
+        assert!(api["soverix_guild_tag"].is_null());
+        let tagged = UserPartial {
+            soverix_guild_tag: Some(
+                r#"{"guild_id":"42","tag":"ABC1","badge":"star","color":1}"#.to_owned(),
+            ),
+            ..untagged
+        };
+        let api = serde_json::to_value(tagged.to_api_partial()).unwrap();
+        assert_eq!(api["soverix_guild_tag"]["tag"], "ABC1");
     }
 
     #[test]
@@ -195,7 +216,8 @@ mod tests {
                     "global_name": "Ada Lovelace",
                     "avatar": "avatar_hash",
                     "avatar_color": 0x336699,
-                    "flags": 1
+                    "flags": 1,
+                    "soverix_guild_tag": null
                 }]
             })
         );

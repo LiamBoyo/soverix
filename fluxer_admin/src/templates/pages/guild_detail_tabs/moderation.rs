@@ -55,6 +55,13 @@ pub fn moderation_tab(
 
     html! {
         div class="space-y-6" {
+            @if acl::has_permission(admin_acls, acl::GUILD_UPDATE_SETTINGS) {
+                (card_with_header("Server Tag", html! {
+                    a href={(base) "/soverix-guild-tags?guild_id=" (guild.id)} class="text-blue-600 underline" {
+                        "View, disable or restore the tag of this guild"
+                    }
+                }))
+            }
             @if can_update_name {
                 (card_with_header("Update Guild Name", html! {
                     form method="post"

@@ -12,6 +12,7 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import type {GuildRole} from '@app/features/guild/models/GuildRole';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import {compactMessagePrefixProps} from '@app/features/theme/layout/MessageLayoutAttributes';
 import {getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/theme/styles/Message.module.css';
@@ -243,6 +244,10 @@ export function CompactAuthorPrefix({
 						/>
 					)}
 				</span>
+				<GuildTagChip
+					userId={author.id}
+					data-flx="channel.compact-message-layout.compact-author-prefix.guild-tag-chip"
+				/>
 			</span>
 			<span className={styles.copyOnly} data-flx="channel.compact-message-layout.compact-author-prefix.copy-only--2">
 				:{' '}

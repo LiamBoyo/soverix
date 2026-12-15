@@ -23,6 +23,7 @@ import {ConnectionResponse} from '@fluxer/schema/src/domains/connection/Connecti
 import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import {MessageResponseSchema} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {ProfileBadgeListResponse} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
+import {SoverixGuildTagPartial} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import {LocaleSchema, RegionalFormatSchema} from '@fluxer/schema/src/primitives/LocaleSchema';
 import {
 	createBitflagInt32Type,
@@ -76,6 +77,7 @@ export const UserPartialResponse = z.object({
 		MentionReplyPreferencesSchema,
 		"The user's full account-wide reply mention preference bitfield. Omitted when the user has no preference set (treated as NO_PREFERENCE).",
 	).optional(),
+	soverix_guild_tag: SoverixGuildTagPartial.nullable().optional(),
 });
 
 export type UserPartialResponse = z.infer<typeof UserPartialResponse>;
@@ -564,6 +566,7 @@ export interface UserPartial {
 	readonly flags: number;
 	readonly mention_flags?: LegacyMentionReplyPreference;
 	readonly mention_reply_flags?: MentionReplyPreference;
+	readonly soverix_guild_tag?: SoverixGuildTagPartial | null;
 }
 
 export interface UserPrivate extends UserPartial, UserProfile {

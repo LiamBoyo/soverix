@@ -78,6 +78,7 @@ export function hiddenUserPartial(partial: UserPartialResponse): UserPartialResp
 		global_name: null,
 		avatar: null,
 		avatar_color: null,
+		soverix_guild_tag: null,
 	};
 }
 

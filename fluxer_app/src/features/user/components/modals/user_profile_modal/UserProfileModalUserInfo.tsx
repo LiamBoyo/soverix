@@ -2,6 +2,7 @@
 
 import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_status_display/CustomStatusDisplay';
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {openProfileBadgeSettings} from '@app/features/user/commands/UserSettingsModalCommands';
 import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
@@ -65,6 +66,7 @@ export const UserInfo: React.FC<UserInfoProps> = observer(({user, profile, guild
 								data-flx="user.user-profile-modal.user-info.user-tag"
 							/>
 						)}
+						<GuildTagChip userId={user.id} data-flx="user.user-profile-modal.user-info.guild-tag-chip" />
 					</div>
 					<div className={userProfileModalStyles.tagBadgeRow} data-flx="user.user-profile-modal.user-info.div--6">
 						<div className={userProfileModalStyles.usernameRow} data-flx="user.user-profile-modal.user-info.div--7">

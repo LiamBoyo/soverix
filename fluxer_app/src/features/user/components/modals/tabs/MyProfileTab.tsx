@@ -20,6 +20,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import type {RestResponse} from '@app/features/platform/types/TransportTypes';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
+import {GuildTagProfileSection} from '@app/features/soverix_guild_tags/GuildTagProfileSection';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
@@ -1096,6 +1097,9 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 							</div>
 						)}
 					</SettingsSection>
+					{!isPerGuildProfile && (
+						<GuildTagProfileSection data-flx="user.my-profile-tab.my-profile-tab-component.guild-tag-profile-section" />
+					)}
 					{!isPerGuildProfile && (
 						<ProfileBadgeSettings
 							preview={badgePreview}

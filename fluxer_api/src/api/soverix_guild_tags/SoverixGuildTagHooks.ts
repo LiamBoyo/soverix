@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type {GuildID, UserID} from '@app/api/BrandedTypes';
+import {Logger} from '@app/api/Logger';
+import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
+import type {SoverixGuildTagSyncPayload} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
+
+/*
+ * Called from upstream code (GuildRepository). Keep the imports light: the sync itself runs in the worker.
+ * No jobKey on purpose: a job dropped as a duplicate could miss the newest state.
+ */
+
+export async function enqueueSoverixGuildTagSync(payload: SoverixGuildTagSyncPayload): Promise<void> {
+	const {getWorkerService} = await import('@app/api/middleware/ServiceRegistry');
+	await getWorkerService().addJob('soverixGuildTagSync', payload);
+}
+
+/** A member left, was kicked or was banned. Never fails the removal itself. */
+export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: UserID): Promise<void> {
+	try {
+		const selection = await tags.getSelection(userId);
+		if (selection?.guild_id !== guildId) return;
+		// Enqueue first: if the second step is lost, the job still sees that the membership is gone.
+		await enqueueSoverixGuildTagSync({userId: userId.toString()});
+		await tags.clearSelection(userId, guildId);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString(), userId: userId.toString()}, 'Failed to clear a guild tag');
+	}
+}
+
+/** The guild is gone for good. The wearer rows stay until the job has cleared every wearer. */
+export async function onSoverixGuildDeleted(guildId: GuildID): Promise<void> {
+	try {
+		if (!(await tags.getTag(guildId))) return;
+		await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
+		await tags.deleteTag(guildId);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Failed to clear the tag of a deleted guild');
+	}
+}

@@ -45,6 +45,7 @@ import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
 import {getUnreadThreadIds} from '@app/features/threads/utils/ThreadViewUtils';
 import {
 	CopyIdIcon,
@@ -325,7 +326,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			}
 			return true;
 		});
-	}, [discoveryEnabled, guild.features, guild.id, i18n.locale]);
+	}, [discoveryEnabled, guild.features, guild.id, i18n.locale, GuildTagAccess.enabled]);
 	const groups = useMemo(() => {
 		if (guild.visiting) {
 			return [

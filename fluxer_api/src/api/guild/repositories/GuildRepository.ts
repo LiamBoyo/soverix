@@ -47,6 +47,7 @@ import {GuildEmoji} from '@app/api/models/GuildEmoji';
 import {GuildMember} from '@app/api/models/GuildMember';
 import {GuildRole} from '@app/api/models/GuildRole';
 import {GuildSticker} from '@app/api/models/GuildSticker';
+import {onSoverixGuildDeleted, onSoverixGuildMemberRemoved} from '@app/api/soverix_guild_tags/SoverixGuildTagHooks';
 import {
 	GuildAuditLogs,
 	GuildAuditLogsByAction,
@@ -851,10 +852,12 @@ export class GuildRepository {
 		}
 		await this.deleteAllBansForGuild(guildId);
 		await this.deleteGuildRow(guildId, actualOwnerId);
+		await onSoverixGuildDeleted(guildId);
 	}
 
 	async deleteMember(guildId: GuildID, userId: UserID): Promise<void> {
 		await this.deleteMemberRows(guildId, userId);
+		await onSoverixGuildMemberRemoved(guildId, userId);
 		if (await isTainted(guildId, {fresh: true})) {
 			await enqueueRemoveThreadMemberships(guildId, userId);
 		}

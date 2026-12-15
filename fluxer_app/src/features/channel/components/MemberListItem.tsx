@@ -11,6 +11,7 @@ import {useMemberListCustomStatus} from '@app/features/member/hooks/useMemberLis
 import {useMemberListMobile} from '@app/features/member/hooks/useMemberListMobile';
 import {useMemberListPresence} from '@app/features/member/hooks/useMemberListPresence';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {GroupDMMemberContextMenu} from '@app/features/ui/action_menu/GroupDMContextMenu';
 import {GuildMemberContextMenu} from '@app/features/ui/action_menu/GuildMemberContextMenu';
@@ -248,6 +249,7 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 										data-flx="channel.member-list-item.user-tag"
 									/>
 								)}
+								<GuildTagChip userId={user.id} interactive={false} data-flx="channel.member-list-item.guild-tag-chip" />
 							</div>
 							<CompactMemberCustomStatus
 								customStatus={memberListCustomStatus}

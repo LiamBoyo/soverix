@@ -168,6 +168,33 @@ pub fn canonical_tree_test() {
   |> should.equal(<<"{\"avatar_color\":7,\"flags\":7,\"id\":\"42\"}">>)
 }
 
+pub fn soverix_guild_tag_test() {
+  let tagged = fn(tag: BitArray, restricted: BitArray) {
+    profile_of(<<
+      "{\"id\":\"42\",\"soverix_guild_tag\":",
+      tag:bits,
+      ",\"profile_restricted\":",
+      restricted:bits,
+      "}",
+    >>)
+  }
+  let tag = <<"{\"tag\":\"ABC1\",\"guild_id\":\"7\"}">>
+  let worn = tagged(tag, <<"false">>)
+  let bare = tagged(<<"null">>, <<"false">>)
+  profile.wire(worn)
+  |> should.equal(<<
+    "{\"id\":\"42\",\"soverix_guild_tag\":{\"guild_id\":\"7\",\"tag\":\"ABC1\"}}",
+  >>)
+  profile.wire(bare)
+  |> should.equal(<<"{\"id\":\"42\",\"soverix_guild_tag\":null}">>)
+  profile.apply_update(worn, bare).differs |> should.be_true
+  profile.apply_update(worn, worn).differs |> should.be_false
+  profile.wire(tagged(tag, <<"true">>))
+  |> should.equal(<<
+    "{\"avatar\":null,\"global_name\":null,\"id\":\"42\",\"soverix_guild_tag\":null}",
+  >>)
+}
+
 pub fn profile_wire_test() {
   let made =
     profile_of(<<

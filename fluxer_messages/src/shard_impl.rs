@@ -337,6 +337,8 @@ struct UserPartialServiceResponse {
     content_hidden_since: Option<i64>,
     #[serde(default)]
     hidden_profile_badges: Vec<String>,
+    #[serde(default)]
+    soverix_guild_tag: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -1752,6 +1754,7 @@ impl<T: Transport> MessagesShard<T> {
                 flags: 0,
                 mention_flags: None,
                 mention_reply_flags: None,
+                soverix_guild_tag: None,
             };
         }
         deleted_user(0, &options.instance_name)
@@ -3484,6 +3487,7 @@ fn map_user_partial(partial: UserPartialServiceResponse) -> ApiUserPartial {
         flags: partial.flags,
         hidden_profile_badges: partial.hidden_profile_badges,
         mention_flags: partial.mention_flags,
+        soverix_guild_tag: partial.soverix_guild_tag,
     })
 }
 
@@ -3503,6 +3507,7 @@ fn deleted_user(user_id: i64, instance_name: &str) -> ApiUserPartial {
         flags: 0,
         mention_flags: None,
         mention_reply_flags: None,
+        soverix_guild_tag: None,
     }
 }
 

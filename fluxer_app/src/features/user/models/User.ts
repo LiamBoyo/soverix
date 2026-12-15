@@ -4,6 +4,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import {getPremiumGraceEndDate} from '@app/features/premium/utils/PremiumGrace';
+import {sameGuildTag} from '@app/features/soverix_guild_tags/SameGuildTag';
 import {formatUserTag} from '@app/features/user/utils/UserTagUtils';
 import {
 	type AccountTier,
@@ -25,6 +26,7 @@ import {
 } from '@fluxer/constants/src/UserConstants';
 import {UserTraits} from '@fluxer/constants/src/UserTraitConstants';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
+import type {SoverixGuildTagPartial} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import type {UserPartial, UserPrivate, User as WireUser} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 
@@ -146,6 +148,7 @@ export class User {
 	readonly system: boolean;
 	readonly flags: number;
 	readonly mentionFlags: MentionReplyPreference;
+	readonly soverixGuildTag: SoverixGuildTagPartial | null;
 	readonly avatarColor: number | null | undefined;
 	private readonly _isStaff: boolean | undefined;
 	private readonly _acls: ReadonlyArray<string> | undefined;
@@ -208,6 +211,7 @@ export class User {
 		this.system = user.system ?? false;
 		this.flags = user.flags;
 		this.mentionFlags = readMentionReplyFlags(user);
+		this.soverixGuildTag = user.soverix_guild_tag ?? null;
 		this.avatarColor = hasKey(user, 'avatar_color') ? user.avatar_color : undefined;
 		this._isStaff = hasKey(user, 'is_staff') ? user.is_staff : undefined;
 		this._acls = hasKey(user, 'acls') ? Object.freeze([...(user.acls ?? [])]) : undefined;
@@ -418,6 +422,7 @@ export class User {
 				hasKey(u, 'mention_reply_flags') || hasKey(u, 'mention_flags')
 					? readMentionReplyFlags(u) || undefined
 					: this.mentionFlags || undefined,
+			soverix_guild_tag: hasKey(u, 'soverix_guild_tag') ? (u.soverix_guild_tag ?? null) : this.soverixGuildTag,
 		};
 		const isStaff = pickField(this._isStaff, u, 'is_staff', opts);
 		if (isStaff !== undefined) result.is_staff = isStaff;
@@ -732,6 +737,7 @@ export class User {
 			this.system === other.system &&
 			this.flags === other.flags &&
 			this.mentionFlags === other.mentionFlags &&
+			sameGuildTag(this.soverixGuildTag, other.soverixGuildTag) &&
 			this._isStaff === other._isStaff &&
 			arraysShallowEqual(this._acls, other._acls) &&
 			this._email === other._email &&
@@ -796,6 +802,7 @@ export class User {
 			system: this.system,
 			flags: this.flags,
 			mention_reply_flags: this.mentionFlags || undefined,
+			soverix_guild_tag: this.soverixGuildTag,
 		};
 		const privateFields: Record<string, unknown> = {};
 		const setOptional = <K extends keyof UserPrivate>(key: K, value: UserPrivate[K] | undefined): void => {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::soverix_guild_tag::{SoverixGuildTag, parse_soverix_guild_tag};
 use crate::user_flags::{USER_FLAG_STAFF, visible_user_flags};
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +30,8 @@ pub struct ApiUserPartial {
     pub mention_flags: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mention_reply_flags: Option<i32>,
+    #[serde(default)]
+    pub soverix_guild_tag: Option<SoverixGuildTag>,
 }
 
 pub struct UserPartialFields {
@@ -43,6 +46,7 @@ pub struct UserPartialFields {
     pub flags: Option<i64>,
     pub hidden_profile_badges: Vec<String>,
     pub mention_flags: Option<i32>,
+    pub soverix_guild_tag: Option<String>,
 }
 
 impl From<UserPartialFields> for ApiUserPartial {
@@ -68,6 +72,7 @@ impl From<UserPartialFields> for ApiUserPartial {
                 .map(|flags| flags & LEGACY_MENTION_FLAGS_MASK)
                 .filter(|flags| *flags != 0),
             mention_reply_flags: partial.mention_flags.filter(|flags| *flags != 0),
+            soverix_guild_tag: parse_soverix_guild_tag(partial.soverix_guild_tag.as_deref()),
         }
     }
 }
@@ -85,5 +90,6 @@ pub fn fluxer_system_user(instance_name: String) -> ApiUserPartial {
         flags: USER_FLAG_STAFF as i32,
         mention_flags: None,
         mention_reply_flags: None,
+        soverix_guild_tag: None,
     }
 }

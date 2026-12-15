@@ -29,6 +29,7 @@ import {ThreadAdminAuditCases} from '@app/api/admin/tests/audit_coverage/ThreadA
 import {UserAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserAdminAuditCases';
 import {UserWriteAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserWriteAdminAuditCases';
 import {VoiceAdminAuditCases} from '@app/api/admin/tests/audit_coverage/VoiceAdminAuditCases';
+import {SoverixGuildTagAdminAuditCases} from '@app/api/soverix_guild_tags/tests/SoverixGuildTagAdminAuditCases';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {Hono} from 'hono';
 import {describe, expect, test} from 'vitest';
@@ -55,6 +56,7 @@ const ALL_CASES = [
 	...PaymentDisputeAdminAuditCases,
 	...ReportAdminAuditCases,
 	...SearchAdminAuditCases,
+	...SoverixGuildTagAdminAuditCases,
 	...SsoIdentityAdminAuditCases,
 	...SystemDmAdminAuditCases,
 	...ThreadAdminAuditCases,

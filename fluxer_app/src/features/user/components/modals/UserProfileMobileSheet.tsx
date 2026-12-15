@@ -25,6 +25,7 @@ import {
 	CANCEL_FRIEND_REQUEST_DESCRIPTOR,
 	REMOVE_FRIEND_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -591,6 +592,10 @@ const UserProfileMobileSheetContent: React.FC<UserProfileMobileSheetContentProps
 															{NicknameUtils.formatTagForStreamerMode(`#${user.discriminator}`)}
 														</span>
 													)}
+													<GuildTagChip
+														userId={user.id}
+														data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.guild-tag-chip"
+													/>
 												</div>
 												<div
 													className={styles.tagBadgeRow}

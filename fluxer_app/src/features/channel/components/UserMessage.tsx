@@ -43,6 +43,7 @@ import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/M
 import {NodeType} from '@app/features/messaging/utils/markdown/parser/Enums';
 import {isMarkdownParserReady} from '@app/features/messaging/utils/markdown/parser/MarkdownParserWasm';
 import {SpoilerSyncProvider} from '@app/features/messaging/utils/SpoilerUtils';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import {compactMarkdownProps} from '@app/features/theme/layout/MessageLayoutAttributes';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import styles from '@app/features/theme/styles/Message.module.css';
@@ -546,6 +547,7 @@ export const UserMessage = observer(() => {
 							data-flx="channel.user-message.user-tag-offset--op1"
 						/>
 					)}
+					<GuildTagChip userId={author.id} data-flx="channel.user-message.guild-tag-chip" />
 				</span>
 				<TimestampWithTooltip
 					date={message.timestamp}

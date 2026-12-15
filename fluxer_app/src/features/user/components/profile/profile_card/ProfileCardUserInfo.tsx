@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
+import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -93,6 +94,12 @@ export const ProfileCardUserInfo: React.FC<ProfileCardUserInfoProps> = observer(
 								className={styles.userTagWrapper}
 								system={user.system}
 								data-flx="user.profile.profile-card.profile-card-user-info.user-tag-wrapper"
+							/>
+						)}
+						{!isWebhook && (
+							<GuildTagChip
+								userId={user.id}
+								data-flx="user.profile.profile-card.profile-card-user-info.guild-tag-chip"
 							/>
 						)}
 					</div>

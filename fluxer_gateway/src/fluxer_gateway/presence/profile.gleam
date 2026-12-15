@@ -21,6 +21,7 @@ pub type UserField {
   Flags
   MentionFlags
   MentionReplyFlags
+  SoverixGuildTag
 }
 
 pub opaque type Profile {
@@ -46,6 +47,7 @@ const wire_order = [
   Id,
   MentionFlags,
   MentionReplyFlags,
+  SoverixGuildTag,
   System,
   Username,
 ]
@@ -63,6 +65,7 @@ fn field_name(field: UserField) -> String {
     Flags -> "flags"
     MentionFlags -> "mention_flags"
     MentionReplyFlags -> "mention_reply_flags"
+    SoverixGuildTag -> "soverix_guild_tag"
   }
 }
 
@@ -184,6 +187,12 @@ fn normalize(
       fields
       |> list.key_set(GlobalName, <<"null":utf8>>)
       |> list.key_set(Avatar, <<"null":utf8>>)
+      |> list.map(fn(pair) {
+        case pair.0 {
+          SoverixGuildTag -> #(SoverixGuildTag, <<"null":utf8>>)
+          _ -> pair
+        }
+      })
     False -> fields
   }
   list.filter_map(wire_order, fn(field) {

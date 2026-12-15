@@ -14,6 +14,7 @@ import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import type {WebAuthnCredential} from '@app/api/models/WebAuthnCredential';
+import {parseSoverixGuildTag} from '@app/api/soverix_guild_tags/SoverixGuildTagSnapshot';
 import {isAccountLimited} from '@app/api/user/AccountLimit';
 import {
 	canReachOthers,
@@ -108,6 +109,7 @@ function mapUserToOwnPartialResponse(user: User): UserPartialResponse {
 			flags: 0,
 			mention_flags: undefined,
 			mention_reply_flags: undefined,
+			soverix_guild_tag: null,
 		};
 	}
 	return {
@@ -122,6 +124,7 @@ function mapUserToOwnPartialResponse(user: User): UserPartialResponse {
 		flags: mapUserFlagsToPublicBitfield(user),
 		mention_flags: toLegacyMentionFlags(user.mentionFlags) || undefined,
 		mention_reply_flags: user.mentionFlags || undefined,
+		soverix_guild_tag: parseSoverixGuildTag(user.soverixGuildTag),
 	};
 }
 
@@ -129,6 +132,7 @@ export function hasPartialUserFieldsChanged(oldUser: User, newUser: User): boole
 	const oldPartial = mapUserToPartialResponse(oldUser);
 	const newPartial = mapUserToPartialResponse(newUser);
 	return (
+		oldUser.soverixGuildTag !== newUser.soverixGuildTag ||
 		oldPartial.username !== newPartial.username ||
 		oldPartial.discriminator !== newPartial.discriminator ||
 		oldPartial.global_name !== newPartial.global_name ||

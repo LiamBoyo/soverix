@@ -12,6 +12,7 @@ import GuildSettingsModalState from '@app/features/guild/state/GuildSettingsModa
 import Guilds from '@app/features/guild/state/Guilds';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
+import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -56,7 +57,7 @@ export const GuildSettingsModal: React.FC<GuildSettingsModalProps> = observer(
 				}
 				return true;
 			});
-		}, [discoveryEnabled, guild, guildId, i18n.locale]);
+		}, [discoveryEnabled, guild, guildId, i18n.locale, GuildTagAccess.enabled]);
 
 		const mobileNav = useMobileNavigation<GuildSettingsTabType>();
 		const mobileNavigateTo = mobileNav.navigateTo;
