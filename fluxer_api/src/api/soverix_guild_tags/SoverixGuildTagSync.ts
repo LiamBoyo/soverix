@@ -92,8 +92,8 @@ export const soverixGuildTagSyncTask: WorkerTaskHandler = async (payload) => {
 	} else if ('guildId' in job) {
 		await syncWearers(createGuildID(BigInt(job.guildId)), job.after ? createUserID(BigInt(job.after)) : null);
 	} else {
-		for (const guildId of await tags.listTaggedGuildIds()) {
-			await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
+		for (const row of await tags.listTags()) {
+			await enqueueSoverixGuildTagSync({guildId: row.guild_id.toString()});
 		}
 	}
 };

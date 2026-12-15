@@ -40,3 +40,11 @@ export const guildTagUnavailableError = () =>
 		code: SoverixGuildTagErrorCodes.UNAVAILABLE,
 		message: 'This server has no active tag.',
 	});
+
+export const guildTagAlreadyGivenError = (tag: string, guildId: string) =>
+	new FluxerError({
+		status: 409,
+		code: SoverixGuildTagErrorCodes.ALREADY_GIVEN,
+		message: `The reserved tag ${tag} already belongs to guild ${guildId}. Take it back or disable it there first.`,
+		data: {guild_id: guildId},
+	});

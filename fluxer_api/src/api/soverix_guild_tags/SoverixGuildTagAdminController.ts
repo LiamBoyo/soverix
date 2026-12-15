@@ -2,7 +2,7 @@
 
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
-import {createGuildID} from '@app/api/BrandedTypes';
+import {createGuildID, type GuildID} from '@app/api/BrandedTypes';
 import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
@@ -13,16 +13,19 @@ import {
 	mapSoverixGuildTagSettings,
 	setSoverixGuildTagStaffDisabled,
 	setSoverixGuildTagsEnabled,
+	takeBackSoverixGuildTag,
 } from '@app/api/soverix_guild_tags/SoverixGuildTagService';
 import type {SoverixGuildTagRow} from '@app/api/soverix_guild_tags/SoverixGuildTagTables';
-import type {HonoApp} from '@app/api/types/HonoEnv';
+import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {SOVERIX_GUILD_TAG_BADGES} from '@fluxer/constants/src/SoverixGuildTagConstants';
 import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {SoverixGuildTagAssignRequest} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
+import type {Context} from 'hono';
 import {z} from 'zod';
 
+const STAFF_LOCK_ID = createGuildID(0n);
 const Phrase = z
 	.string()
 	.regex(/^[A-Za-z0-9]{1,4}$/)
@@ -40,6 +43,12 @@ const mapAdminTag = (row: SoverixGuildTagRow | null) => ({
 	staff_granted_tag: row?.staff_granted_tag ?? null,
 	available_badges: SOVERIX_GUILD_TAG_BADGES,
 });
+
+/** Staff changes run one at a time, so a reserved tag cannot go to two guilds at once. */
+function withStaffLock<T>(ctx: Context<HonoEnv>, guildId: GuildID, fn: () => Promise<T>): Promise<T> {
+	const guildService = ctx.get('guildService');
+	return guildService.withUpdateLock(STAFF_LOCK_ID, () => guildService.withUpdateLock(guildId, fn));
+}
 
 /* No OpenAPI() metadata on purpose, see SoverixGuildTagController. */
 export function SoverixGuildTagAdminController(app: HonoApp) {
@@ -137,7 +146,7 @@ export function SoverixGuildTagAdminController(app: HonoApp) {
 		async (ctx) => {
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			const {disabled, reason} = ctx.req.valid('json');
-			const row = await ctx.get('guildService').withUpdateLock(guildId, () =>
+			const row = await withStaffLock(ctx, guildId, () =>
 				setSoverixGuildTagStaffDisabled(guildId, {
 					disabled,
 					adminUserId: ctx.get('adminUserId'),
@@ -162,14 +171,31 @@ export function SoverixGuildTagAdminController(app: HonoApp) {
 		async (ctx) => {
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			const {reason, ...data} = ctx.req.valid('json');
-			const {row, previousTag, reserved} = await ctx
-				.get('guildService')
-				.withUpdateLock(guildId, () => assignSoverixGuildTag(guildId, ctx.get('adminUserId'), data));
+			const {row, previousTag, reserved} = await withStaffLock(ctx, guildId, () =>
+				assignSoverixGuildTag(guildId, ctx.get('adminUserId'), data),
+			);
 			await recordAdminWrite(ctx, {
 				targetType: 'guild',
 				targetId: BigInt(guildId),
 				action: 'soverix_assign_guild_tag',
 				metadata: {...data, reserved, previous_tag: previousTag, reason: reason || null},
+			});
+			return ctx.json(mapAdminTag(row));
+		},
+	);
+	app.delete(
+		'/admin/soverix/guild-tags/guilds/:guild_id/tag',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.GUILD_UPDATE_SETTINGS),
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			const {row, tag} = await withStaffLock(ctx, guildId, () => takeBackSoverixGuildTag(guildId));
+			await recordAdminWrite(ctx, {
+				targetType: 'guild',
+				targetId: BigInt(guildId),
+				action: 'soverix_take_back_guild_tag',
+				metadata: {tag},
 			});
 			return ctx.json(mapAdminTag(row));
 		},

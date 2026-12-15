@@ -56,8 +56,8 @@ export class SoverixGuildTagRepository {
 		return rows;
 	}
 
-	async listTaggedGuildIds(): Promise<Array<GuildID>> {
-		return (await fetchMany<SoverixGuildTagRow>(LIST_TAGS.bind({}))).map((row) => row.guild_id);
+	async listTags(): Promise<Array<SoverixGuildTagRow>> {
+		return await fetchMany<SoverixGuildTagRow>(LIST_TAGS.bind({}));
 	}
 
 	async upsertTag(row: SoverixGuildTagRow): Promise<void> {

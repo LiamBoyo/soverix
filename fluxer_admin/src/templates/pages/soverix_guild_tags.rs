@@ -157,7 +157,14 @@ fn guild_detail(
                 " (badge: " (guild.badge.as_deref().unwrap_or("-")) ") - " (status)
             }
             @if let Some(tag) = &guild.staff_granted_tag {
-                p class="text-neutral-500" { "Given by staff: " (tag) }
+                p class="text-neutral-500" { "Reserved tag given by staff: " (tag) }
+                @if can_moderate {
+                    form method="post" action={(config.base_path) "/soverix-guild-tags/guild/tag/take-back"} {
+                        (csrf_input(csrf_token))
+                        input type="hidden" name="guild_id" value=(guild_id);
+                        (danger_button("Take back reserved tag"))
+                    }
+                }
             }
             @if let Some(admin_id) = &guild.staff_disabled_by {
                 p class="text-neutral-500" {
@@ -197,7 +204,7 @@ fn assign_form(
             (csrf_input(csrf_token))
             input type="hidden" name="guild_id" value=(guild_id);
             p class="text-sm text-neutral-500" {
-                "Give this guild a tag and turn it on. Blocked and reserved tags work here too, and the cooldown does not apply. "
+                "Give this guild a tag and turn it on. Blocked tags work here too, but each can belong to only one guild at a time. The cooldown does not apply. "
                 "Anyone who sees the tag can also see the name, icon and member count of the guild."
             }
             div class="flex flex-wrap items-end gap-2" {

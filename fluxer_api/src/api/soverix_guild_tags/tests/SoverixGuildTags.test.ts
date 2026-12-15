@@ -254,6 +254,74 @@ describe('Soverix guild tags', () => {
 		expect((await save({...TAG, tag: 'SVRX'}, member.token)).text).toContain('SOVERIX_GUILD_TAG_BLOCKED');
 	});
 
+	test('normal tags can repeat, a reserved tag belongs to one guild at a time', async () => {
+		const admin = await createTestAccount(harness);
+		await setUserACLs(harness, admin, ['admin:authenticate', 'guild:update:settings']);
+		const path = (guild: string) => `/admin/soverix/guild-tags/guilds/${guild}`;
+		const assign = (guild: string, tag: string) =>
+			createBuilder(harness, admin.token)
+				.put(`${path(guild)}/tag`)
+				.body({tag, badge: 'crown', color: 1})
+				.executeRaw();
+		const takeBack = (guild: string) =>
+			createBuilder(harness, admin.token)
+				.delete(`${path(guild)}/tag`)
+				.executeRaw();
+		const restore = (guild: string, disabled: boolean) =>
+			createBuilder(harness, admin.token).put(path(guild)).body({disabled}).executeRaw();
+		const first = guildId;
+		const other = await createBuilder<{id: string}>(harness, member.token)
+			.post('/guilds')
+			.body({name: 'Other'})
+			.execute();
+		await save(TAG);
+		guildId = other.id;
+		expect((await save(TAG, member.token)).response.status).toBe(200);
+		expect((await assign(first, 'ABC1')).response.status).toBe(200);
+		expect((await takeBack(first)).response.status).toBe(404);
+
+		expect((await assign(first, 'SVRX')).response.status).toBe(200);
+		expect((await assign(first, 'SVRX')).response.status).toBe(200);
+		for (const tag of ['SVRX', '5VRX']) {
+			const {response, text} = await assign(other.id, tag);
+			expect(response.status).toBe(409);
+			expect(text).toContain(first);
+		}
+		await wear(first);
+		expect((await worn())?.tag).toBe('SVRX');
+		expect((await takeBack(first)).response.status).toBe(200);
+		expect(await worn()).toBeNull();
+		expect((await assign(other.id, 'SVRX')).response.status).toBe(200);
+		guildId = first;
+		expect((await save({...TAG, tag: 'SVRX'})).text).toContain('SOVERIX_GUILD_TAG_BLOCKED');
+		expect((await assign(other.id, 'ABC1')).response.status).toBe(200);
+		expect((await assign(first, 'SVRX')).response.status).toBe(200);
+
+		await tags.addBlocked('ABC1', 'exact');
+		expect((await assign(first, 'ABC1')).response.status).toBe(409);
+		expect((await restore(other.id, true)).response.status).toBe(200);
+		expect((await assign(first, 'ABC1')).response.status).toBe(200);
+		expect((await restore(other.id, false)).response.status).toBe(409);
+	});
+
+	test('two staff members cannot give the same reserved tag to two guilds at once', async () => {
+		const admin = await createTestAccount(harness);
+		await setUserACLs(harness, admin, ['admin:authenticate', 'guild:update:settings']);
+		const other = await createBuilder<{id: string}>(harness, member.token)
+			.post('/guilds')
+			.body({name: 'Other'})
+			.execute();
+		const results = await Promise.all(
+			[guildId, other.id].map((guild) =>
+				createBuilder(harness, admin.token)
+					.put(`/admin/soverix/guild-tags/guilds/${guild}/tag`)
+					.body({tag: 'SVRX', badge: 'crown', color: 1})
+					.executeRaw(),
+			),
+		);
+		expect(results.map(({response}) => response.status).sort()).toEqual([200, 409]);
+	});
+
 	test('admin routes need their ACL', async () => {
 		const path = '/admin/soverix/guild-tags';
 		expect((await createBuilder(harness, member.token).get(path).executeRaw()).response.status).toBe(403);

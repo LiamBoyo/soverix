@@ -41,6 +41,7 @@ export const SoverixGuildTagErrorCodes = {
 	COOLDOWN: 'SOVERIX_GUILD_TAG_COOLDOWN',
 	STAFF_DISABLED: 'SOVERIX_GUILD_TAG_STAFF_DISABLED',
 	UNAVAILABLE: 'SOVERIX_GUILD_TAG_UNAVAILABLE',
+	ALREADY_GIVEN: 'SOVERIX_GUILD_TAG_ALREADY_GIVEN',
 } as const;
 
 export function isSoverixGuildTagBadge(value: unknown): value is SoverixGuildTagBadge {

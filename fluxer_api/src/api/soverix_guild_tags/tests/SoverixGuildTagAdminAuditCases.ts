@@ -10,7 +10,10 @@ import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/Sov
 
 const BASE = '/admin/soverix/guild-tags';
 
-async function createTaggedGuild({harness, admin}: AdminAuditCoverageContext): Promise<string> {
+async function createTaggedGuild(
+	{harness, admin}: AdminAuditCoverageContext,
+	grantedTag: string | null = null,
+): Promise<string> {
 	const guild = await createGuild(harness, admin.token, 'Tagged');
 	await tags.upsertTag({
 		guild_id: createGuildID(BigInt(guild.id)),
@@ -24,7 +27,7 @@ async function createTaggedGuild({harness, admin}: AdminAuditCoverageContext): P
 		staff_disabled_at: null,
 		staff_disabled_by: null,
 		staff_disabled_reason: null,
-		staff_granted_tag: null,
+		staff_granted_tag: grantedTag,
 	});
 	return guild.id;
 }
@@ -131,6 +134,22 @@ export const SoverixGuildTagAdminAuditCases: ReadonlyArray<AdminAuditCoverageCas
 						previous_tag: 'AUD',
 						reason: 'official',
 					},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: `${BASE}/guilds/:guild_id/tag`,
+		async prepare(context) {
+			const guildId = await createTaggedGuild(context, 'AUD');
+			return {
+				request: {path: `${BASE}/guilds/${guildId}/tag`},
+				expected: {
+					action: 'soverix_take_back_guild_tag',
+					targetType: 'guild',
+					targetId: guildId,
+					metadata: {tag: 'AUD'},
 				},
 			};
 		},

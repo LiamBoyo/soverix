@@ -21,7 +21,7 @@ export interface SoverixGuildTagRow {
 	staff_disabled_at: Date | null;
 	staff_disabled_by: UserID | null;
 	staff_disabled_reason: string | null;
-	/** Tag given by staff. The guild may keep using it even when the blocklist has it. */
+	/** Reserved tag given by staff. The guild may keep using it, and no other guild can get it meanwhile. */
 	staff_granted_tag: string | null;
 }
 

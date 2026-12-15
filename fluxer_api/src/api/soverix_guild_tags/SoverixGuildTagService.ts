@@ -5,6 +5,7 @@ import {Config} from '@app/api/Config';
 import {profileSubstringBlocklistCache} from '@app/api/middleware/ProfileSubstringBlocklistCache';
 import {getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import {
+	guildTagAlreadyGivenError,
 	guildTagBlockedError,
 	guildTagCooldownError,
 	guildTagStaffDisabledError,
@@ -13,7 +14,7 @@ import {
 } from '@app/api/soverix_guild_tags/SoverixGuildTagErrors';
 import {enqueueSoverixGuildTagSync} from '@app/api/soverix_guild_tags/SoverixGuildTagHooks';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
-import {isSoverixGuildTagBlocked} from '@app/api/soverix_guild_tags/SoverixGuildTagRules';
+import {foldSoverixGuildTag, isSoverixGuildTagBlocked} from '@app/api/soverix_guild_tags/SoverixGuildTagRules';
 import {activeSoverixGuildTag, syncSoverixGuildTagForUser} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 import type {SoverixGuildTagRow} from '@app/api/soverix_guild_tags/SoverixGuildTagTables';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
@@ -38,13 +39,26 @@ export async function assertSoverixGuildTagsEnabled(): Promise<void> {
 	if (!(await tags.isEnabled())) throw guildTagsDisabledError();
 }
 
-async function assertTagAllowed(tag: string): Promise<void> {
-	if (
+async function isTagReserved(tag: string): Promise<boolean> {
+	return (
 		isSoverixGuildTagBlocked(tag, await tags.listBlocklist()) ||
 		profileSubstringBlocklistCache.containsBannedSubstring('global_name', tag)
-	) {
-		throw guildTagBlockedError();
-	}
+	);
+}
+
+/**
+ * Normal tags can repeat, like on Discord. A reserved tag, lookalikes included, belongs to one guild at a time:
+ * the one staff gave it to, or one that still wears it from before it was blocked.
+ */
+async function assertReservedTagFree(tag: string, guildId: GuildID): Promise<void> {
+	const folded = foldSoverixGuildTag(tag);
+	const holder = (await tags.listTags()).find(
+		(row) =>
+			row.guild_id !== guildId &&
+			((row.staff_granted_tag && foldSoverixGuildTag(row.staff_granted_tag) === folded) ||
+				(activeSoverixGuildTag(row) && foldSoverixGuildTag(row.tag) === folded)),
+	);
+	if (holder) throw guildTagAlreadyGivenError(tag, holder.guild_id.toString());
 }
 
 export function mapSoverixGuildTagSettings(row: SoverixGuildTagRow | null): SoverixGuildTagSettingsResponse {
@@ -80,7 +94,9 @@ export async function updateSoverixGuildTag(
 	if (blockedUntil) throw guildTagCooldownError(blockedUntil);
 	// A tag that was blocked later can still be turned off.
 	const granted = current?.staff_granted_tag === data.tag;
-	if (!granted && (data.enabled || current?.tag !== data.tag)) await assertTagAllowed(data.tag);
+	if (!granted && (data.enabled || current?.tag !== data.tag)) {
+		if (await isTagReserved(data.tag)) throw guildTagBlockedError();
+	}
 	const now = new Date();
 	const row: SoverixGuildTagRow = {
 		guild_id: guildId,
@@ -145,6 +161,7 @@ export async function setSoverixGuildTagStaffDisabled(
 ): Promise<SoverixGuildTagRow> {
 	const current = await tags.getTag(guildId);
 	if (!current) throw guildTagUnavailableError();
+	if (!staff.disabled && (await isTagReserved(current.tag))) await assertReservedTagFree(current.tag, guildId);
 	const row: SoverixGuildTagRow = {
 		...current,
 		staff_disabled_at: staff.disabled ? new Date() : null,
@@ -158,7 +175,8 @@ export async function setSoverixGuildTagStaffDisabled(
 
 /**
  * Staff gives a guild a tag and turns it on, reserved tags included. Ignores the blocklist and the cooldown, and
- * does not start one. A staff-disabled tag stays disabled until staff restores it.
+ * does not start one. A staff-disabled tag stays disabled until staff restores it. Giving another tag releases the
+ * reserved tag the guild had. Callers hold the staff lock, so two guilds cannot get the same reserved tag.
  */
 export async function assignSoverixGuildTag(
 	guildId: GuildID,
@@ -166,6 +184,8 @@ export async function assignSoverixGuildTag(
 	data: SoverixGuildTagAssignRequest,
 ): Promise<{row: SoverixGuildTagRow; previousTag: string | null; reserved: boolean}> {
 	if (!(await getGuildRepository().findUnique(guildId))) throw new UnknownGuildError();
+	const reserved = await isTagReserved(data.tag);
+	if (reserved) await assertReservedTagFree(data.tag, guildId);
 	const current = await tags.getTag(guildId);
 	const row: SoverixGuildTagRow = {
 		guild_id: guildId,
@@ -179,15 +199,26 @@ export async function assignSoverixGuildTag(
 		staff_disabled_at: current?.staff_disabled_at ?? null,
 		staff_disabled_by: current?.staff_disabled_by ?? null,
 		staff_disabled_reason: current?.staff_disabled_reason ?? null,
-		staff_granted_tag: data.tag,
+		staff_granted_tag: reserved ? data.tag : null,
 	};
 	await tags.upsertTag(row);
 	await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
-	return {
-		row,
-		previousTag: current?.tag ?? null,
-		reserved: isSoverixGuildTagBlocked(data.tag, await tags.listBlocklist()),
+	return {row, previousTag: current?.tag ?? null, reserved};
+}
+
+/** Staff takes a reserved tag back. It turns off at once and becomes free for another guild. */
+export async function takeBackSoverixGuildTag(guildId: GuildID): Promise<{row: SoverixGuildTagRow; tag: string}> {
+	const current = await tags.getTag(guildId);
+	const tag = current?.staff_granted_tag;
+	if (!current || !tag) throw guildTagUnavailableError();
+	const row: SoverixGuildTagRow = {
+		...current,
+		enabled: current.enabled && current.tag !== tag,
+		staff_granted_tag: null,
 	};
+	await tags.upsertTag(row);
+	await enqueueSoverixGuildTagSync({guildId: guildId.toString()});
+	return {row, tag};
 }
 
 export async function setSoverixGuildTagsEnabled(enabled: boolean): Promise<void> {

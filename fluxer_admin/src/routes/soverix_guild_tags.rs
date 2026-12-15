@@ -31,6 +31,7 @@ pub fn router() -> Router<AppState> {
         .route("/soverix-guild-tags/blocklist/remove", post(remove_blocked))
         .route("/soverix-guild-tags/guild", post(set_guild_disabled))
         .route("/soverix-guild-tags/guild/tag", post(assign_tag))
+        .route("/soverix-guild-tags/guild/tag/take-back", post(take_back_tag))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -57,6 +58,11 @@ struct GuildForm {
     disabled: bool,
     #[serde(default)]
     reason: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct TakeBackForm {
+    guild_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -133,7 +139,7 @@ fn finish(
         Ok(_) => FlashData::success(success),
         Err(error) => {
             tracing::warn!(%error, "admin API request failed: guild tag action");
-            FlashData::error("The change could not be saved")
+            FlashData::error(error.refusal_message("The change could not be saved"))
         }
     };
     let query = guild_id.map_or_else(String::new, |id| format!("?guild_id={id}"));
@@ -271,6 +277,26 @@ async fn assign_tag(
         )
         .await;
     finish(&state, Some(guild_id), result, "Server tag given")
+}
+
+async fn take_back_tag(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<TakeBackForm>,
+) -> Response {
+    let Some(guild_id) = snowflake(&form.guild_id) else {
+        return invalid(&state, "Enter a valid guild ID");
+    };
+    let client = AdminApiClient::new(state.http_client(), state.config(), &auth.0.session);
+    let result = client
+        .send(
+            Method::DELETE,
+            &format!("{API_PATH}/guilds/{guild_id}/tag"),
+            None::<&Value>,
+            None,
+        )
+        .await;
+    finish(&state, Some(guild_id), result, "Reserved tag taken back")
 }
 
 #[cfg(test)]
