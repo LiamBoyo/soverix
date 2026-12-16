@@ -5,13 +5,14 @@ import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {GuildTagApi, guildTagErrorText} from '@app/features/soverix_guild_tags/GuildTagApi';
-import {GuildTagBadgeIcon} from '@app/features/soverix_guild_tags/GuildTagBadgeIcon';
+import {GuildTagBadgeIcon, guildTagColor} from '@app/features/soverix_guild_tags/GuildTagBadgeIcon';
 import {guildTagText} from '@app/features/soverix_guild_tags/GuildTagMessages';
 import styles from '@app/features/soverix_guild_tags/GuildTags.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import type {SoverixGuildTagCardResponse} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import {i18n} from '@lingui/core';
+import {UsersIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useState} from 'react';
@@ -37,55 +38,81 @@ export const GuildTagCard: React.FC<GuildTagCardProps> = observer(({guildId, onC
 	}, [guildId]);
 	const joined = Guilds.getGuild(guildId);
 	const isMember = Boolean(joined && !joined.visiting);
-	return (
-		<div className={styles.card} data-flx="soverix-guild-tags.guild-tag-card.card">
-			{error && (
-				<div role="alert" data-flx="soverix-guild-tags.guild-tag-card.error">
-					{error}
+	if (!card) {
+		return (
+			<div className={styles.card} data-flx="soverix-guild-tags.guild-tag-card.card-pending">
+				<div
+					className={styles.cardStatus}
+					role={error ? 'alert' : undefined}
+					data-flx="soverix-guild-tags.guild-tag-card.status"
+				>
+					{error ?? <Spinner data-flx="soverix-guild-tags.guild-tag-card.spinner" />}
 				</div>
-			)}
-			{!card && !error && <Spinner data-flx="soverix-guild-tags.guild-tag-card.spinner" />}
-			{card && (
-				<>
-					<div className={styles.row} data-flx="soverix-guild-tags.guild-tag-card.row">
-						<GuildIcon
-							id={card.guild.id}
-							name={card.guild.name}
-							icon={card.guild.icon}
-							sizePx={48}
-							data-flx="soverix-guild-tags.guild-tag-card.guild-icon"
-						/>
-						<div className={styles.cardText} data-flx="soverix-guild-tags.guild-tag-card.text">
-							<div className={styles.name} data-flx="soverix-guild-tags.guild-tag-card.name">
-								{card.guild.name}
-							</div>
-							<div className={styles.muted} data-flx="soverix-guild-tags.guild-tag-card.members">
-								{guildTagText('members')} {card.guild.member_count.toLocaleString(i18n.locale)}
-							</div>
-							<div className={styles.muted} data-flx="soverix-guild-tags.guild-tag-card.tag">
-								<GuildTagBadgeIcon
-									badge={card.tag.badge}
-									color={card.tag.color}
-									data-flx="soverix-guild-tags.guild-tag-card.badge"
-								/>{' '}
-								{card.tag.tag}
-							</div>
-						</div>
+			</div>
+		);
+	}
+	const {tag, guild} = card;
+	const colorVars = {'--guild-tag-color': guildTagColor(tag.color)} as React.CSSProperties;
+	return (
+		<div className={styles.card} style={colorVars} data-flx="soverix-guild-tags.guild-tag-card.card">
+			<div className={styles.cardBanner} aria-hidden="true" data-flx="soverix-guild-tags.guild-tag-card.banner">
+				<div className={styles.cardBannerBadge} data-flx="soverix-guild-tags.guild-tag-card.banner-badge">
+					<GuildTagBadgeIcon
+						badge={tag.badge}
+						color={tag.color}
+						size="5.5rem"
+						data-flx="soverix-guild-tags.guild-tag-card.banner-badge-icon"
+					/>
+				</div>
+			</div>
+			<div className={styles.cardBody} data-flx="soverix-guild-tags.guild-tag-card.body">
+				<GuildIcon
+					id={guild.id}
+					name={guild.name}
+					icon={guild.icon}
+					sizePx={56}
+					className={styles.cardIcon}
+					data-flx="soverix-guild-tags.guild-tag-card.guild-icon"
+				/>
+				<div data-flx="soverix-guild-tags.guild-tag-card.text">
+					<div className={styles.cardName} data-flx="soverix-guild-tags.guild-tag-card.name">
+						{guild.name}
 					</div>
-					{(isMember || card.guild.discoverable) && (
-						<Button
-							onClick={() => {
-								onClose();
-								if (isMember) NavigationCommands.selectGuild(guildId);
-								else void joinDiscoveryGuild(guildId);
-							}}
-							data-flx="soverix-guild-tags.guild-tag-card.button"
-						>
-							{guildTagText(isMember ? 'open' : 'join')}
-						</Button>
-					)}
-				</>
-			)}
+					<div className={styles.cardMeta} data-flx="soverix-guild-tags.guild-tag-card.meta">
+						<span className={styles.cardTag} data-flx="soverix-guild-tags.guild-tag-card.tag">
+							<GuildTagBadgeIcon
+								badge={tag.badge}
+								color={tag.color}
+								data-flx="soverix-guild-tags.guild-tag-card.badge"
+							/>
+							{tag.tag}
+						</span>
+						<span className={styles.cardMembers} data-flx="soverix-guild-tags.guild-tag-card.members">
+							<UsersIcon
+								size="1em"
+								weight="fill"
+								aria-hidden="true"
+								data-flx="soverix-guild-tags.guild-tag-card.members-icon"
+							/>
+							{guildTagText('members')} {guild.member_count.toLocaleString(i18n.locale)}
+						</span>
+					</div>
+				</div>
+				{(isMember || guild.discoverable) && (
+					<Button
+						small
+						fitContainer
+						onClick={() => {
+							onClose();
+							if (isMember) NavigationCommands.selectGuild(guildId);
+							else void joinDiscoveryGuild(guildId);
+						}}
+						data-flx="soverix-guild-tags.guild-tag-card.button"
+					>
+						{guildTagText(isMember ? 'open' : 'join')}
+					</Button>
+				)}
+			</div>
 		</div>
 	);
 });

@@ -49,6 +49,8 @@ const ICONS: Readonly<Record<SoverixGuildTagBadge, Icon>> = {
 	planet: PlanetIcon,
 };
 
+export const guildTagColor = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+
 /** The color applies to the badge only. The tag text keeps the theme color. */
 export const GuildTagBadgeIcon: React.FC<{badge: string; color: number; size?: string}> = ({
 	badge,
@@ -60,7 +62,7 @@ export const GuildTagBadgeIcon: React.FC<{badge: string; color: number; size?: s
 		<BadgeIcon
 			size={size}
 			weight="fill"
-			color={`#${color.toString(16).padStart(6, '0')}`}
+			color={guildTagColor(color)}
 			aria-hidden="true"
 			data-flx="soverix-guild-tags.guild-tag-badge-icon.badge-icon"
 		/>
