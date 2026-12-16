@@ -8,7 +8,7 @@ import {GuildTagLabel} from '@app/features/soverix_guild_tags/GuildTagChip';
 import {guildTagText} from '@app/features/soverix_guild_tags/GuildTagMessages';
 import styles from '@app/features/soverix_guild_tags/GuildTags.module.css';
 import type {SoverixOwnGuildTagResponse} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
-import {useLingui} from '@lingui/react/macro';
+import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useState} from 'react';

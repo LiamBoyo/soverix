@@ -21,7 +21,7 @@ import {
 } from '@fluxer/constants/src/SoverixGuildTagConstants';
 import type {SoverixGuildTagSettingsResponse} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import {i18n} from '@lingui/core';
-import {useLingui} from '@lingui/react/macro';
+import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useState} from 'react';
