@@ -7,17 +7,20 @@ import {makeAutoObservable, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('GuildTagAccess');
 const MAX_AGE_MS = 5 * 60_000;
+const RETRY_MIN_MS = 2_000;
 
 /** Whether guild tags are turned on for this instance (Admin Panel). Off until the API says otherwise. */
 class GuildTagAccessStore {
 	enabled = false;
 	private checkedAt = 0;
 	private checkedUserId: string | null = null;
+	private retryTimer: ReturnType<typeof setTimeout> | null = null;
+	private retryDelayMs = RETRY_MIN_MS;
 
 	constructor() {
-		makeAutoObservable<GuildTagAccessStore, 'checkedAt' | 'checkedUserId'>(
+		makeAutoObservable<GuildTagAccessStore, 'checkedAt' | 'checkedUserId' | 'retryTimer' | 'retryDelayMs'>(
 			this,
-			{checkedAt: false, checkedUserId: false},
+			{checkedAt: false, checkedUserId: false, retryTimer: false, retryDelayMs: false},
 			{autoBind: true},
 		);
 	}
@@ -39,15 +42,29 @@ class GuildTagAccessStore {
 			runInAction(() => {
 				this.enabled = enabled;
 			});
+			this.retryDelayMs = RETRY_MIN_MS;
 		} catch (error) {
 			logger.warn('Could not load the guild tag config', error);
+			if (this.checkedUserId === userId) this.scheduleRetry();
 		}
+	}
+
+	private scheduleRetry(): void {
+		if (this.retryTimer !== null) return;
+		const delay = this.retryDelayMs;
+		this.retryDelayMs = Math.min(delay * 2, MAX_AGE_MS);
+		this.retryTimer = setTimeout(() => {
+			this.retryTimer = null;
+			this.checkedAt = 0;
+			this.ensure();
+		}, delay);
 	}
 }
 
 const GuildTagAccess = new GuildTagAccessStore();
+// Wait for the gateway: at boot the session exists before the HTTP client can send its token.
 reaction(
-	() => (SessionManager.token ? SessionManager.userId : null),
+	() => (SessionManager.isConnected ? SessionManager.userId : null),
 	() => GuildTagAccess.ensure(),
 	{fireImmediately: true},
 );
