@@ -20,7 +20,7 @@ export type SoverixGuildTagPartial = z.infer<typeof SoverixGuildTagPartial>;
 
 export const SoverixGuildTagUpdateRequest = z.object({
 	enabled: z.boolean(),
-	// ASCII only before upper-casing, so "ı" or "ß" cannot turn into an allowed letter.
+	// ASCII only before upper-casing, so a dotless i (U+0131) or sharp s (U+00DF) cannot turn into an allowed letter.
 	tag: z
 		.string()
 		.regex(/^[A-Za-z0-9]{2,4}$/)
