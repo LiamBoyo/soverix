@@ -53,13 +53,21 @@ const T = {
 	badge_planet: {en: 'Planet', hu: 'Bolygó'},
 	colorField: {en: 'Badge color', hu: 'Jelvény színe'},
 	preview: {en: 'Preview', hu: 'Előnézet'},
+	previewNote: {
+		en: 'Only you can see this. Try any icon and color, nothing changes until you save.',
+		hu: 'Ezt csak te látod. Bármelyik ikont és színt kipróbálhatod, mentésig semmi sem változik.',
+	},
+	previewReset: {en: 'Back to the saved tag', hu: 'Vissza a mentett taghez'},
 	save: {en: 'Save', hu: 'Mentés'},
 	saved: {en: 'Server tag saved.', hu: 'A szerver-tag elmentve.'},
 	cooldownNote: {
 		en: 'After the first setup, the tag can be changed or turned off once every 24 hours.',
 		hu: 'Az első beállítás után a tag 24 óránként egyszer módosítható vagy kapcsolható ki.',
 	},
-	cooldownUntil: {en: 'Next change possible:', hu: 'Legközelebb módosítható:'},
+	cooldownUntil: {
+		en: 'You can keep trying icons in the preview. Next save possible:',
+		hu: 'Az előnézetben addig is próbálgathatod az ikonokat. Legközelebb menthető:',
+	},
 	staffDisabled: {
 		en: 'Soverix staff turned off the tag of this community. You cannot change it.',
 		hu: 'A Soverix staff letiltotta ennek a közösségnek a tagjét. Nem módosíthatod.',

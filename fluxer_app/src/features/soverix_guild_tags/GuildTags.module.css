@@ -248,3 +248,24 @@ button.chip:hover {
 	padding: 0.25rem;
 	overflow-y: auto;
 }
+
+.previewArea {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	min-width: 0;
+	padding: 1rem;
+	border-radius: 0.5rem;
+	background: var(--background-secondary);
+}
+
+.previewName {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-primary);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

@@ -17,40 +17,11 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useState} from 'react';
 
-interface GuildTagCardProps {
-	guildId: string;
-	onClose: () => void;
-}
-
-/** Small public card of the community behind a tag. Join only shows for communities in Explore. */
-export const GuildTagCard: React.FC<GuildTagCardProps> = observer(({guildId, onClose}) => {
-	const [card, setCard] = useState<SoverixGuildTagCardResponse | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	useEffect(() => {
-		let active = true;
-		GuildTagApi.card(guildId).then(
-			(loaded) => active && setCard(loaded),
-			(failure) => active && setError(guildTagErrorText(failure)),
-		);
-		return () => {
-			active = false;
-		};
-	}, [guildId]);
-	const joined = Guilds.getGuild(guildId);
-	const isMember = Boolean(joined && !joined.visiting);
-	if (!card) {
-		return (
-			<div className={styles.card} data-flx="soverix-guild-tags.guild-tag-card.card-pending">
-				<div
-					className={styles.cardStatus}
-					role={error ? 'alert' : undefined}
-					data-flx="soverix-guild-tags.guild-tag-card.status"
-				>
-					{error ?? <Spinner data-flx="soverix-guild-tags.guild-tag-card.spinner" />}
-				</div>
-			</div>
-		);
-	}
+/** The look of the card. Also the preview in the community settings. */
+export const GuildTagCardView: React.FC<{card: SoverixGuildTagCardResponse; children?: React.ReactNode}> = ({
+	card,
+	children,
+}) => {
 	const {tag, guild} = card;
 	const colorVars = {'--guild-tag-color': guildTagColor(tag.color)} as React.CSSProperties;
 	return (
@@ -98,21 +69,62 @@ export const GuildTagCard: React.FC<GuildTagCardProps> = observer(({guildId, onC
 						</span>
 					</div>
 				</div>
-				{(isMember || guild.discoverable) && (
-					<Button
-						small
-						fitContainer
-						onClick={() => {
-							onClose();
-							if (isMember) NavigationCommands.selectGuild(guildId);
-							else void joinDiscoveryGuild(guildId);
-						}}
-						data-flx="soverix-guild-tags.guild-tag-card.button"
-					>
-						{guildTagText(isMember ? 'open' : 'join')}
-					</Button>
-				)}
+				{children}
 			</div>
 		</div>
+	);
+};
+
+interface GuildTagCardProps {
+	guildId: string;
+	onClose: () => void;
+}
+
+/** Small public card of the community behind a tag. Join only shows for communities in Explore. */
+export const GuildTagCard: React.FC<GuildTagCardProps> = observer(({guildId, onClose}) => {
+	const [card, setCard] = useState<SoverixGuildTagCardResponse | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	useEffect(() => {
+		let active = true;
+		GuildTagApi.card(guildId).then(
+			(loaded) => active && setCard(loaded),
+			(failure) => active && setError(guildTagErrorText(failure)),
+		);
+		return () => {
+			active = false;
+		};
+	}, [guildId]);
+	const joined = Guilds.getGuild(guildId);
+	const isMember = Boolean(joined && !joined.visiting);
+	if (!card) {
+		return (
+			<div className={styles.card} data-flx="soverix-guild-tags.guild-tag-card.card-pending">
+				<div
+					className={styles.cardStatus}
+					role={error ? 'alert' : undefined}
+					data-flx="soverix-guild-tags.guild-tag-card.status"
+				>
+					{error ?? <Spinner data-flx="soverix-guild-tags.guild-tag-card.spinner" />}
+				</div>
+			</div>
+		);
+	}
+	return (
+		<GuildTagCardView card={card} data-flx="soverix-guild-tags.guild-tag-card.view">
+			{(isMember || card.guild.discoverable) && (
+				<Button
+					small
+					fitContainer
+					onClick={() => {
+						onClose();
+						if (isMember) NavigationCommands.selectGuild(guildId);
+						else void joinDiscoveryGuild(guildId);
+					}}
+					data-flx="soverix-guild-tags.guild-tag-card.button"
+				>
+					{guildTagText(isMember ? 'open' : 'join')}
+				</Button>
+			)}
+		</GuildTagCardView>
 	);
 });

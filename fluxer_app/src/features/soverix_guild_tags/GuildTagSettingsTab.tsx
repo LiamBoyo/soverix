@@ -2,8 +2,8 @@
 
 import {GuildTagApi, guildTagErrorText} from '@app/features/soverix_guild_tags/GuildTagApi';
 import {GuildTagBadgePicker} from '@app/features/soverix_guild_tags/GuildTagBadgePicker';
-import {GuildTagLabel} from '@app/features/soverix_guild_tags/GuildTagChip';
 import {guildTagText} from '@app/features/soverix_guild_tags/GuildTagMessages';
+import {GuildTagPreview} from '@app/features/soverix_guild_tags/GuildTagPreview';
 import styles from '@app/features/soverix_guild_tags/GuildTags.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -69,7 +69,15 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 			<Spinner data-flx="soverix-guild-tags.guild-tag-settings-tab.spinner" />
 		);
 	}
-	const locked = saving || settings.staff_disabled || settings.next_change_at !== null;
+	const locked = saving || settings.staff_disabled;
+	// The cooldown only blocks saving, so every look can be tried in the preview.
+	const coolingDown = settings.next_change_at !== null && Date.parse(settings.next_change_at) > Date.now();
+	const saved = toDraft(settings);
+	const changed =
+		draft.enabled !== saved.enabled ||
+		draft.tag !== saved.tag ||
+		draft.badge !== saved.badge ||
+		draft.color !== saved.color;
 	const change = (patch: Partial<Draft>) => setDraft({...draft, ...patch});
 	const save = async () => {
 		if (!SOVERIX_GUILD_TAG_PATTERN.test(draft.tag)) {
@@ -105,7 +113,7 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 				label={guildTagText('enable')}
 				value={draft.enabled}
 				onChange={(enabled) => change({enabled})}
-				disabled={locked}
+				disabled={locked || coolingDown}
 				data-flx="soverix-guild-tags.guild-tag-settings-tab.enable"
 			/>
 			{draft.enabled && (
@@ -127,6 +135,13 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 					{guildTagText('tagHint')}
 				</div>
 			</div>
+			<GuildTagPreview
+				guildId={guildId}
+				tag={draft.tag}
+				badge={draft.badge}
+				color={draft.color}
+				data-flx="soverix-guild-tags.guild-tag-settings-tab.preview"
+			/>
 			<GuildTagBadgePicker
 				badge={draft.badge}
 				color={draft.color}
@@ -141,16 +156,8 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 				disabled={locked}
 				data-flx="soverix-guild-tags.guild-tag-settings-tab.color"
 			/>
-			{draft.tag && (
-				<div className={styles.row} data-flx="soverix-guild-tags.guild-tag-settings-tab.preview">
-					{guildTagText('preview')}
-					<span className={styles.chip} data-flx="soverix-guild-tags.guild-tag-settings-tab.preview-chip">
-						<GuildTagLabel tag={draft} data-flx="soverix-guild-tags.guild-tag-settings-tab.preview-label" />
-					</span>
-				</div>
-			)}
 			<div className={styles.muted} data-flx="soverix-guild-tags.guild-tag-settings-tab.cooldown">
-				{settings.next_change_at
+				{settings.next_change_at && coolingDown
 					? `${guildTagText('cooldownUntil')} ${new Date(settings.next_change_at).toLocaleString(i18n.locale)}`
 					: guildTagText('cooldownNote')}
 			</div>
@@ -159,15 +166,28 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 					{error}
 				</div>
 			)}
-			<div data-flx="soverix-guild-tags.guild-tag-settings-tab.actions">
+			<div className={styles.row} data-flx="soverix-guild-tags.guild-tag-settings-tab.actions">
 				<Button
 					onClick={() => void save()}
-					disabled={locked}
+					disabled={locked || coolingDown}
 					submitting={saving}
 					data-flx="soverix-guild-tags.guild-tag-settings-tab.save"
 				>
 					{guildTagText('save')}
 				</Button>
+				{settings.configured && changed && (
+					<Button
+						variant="secondary"
+						onClick={() => {
+							setError(null);
+							setDraft(saved);
+						}}
+						disabled={saving}
+						data-flx="soverix-guild-tags.guild-tag-settings-tab.reset"
+					>
+						{guildTagText('previewReset')}
+					</Button>
+				)}
 			</div>
 		</div>
 	);
