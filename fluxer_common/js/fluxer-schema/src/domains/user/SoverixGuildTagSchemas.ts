@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
-	SOVERIX_GUILD_TAG_BADGES,
+	isSoverixGuildTagBadge,
 	SOVERIX_GUILD_TAG_MAX_COLOR,
 	SOVERIX_GUILD_TAG_PATTERN,
+	type SoverixGuildTagBadge,
 } from '@fluxer/constants/src/SoverixGuildTagConstants';
 import {z} from 'zod';
 
-export const SoverixGuildTagBadgeSchema = z.enum(SOVERIX_GUILD_TAG_BADGES);
+export const SoverixGuildTagBadgeSchema = z.custom<SoverixGuildTagBadge>(isSoverixGuildTagBadge);
 
 /** The tag a user wears, as sent on every partial user. null means no active tag. */
 export const SoverixGuildTagPartial = z.object({
@@ -53,4 +54,24 @@ export interface SoverixGuildTagCardResponse {
 export interface SoverixOwnGuildTagResponse {
 	selected_guild_id: string | null;
 	options: Array<SoverixGuildTagPartial>;
+}
+
+export interface SoverixGuildTagIconVariant {
+	id: string;
+	badge: SoverixGuildTagBadge;
+	name: string;
+	image_url: string;
+}
+
+export interface SoverixGuildTagIcon {
+	id: string;
+	name: string;
+	/** Never empty. The first one is the default. */
+	variants: Array<SoverixGuildTagIconVariant>;
+}
+
+export interface SoverixGuildTagIconCategory {
+	id: string;
+	name: string;
+	icons: Array<SoverixGuildTagIcon>;
 }

@@ -21,6 +21,20 @@
 	-webkit-user-select: none;
 }
 
+/* 1rem shows 16 x 16 art one to one. The margin keeps the chip as high as with a built-in badge. */
+.chip > .pixelIcon {
+	margin-block: -0.125rem;
+}
+
+.pixelIcon {
+	flex-shrink: 0;
+	object-fit: contain;
+}
+
+.pixelIconSharp {
+	image-rendering: pixelated;
+}
+
 button.chip {
 	cursor: pointer;
 }
@@ -200,6 +214,37 @@ button.chip:hover {
 }
 
 .option:disabled {
-	cursor: not-allowed;
 	opacity: 0.6;
+	pointer-events: none;
+}
+
+.choice {
+	display: inline-flex;
+}
+
+.choice:has(:disabled) {
+	cursor: not-allowed;
+}
+
+.picker {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.pickerTitle {
+	color: var(--text-secondary);
+	font-size: 0.75rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+/* Padded so the focus ring of the outer icons is not cut off. */
+.pickerScroll {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	max-height: 18rem;
+	padding: 0.25rem;
+	overflow-y: auto;
 }

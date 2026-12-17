@@ -48,3 +48,24 @@ export const guildTagAlreadyGivenError = (tag: string, guildId: string) =>
 		message: `The reserved tag ${tag} already belongs to guild ${guildId}. Take it back or disable it there first.`,
 		data: {guild_id: guildId},
 	});
+
+export const guildTagIconUnavailableError = () =>
+	new FluxerError({
+		status: 404,
+		code: SoverixGuildTagErrorCodes.ICON_UNAVAILABLE,
+		message: 'This icon, color variant or category no longer exists.',
+	});
+
+export const guildTagIconCategoryInUseError = () =>
+	new FluxerError({
+		status: 409,
+		code: SoverixGuildTagErrorCodes.ICON_CATEGORY_IN_USE,
+		message: 'Move or delete the icons of this category first.',
+	});
+
+export const guildTagIconLimitError = (what: string, max: number) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixGuildTagErrorCodes.ICON_LIMIT,
+		message: `There can be at most ${max} ${what}.`,
+	});

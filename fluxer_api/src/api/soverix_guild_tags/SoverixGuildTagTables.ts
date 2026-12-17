@@ -91,3 +91,29 @@ export const SoverixGuildTagConfig = defineTable<SoverixGuildTagConfigRow, 'key'
 	columns: ['key', 'value'],
 	primaryKey: ['key'],
 });
+
+export interface SoverixGuildTagIconCategoryRow {
+	category_id: bigint;
+	name: string;
+	position: number;
+}
+
+export const SoverixGuildTagIconCategories = defineTable<SoverixGuildTagIconCategoryRow, 'category_id'>({
+	name: 'soverix_guild_tag_icon_categories',
+	columns: ['category_id', 'name', 'position'],
+	primaryKey: ['category_id'],
+});
+
+export interface SoverixGuildTagIconRow {
+	icon_id: bigint;
+	category_id: bigint;
+	name: string;
+	/** JSON text: Array<{id, name, hash}>. The first one is the default. */
+	variants: string;
+}
+
+export const SoverixGuildTagIcons = defineTable<SoverixGuildTagIconRow, 'icon_id'>({
+	name: 'soverix_guild_tag_icons',
+	columns: ['icon_id', 'category_id', 'name', 'variants'],
+	primaryKey: ['icon_id'],
+});

@@ -13,6 +13,7 @@ import {
 	guildTagUnavailableError,
 } from '@app/api/soverix_guild_tags/SoverixGuildTagErrors';
 import {enqueueSoverixGuildTagSync} from '@app/api/soverix_guild_tags/SoverixGuildTagHooks';
+import {assertSoverixBadgeAvailable} from '@app/api/soverix_guild_tags/SoverixGuildTagIcons';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import {foldSoverixGuildTag, isSoverixGuildTagBlocked} from '@app/api/soverix_guild_tags/SoverixGuildTagRules';
 import {activeSoverixGuildTag, syncSoverixGuildTagForUser} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
@@ -97,6 +98,7 @@ export async function updateSoverixGuildTag(
 	if (!granted && (data.enabled || current?.tag !== data.tag)) {
 		if (await isTagReserved(data.tag)) throw guildTagBlockedError();
 	}
+	if (current?.badge !== data.badge) await assertSoverixBadgeAvailable(data.badge);
 	const now = new Date();
 	const row: SoverixGuildTagRow = {
 		guild_id: guildId,
@@ -184,6 +186,7 @@ export async function assignSoverixGuildTag(
 	data: SoverixGuildTagAssignRequest,
 ): Promise<{row: SoverixGuildTagRow; previousTag: string | null; reserved: boolean}> {
 	if (!(await getGuildRepository().findUnique(guildId))) throw new UnknownGuildError();
+	await assertSoverixBadgeAvailable(data.badge);
 	const reserved = await isTagReserved(data.tag);
 	if (reserved) await assertReservedTagFree(data.tag, guildId);
 	const current = await tags.getTag(guildId);

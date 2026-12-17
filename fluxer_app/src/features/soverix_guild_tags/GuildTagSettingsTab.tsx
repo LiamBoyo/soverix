@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {GuildTagApi, guildTagErrorText} from '@app/features/soverix_guild_tags/GuildTagApi';
-import {GuildTagBadgeIcon} from '@app/features/soverix_guild_tags/GuildTagBadgeIcon';
+import {GuildTagBadgePicker} from '@app/features/soverix_guild_tags/GuildTagBadgePicker';
 import {GuildTagLabel} from '@app/features/soverix_guild_tags/GuildTagChip';
 import {guildTagText} from '@app/features/soverix_guild_tags/GuildTagMessages';
 import styles from '@app/features/soverix_guild_tags/GuildTags.module.css';
@@ -13,7 +13,7 @@ import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {
 	isSoverixGuildTagBadge,
-	SOVERIX_GUILD_TAG_BADGES,
+	isSoverixPixelBadge,
 	SOVERIX_GUILD_TAG_DEFAULT_COLOR,
 	SOVERIX_GUILD_TAG_MAX_LENGTH,
 	SOVERIX_GUILD_TAG_PATTERN,
@@ -127,35 +127,15 @@ const GuildTagSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) =>
 					{guildTagText('tagHint')}
 				</div>
 			</div>
-			<div
-				className={styles.options}
-				role="radiogroup"
-				aria-label={guildTagText('badgeField')}
-				data-flx="soverix-guild-tags.guild-tag-settings-tab.badges"
-			>
-				{SOVERIX_GUILD_TAG_BADGES.map((badge) => (
-					<button
-						key={badge}
-						type="button"
-						role="radio"
-						aria-checked={draft.badge === badge}
-						aria-label={badge}
-						className={styles.option}
-						disabled={locked}
-						onClick={() => change({badge})}
-						data-flx="soverix-guild-tags.guild-tag-settings-tab.badge"
-					>
-						<GuildTagBadgeIcon
-							badge={badge}
-							color={draft.color}
-							size="1.25rem"
-							data-flx="soverix-guild-tags.guild-tag-settings-tab.badge-icon"
-						/>
-					</button>
-				))}
-			</div>
+			<GuildTagBadgePicker
+				badge={draft.badge}
+				color={draft.color}
+				disabled={locked}
+				onChange={(badge) => change({badge})}
+				data-flx="soverix-guild-tags.guild-tag-settings-tab.badge-picker"
+			/>
 			<ColorPickerField
-				label={guildTagText('colorField')}
+				label={guildTagText(isSoverixPixelBadge(draft.badge) ? 'cardColorField' : 'colorField')}
 				value={draft.color}
 				onChange={(color) => change({color})}
 				disabled={locked}

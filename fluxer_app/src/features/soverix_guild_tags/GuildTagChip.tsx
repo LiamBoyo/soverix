@@ -7,6 +7,7 @@ import {guildTagText} from '@app/features/soverix_guild_tags/GuildTagMessages';
 import styles from '@app/features/soverix_guild_tags/GuildTags.module.css';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import Users from '@app/features/user/state/Users';
+import {isSoverixPixelBadge} from '@fluxer/constants/src/SoverixGuildTagConstants';
 import type {SoverixGuildTagPartial} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -14,7 +15,12 @@ import {useEffect} from 'react';
 
 export const GuildTagLabel: React.FC<{tag: Pick<SoverixGuildTagPartial, 'tag' | 'badge' | 'color'>}> = ({tag}) => (
 	<>
-		<GuildTagBadgeIcon badge={tag.badge} color={tag.color} data-flx="soverix-guild-tags.guild-tag-chip.badge" />
+		<GuildTagBadgeIcon
+			badge={tag.badge}
+			color={tag.color}
+			size={isSoverixPixelBadge(tag.badge) ? '1rem' : undefined}
+			data-flx="soverix-guild-tags.guild-tag-chip.badge"
+		/>
 		{tag.tag}
 	</>
 );

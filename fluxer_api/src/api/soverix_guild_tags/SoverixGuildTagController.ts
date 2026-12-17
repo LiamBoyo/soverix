@@ -3,6 +3,7 @@
 import {createGuildID, type GuildID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {listSoverixGuildTagIcons} from '@app/api/soverix_guild_tags/SoverixGuildTagIcons';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import {
 	assertSoverixGuildTagsEnabled,
@@ -41,6 +42,10 @@ export function SoverixGuildTagController(app: HonoApp) {
 	app.get('/soverix/guild-tags/config', RateLimitMiddleware(READ_LIMIT), LoginRequired, async (ctx) =>
 		ctx.json({enabled: await tags.isEnabled()}),
 	);
+	app.get('/soverix/guild-tags/icons', RateLimitMiddleware(READ_LIMIT), LoginRequired, DefaultUserOnly, async (ctx) => {
+		await assertSoverixGuildTagsEnabled();
+		return ctx.json({categories: await listSoverixGuildTagIcons()});
+	});
 	app.get(
 		'/soverix/guild-tags/:guild_id',
 		RateLimitMiddleware(READ_LIMIT),

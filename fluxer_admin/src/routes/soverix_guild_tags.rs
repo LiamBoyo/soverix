@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+mod icons;
+
 use crate::{
     api::client::{AdminApiClient, ApiError},
     middleware::{
@@ -32,12 +34,15 @@ pub fn router() -> Router<AppState> {
         .route("/soverix-guild-tags/guild", post(set_guild_disabled))
         .route("/soverix-guild-tags/guild/tag", post(assign_tag))
         .route("/soverix-guild-tags/guild/tag/take-back", post(take_back_tag))
+        .merge(icons::router())
 }
 
 #[derive(Debug, Default, Deserialize)]
 struct PageQuery {
     #[serde(default)]
     guild_id: Option<String>,
+    #[serde(default)]
+    icon_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -123,6 +128,7 @@ async fn page(
         settings.as_ref(),
         guild_id,
         guild.as_ref(),
+        query.icon_id.as_deref().and_then(snowflake),
         &csrf_token,
     );
     Html(markup.into_string()).into_response()

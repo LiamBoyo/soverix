@@ -2,6 +2,7 @@
 
 import {createTestAccount, setUserACLs, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID, createUserID} from '@app/api/BrandedTypes';
+import {getGifDataUrl, getPngDataUrl} from '@app/api/emoji/tests/EmojiTestUtils';
 import {processRecordedGuildDeletions, recordGuildDeletions} from '@app/api/guild/tests/GuildDeletionTestUtils';
 import {leaveGuild, setupTestGuildWithMembers} from '@app/api/guild/tests/GuildTestUtils';
 import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
@@ -14,6 +15,7 @@ import type {RecordingWorkerService} from '@app/api/test/RecordingWorkerService'
 import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
+import type {SoverixGuildTagIconCategory} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 const TAG = {enabled: true, tag: 'abc1', badge: 'star', color: 0x112233};
@@ -366,5 +368,107 @@ describe('Soverix guild tags', () => {
 			.execute();
 		const deleted = (await getUserRepository().findUnique(createUserID(BigInt(member.userId))))!;
 		expect(mapUserToPartialResponse(deleted).soverix_guild_tag).toBeNull();
+	});
+
+	describe('pixel icons', () => {
+		const base = '/admin/soverix/guild-tags';
+		let admin: TestAccount;
+		const call = async <T>(method: 'post' | 'patch' | 'delete', path: string, body?: unknown) => {
+			const request = createBuilder<T>(harness, admin.token)[method](`${base}${path}`);
+			const {response, json} = await (body === undefined ? request : request.body(body)).executeRaw();
+			return {status: response.status, json: json as T};
+		};
+		const library = async () =>
+			(
+				await createBuilder<{categories: Array<SoverixGuildTagIconCategory>}>(harness, member.token)
+					.get('/soverix/guild-tags/icons')
+					.execute()
+			).categories;
+		const addCategory = async (name: string) => (await call<{id: string}>('post', '/icon-categories', {name})).json.id;
+		const addSword = async () => {
+			const category = await addCategory('Gaming');
+			await call('post', '/icons', {category_id: category, icons: [{name: 'Iron Sword', image: getPngDataUrl()}]});
+			const icon = (await library())[0]!.icons[0]!;
+			await call('post', `/icons/${icon.id}/variants`, {variants: [{name: 'Red', image: getPngDataUrl()}]});
+			return {category, icon: (await library())[0]!.icons[0]!};
+		};
+
+		beforeEach(async () => {
+			admin = await createTestAccount(harness);
+			await setUserACLs(harness, admin, ['admin:authenticate', 'instance:config:update', 'guild:update:settings']);
+		});
+
+		test('staff builds the library and a guild wears a color variant', async () => {
+			const {icon} = await addSword();
+			expect(icon.name).toBe('Iron Sword');
+			expect(icon.variants.map(({name}) => name)).toEqual(['Default', 'Red']);
+			expect(new Set(icon.variants.map(({badge}) => badge)).size).toBe(2);
+			const {badge, image_url: url} = icon.variants[1]!;
+			const [, id, hash] = badge.split(':');
+			expect(url.endsWith(`/custom-badges/${id}/${hash}.png`)).toBe(true);
+			expect((await save({...TAG, badge})).response.status).toBe(200);
+			await wear(guildId);
+			expect(await worn()).toMatchObject({badge});
+		});
+
+		test('an unknown icon is refused, for the guild and for staff', async () => {
+			for (const badge of ['px:1:deadbeef', 'px:1', 'px:1:../../x', 'nope']) {
+				expect((await save({...TAG, badge})).response.status).toBeGreaterThanOrEqual(400);
+			}
+			const {response} = await createBuilder(harness, admin.token)
+				.put(`${base}/guilds/${guildId}/tag`)
+				.body({tag: 'ABC', badge: 'px:1:deadbeef', color: 1})
+				.executeRaw();
+			expect(response.status).toBe(404);
+		});
+
+		test('deleting a variant moves guilds to the default one, deleting the icon to the star', async () => {
+			const {icon} = await addSword();
+			const [first, red] = icon.variants;
+			await save({...TAG, badge: red!.badge});
+			await wear(guildId);
+			expect((await call<{guilds: number}>('delete', `/icons/${icon.id}/variants/${red!.id}`)).json.guilds).toBe(1);
+			expect(await worn()).toMatchObject({badge: first!.badge});
+			expect((await call('delete', `/icons/${icon.id}/variants/${first!.id}`)).status).toBe(404);
+			expect((await call('delete', `/icons/${icon.id}`)).status).toBe(200);
+			expect(await worn()).toMatchObject({tag: 'ABC1', badge: 'star'});
+			expect((await library())[0]!.icons).toEqual([]);
+		});
+
+		test('categories can be renamed, ordered, filled, and deleted only when empty', async () => {
+			const {category, icon} = await addSword();
+			const party = await addCategory('Party');
+			await call('patch', `/icon-categories/${party}`, {name: 'Streaming', move: 'up'});
+			expect((await library()).map(({name}) => name)).toEqual(['Streaming', 'Gaming']);
+			expect((await call('delete', `/icon-categories/${category}`)).status).toBe(409);
+			await call('patch', `/icons/${icon.id}`, {name: 'Steel Sword', category_id: party});
+			expect((await library())[0]!.icons.map(({name}) => name)).toEqual(['Steel Sword']);
+			expect((await call('delete', `/icon-categories/${category}`)).status).toBe(200);
+			expect(await library()).toHaveLength(1);
+		});
+
+		test('another color can become the default', async () => {
+			const {icon} = await addSword();
+			await call('patch', `/icons/${icon.id}/variants/${icon.variants[1]!.id}`, {make_default: true, name: 'Ruby'});
+			expect((await library())[0]!.icons[0]!.variants.map(({name}) => name)).toEqual(['Ruby', 'Default']);
+		});
+
+		test('a file that is not a still PNG is skipped, the others are added', async () => {
+			const {json, status} = await call<{added: number; rejected: Array<string>}>('post', '/icons', {
+				category_id: await addCategory('Gaming'),
+				icons: [
+					{name: 'Good', image: getPngDataUrl()},
+					{name: 'Moving', image: getGifDataUrl()},
+					{name: 'Broken', image: 'data:image/png;base64,AAAA'},
+				],
+			});
+			expect(status).toBe(200);
+			expect(json).toEqual({added: 1, rejected: ['Moving', 'Broken']});
+		});
+
+		test('only staff with the config permission can change icons', async () => {
+			await setUserACLs(harness, admin, ['admin:authenticate', 'guild:update:settings']);
+			expect((await call('post', '/icon-categories', {name: 'Gaming'})).status).toBe(403);
+		});
 	});
 });

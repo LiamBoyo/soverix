@@ -6,6 +6,18 @@ import {createGuildID, type GuildID} from '@app/api/BrandedTypes';
 import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
+import {
+	addSoverixIconVariants,
+	createSoverixIconCategory,
+	createSoverixIcons,
+	deleteSoverixIcon,
+	deleteSoverixIconCategory,
+	deleteSoverixIconVariant,
+	listSoverixGuildTagIcons,
+	updateSoverixIcon,
+	updateSoverixIconCategory,
+	updateSoverixIconVariant,
+} from '@app/api/soverix_guild_tags/SoverixGuildTagIcons';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import {SOVERIX_GUILD_TAG_BLOCK_MODES} from '@app/api/soverix_guild_tags/SoverixGuildTagRules';
 import {
@@ -19,9 +31,15 @@ import type {SoverixGuildTagRow} from '@app/api/soverix_guild_tags/SoverixGuildT
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import {SOVERIX_GUILD_TAG_BADGES} from '@fluxer/constants/src/SoverixGuildTagConstants';
+import {
+	SOVERIX_GUILD_TAG_BADGES,
+	SOVERIX_PIXEL_ICON_MAX_BYTES,
+	SOVERIX_PIXEL_ICON_MAX_NAME_LENGTH,
+	SOVERIX_PIXEL_ICONS_PER_UPLOAD,
+} from '@fluxer/constants/src/SoverixGuildTagConstants';
 import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {SoverixGuildTagAssignRequest} from '@fluxer/schema/src/domains/user/SoverixGuildTagSchemas';
+import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import type {Context} from 'hono';
 import {z} from 'zod';
 
@@ -35,6 +53,23 @@ const EnabledRequest = z.object({enabled: z.boolean()});
 const Reason = z.string().trim().max(512).nullish();
 const StaffRequest = z.object({disabled: z.boolean(), reason: Reason});
 const AssignRequest = SoverixGuildTagAssignRequest.extend({reason: Reason});
+const IconName = z.string().trim().min(1).max(SOVERIX_PIXEL_ICON_MAX_NAME_LENGTH);
+const IconUploads = z
+	.array(
+		z.object({
+			name: IconName,
+			// Base64 is 4/3 of the file, plus the data URL prefix.
+			image: z
+				.string()
+				.min(1)
+				.max(Math.ceil(SOVERIX_PIXEL_ICON_MAX_BYTES / 3) * 4 + 64),
+		}),
+	)
+	.min(1)
+	.max(SOVERIX_PIXEL_ICONS_PER_UPLOAD);
+const CategoryParam = z.object({category_id: SnowflakeType});
+const IconParam = z.object({icon_id: SnowflakeType});
+const VariantParam = z.object({icon_id: SnowflakeType, variant_id: SnowflakeType});
 
 const mapAdminTag = (row: SoverixGuildTagRow | null) => ({
 	...mapSoverixGuildTagSettings(row),
@@ -50,6 +85,17 @@ function withStaffLock<T>(ctx: Context<HonoEnv>, guildId: GuildID, fn: () => Pro
 	return guildService.withUpdateLock(STAFF_LOCK_ID, () => guildService.withUpdateLock(guildId, fn));
 }
 
+const withIconLock =
+	(ctx: Context<HonoEnv>) =>
+	<T>(fn: () => Promise<T>): Promise<T> =>
+		ctx.get('guildService').withUpdateLock(STAFF_LOCK_ID, fn);
+
+const recordIconChange = (
+	ctx: Context<HonoEnv>,
+	action: string,
+	metadata: Record<string, string | number | bigint | boolean | undefined>,
+) => recordAdminWrite(ctx, {targetType: 'instance_config', targetId: 0n, action, metadata});
+
 /* No OpenAPI() metadata on purpose, see SoverixGuildTagController. */
 export function SoverixGuildTagAdminController(app: HonoApp) {
 	app.get(
@@ -57,7 +103,11 @@ export function SoverixGuildTagAdminController(app: HonoApp) {
 		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_LOOKUP),
 		requireAdminACL(AdminACLs.INSTANCE_CONFIG_VIEW),
 		async (ctx) => {
-			const state = {enabled: await tags.isEnabled(), blocklist: await tags.listBlocklist()};
+			const state = {
+				enabled: await tags.isEnabled(),
+				blocklist: await tags.listBlocklist(),
+				icon_categories: await listSoverixGuildTagIcons(),
+			};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
 				targetId: 0n,
@@ -134,7 +184,7 @@ export function SoverixGuildTagAdminController(app: HonoApp) {
 				action: AdminAuditReadActions.GET_GUILD,
 				metadata: {section: 'soverix_guild_tag'},
 			});
-			return ctx.json(mapAdminTag(row));
+			return ctx.json({...mapAdminTag(row), icon_categories: await listSoverixGuildTagIcons()});
 		},
 	);
 	app.put(
@@ -198,6 +248,139 @@ export function SoverixGuildTagAdminController(app: HonoApp) {
 				metadata: {tag},
 			});
 			return ctx.json(mapAdminTag(row));
+		},
+	);
+	registerIconRoutes(app);
+}
+
+function registerIconRoutes(app: HonoApp) {
+	const writeLimit = RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY);
+	const canEdit = requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE);
+	app.post(
+		'/admin/soverix/guild-tags/icon-categories',
+		writeLimit,
+		canEdit,
+		Validator('json', z.object({name: IconName})),
+		async (ctx) => {
+			const {name} = ctx.req.valid('json');
+			const id = await withIconLock(ctx)(() => createSoverixIconCategory(name));
+			await recordIconChange(ctx, 'soverix_create_guild_tag_icon_category', {category_id: id, name});
+			return ctx.json({id: id.toString()});
+		},
+	);
+	app.patch(
+		'/admin/soverix/guild-tags/icon-categories/:category_id',
+		writeLimit,
+		canEdit,
+		Validator('param', CategoryParam),
+		Validator('json', z.object({name: IconName.optional(), move: z.enum(['up', 'down']).optional()})),
+		async (ctx) => {
+			const {category_id: id} = ctx.req.valid('param');
+			const patch = ctx.req.valid('json');
+			await withIconLock(ctx)(() => updateSoverixIconCategory(id, patch));
+			await recordIconChange(ctx, 'soverix_update_guild_tag_icon_category', {category_id: id, ...patch});
+			return ctx.json({id: id.toString()});
+		},
+	);
+	app.delete(
+		'/admin/soverix/guild-tags/icon-categories/:category_id',
+		writeLimit,
+		canEdit,
+		Validator('param', CategoryParam),
+		async (ctx) => {
+			const {category_id: id} = ctx.req.valid('param');
+			const name = await withIconLock(ctx)(() => deleteSoverixIconCategory(id));
+			await recordIconChange(ctx, 'soverix_delete_guild_tag_icon_category', {category_id: id, name});
+			return ctx.json({id: id.toString()});
+		},
+	);
+	app.post(
+		'/admin/soverix/guild-tags/icons',
+		writeLimit,
+		canEdit,
+		Validator('json', z.object({category_id: SnowflakeType, icons: IconUploads})),
+		async (ctx) => {
+			const {category_id: categoryId, icons} = ctx.req.valid('json');
+			const result = await createSoverixIcons(categoryId, icons, withIconLock(ctx));
+			await recordIconChange(ctx, 'soverix_create_guild_tag_icons', {category_id: categoryId, added: result.added});
+			return ctx.json(result);
+		},
+	);
+	app.patch(
+		'/admin/soverix/guild-tags/icons/:icon_id',
+		writeLimit,
+		canEdit,
+		Validator('param', IconParam),
+		Validator('json', z.object({name: IconName.optional(), category_id: SnowflakeType.optional()})),
+		async (ctx) => {
+			const {icon_id: id} = ctx.req.valid('param');
+			const patch = ctx.req.valid('json');
+			await withIconLock(ctx)(() => updateSoverixIcon(id, patch));
+			await recordIconChange(ctx, 'soverix_update_guild_tag_icon', {icon_id: id, ...patch});
+			return ctx.json({id: id.toString()});
+		},
+	);
+	app.delete(
+		'/admin/soverix/guild-tags/icons/:icon_id',
+		writeLimit,
+		canEdit,
+		Validator('param', IconParam),
+		async (ctx) => {
+			const {icon_id: id} = ctx.req.valid('param');
+			const result = await withIconLock(ctx)(() => deleteSoverixIcon(id));
+			await recordIconChange(ctx, 'soverix_delete_guild_tag_icon', {icon_id: id, ...result});
+			return ctx.json(result);
+		},
+	);
+	app.post(
+		'/admin/soverix/guild-tags/icons/:icon_id/variants',
+		writeLimit,
+		canEdit,
+		Validator('param', IconParam),
+		Validator('json', z.object({variants: IconUploads})),
+		async (ctx) => {
+			const {icon_id: id} = ctx.req.valid('param');
+			const result = await addSoverixIconVariants(id, ctx.req.valid('json').variants, withIconLock(ctx));
+			await recordIconChange(ctx, 'soverix_add_guild_tag_icon_variants', {
+				icon_id: id,
+				icon: result.icon,
+				added: result.added,
+			});
+			return ctx.json(result);
+		},
+	);
+	app.patch(
+		'/admin/soverix/guild-tags/icons/:icon_id/variants/:variant_id',
+		writeLimit,
+		canEdit,
+		Validator('param', VariantParam),
+		Validator('json', z.object({name: IconName.optional(), make_default: z.boolean().optional()})),
+		async (ctx) => {
+			const {icon_id: id, variant_id: variantId} = ctx.req.valid('param');
+			const patch = ctx.req.valid('json');
+			await withIconLock(ctx)(() => updateSoverixIconVariant(id, variantId, patch));
+			await recordIconChange(ctx, 'soverix_update_guild_tag_icon_variant', {
+				icon_id: id,
+				variant_id: variantId,
+				...patch,
+			});
+			return ctx.json({id: variantId.toString()});
+		},
+	);
+	app.delete(
+		'/admin/soverix/guild-tags/icons/:icon_id/variants/:variant_id',
+		writeLimit,
+		canEdit,
+		Validator('param', VariantParam),
+		async (ctx) => {
+			const {icon_id: id, variant_id: variantId} = ctx.req.valid('param');
+			const result = await withIconLock(ctx)(() => deleteSoverixIconVariant(id, variantId));
+			await recordIconChange(ctx, 'soverix_delete_guild_tag_icon_variant', {
+				icon_id: id,
+				variant_id: variantId,
+				...result,
+			});
+			return ctx.json(result);
 		},
 	);
 }

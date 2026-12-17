@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+pub mod icons;
+
+use self::icons::{IconCategory, IconPage, badge_label, badge_options};
 use crate::{
     acl,
     config::AdminConfig,
@@ -29,6 +32,8 @@ pub struct BlockedTag {
 pub struct GuildTagAdminState {
     pub enabled: bool,
     pub blocklist: Vec<BlockedTag>,
+    #[serde(default)]
+    pub icon_categories: Vec<IconCategory>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -43,6 +48,8 @@ pub struct GuildTagDetail {
     pub staff_disabled_reason: Option<String>,
     pub staff_granted_tag: Option<String>,
     pub available_badges: Vec<String>,
+    #[serde(default)]
+    pub icon_categories: Vec<IconCategory>,
 }
 
 pub fn guild_tags_page(
@@ -51,19 +58,30 @@ pub fn guild_tags_page(
     settings: Option<&GuildTagAdminState>,
     guild_id: Option<&str>,
     guild: Option<&GuildTagDetail>,
+    icon_id: Option<&str>,
     csrf_token: &str,
 ) -> Markup {
     let acls = auth.acls();
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let can_moderate = acl::has_permission(acls, acl::GUILD_UPDATE_SETTINGS);
+    let icon_page = settings.map(|settings| IconPage {
+        config,
+        categories: &settings.icon_categories,
+        can_edit,
+        csrf_token,
+    });
     let content = html! {
         div class="space-y-6" {
             (page_header("Server Tags", Some("Short tags that members of a guild can wear next to their name")))
+            @if let (Some(page), Some(icon_id), true) = (&icon_page, icon_id, can_edit) {
+                (page.editor_card(icon_id))
+            }
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
             } @else if acl::has_permission(acls, acl::INSTANCE_CONFIG_VIEW) {
                 (error_alert("Failed to load the server tag settings"))
             }
+            @if let Some(page) = &icon_page { (page.library_card()) }
             (guild_card(config, guild_id, guild, can_moderate, csrf_token))
             @if let Some(settings) = settings {
                 (blocklist_card(config, &settings.blocklist, can_edit, csrf_token))
@@ -154,7 +172,7 @@ fn guild_detail(
             p {
                 a href={(config.base_path) "/guilds/" (guild_id)} class="text-blue-600 underline" { (guild_id) }
                 ": " strong { (guild.tag.as_deref().unwrap_or("-")) }
-                " (badge: " (guild.badge.as_deref().unwrap_or("-")) ") - " (status)
+                " (badge: " (guild.badge.as_deref().map_or_else(|| "-".to_owned(), |badge| badge_label(&guild.icon_categories, badge))) ") - " (status)
             }
             @if let Some(tag) = &guild.staff_granted_tag {
                 p class="text-neutral-500" { "Reserved tag given by staff: " (tag) }
@@ -219,10 +237,11 @@ fn assign_form(
                         @for badge in &guild.available_badges {
                             option value=(badge) selected[guild.badge.as_ref() == Some(badge)] { (badge) }
                         }
+                        (badge_options(&guild.icon_categories, guild.badge.as_deref()))
                     }
                 }
                 div {
-                    label for="assign_color" class=(FORM_LABEL_CLASS) { "Badge color" }
+                    label for="assign_color" class=(FORM_LABEL_CLASS) { "Badge and card color" }
                     input id="assign_color" type="color" name="color" value=(color) class="block h-10 w-16";
                 }
                 div {

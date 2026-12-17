@@ -6,6 +6,7 @@ import {type GuildTagTextKey, guildTagText} from '@app/features/soverix_guild_ta
 import {SoverixGuildTagErrorCodes} from '@fluxer/constants/src/SoverixGuildTagConstants';
 import type {
 	SoverixGuildTagCardResponse,
+	SoverixGuildTagIconCategory,
 	SoverixGuildTagSettingsResponse,
 	SoverixGuildTagUpdateRequest,
 	SoverixOwnGuildTagResponse,
@@ -16,6 +17,8 @@ const OWN_PATH = '/users/@me/soverix-guild-tag';
 
 export const GuildTagApi = {
 	config: async () => (await http.get<{enabled: boolean}>('/soverix/guild-tags/config')).body,
+	icons: async () =>
+		(await http.get<{categories: Array<SoverixGuildTagIconCategory>}>('/soverix/guild-tags/icons')).body.categories,
 	card: async (guildId: string) => (await http.get<SoverixGuildTagCardResponse>(`/soverix/guild-tags/${guildId}`)).body,
 	settings: async (guildId: string) => (await http.get<SoverixGuildTagSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixGuildTagUpdateRequest) =>
@@ -29,6 +32,7 @@ const ERROR_TEXT: Readonly<Record<string, GuildTagTextKey>> = {
 	[SoverixGuildTagErrorCodes.BLOCKED]: 'errorBlocked',
 	[SoverixGuildTagErrorCodes.COOLDOWN]: 'errorCooldown',
 	[SoverixGuildTagErrorCodes.FEATURE_DISABLED]: 'errorDisabled',
+	[SoverixGuildTagErrorCodes.ICON_UNAVAILABLE]: 'errorIcon',
 	[SoverixGuildTagErrorCodes.STAFF_DISABLED]: 'staffDisabled',
 	[SoverixGuildTagErrorCodes.UNAVAILABLE]: 'cardUnavailable',
 };
