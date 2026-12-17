@@ -8,26 +8,11 @@ import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
-import {formatReleaseChannelLabel} from '@fluxer/desktop_ipc/src/DesktopLabels';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
 
-const WEB_BUILD_SECONDARY_DESCRIPTOR = msg({
-	message: 'Web {buildVersion}',
-	comment:
-		'Client info web build identifier shown after the desktop build when both are present. Example: "Web 2026.518.0". Preserve placeholder.',
-});
-const WEB_BUILD_SECONDARY_WITH_CHANNEL_DESCRIPTOR = msg({
-	message: '{releaseChannel} Web {buildVersion}',
-	comment:
-		'Client info web build identifier shown after the desktop build when the web and desktop channels differ. Example: "Stable Web 2026.518.0". Preserve placeholders.',
-});
-const DESKTOP_BUILD_DESCRIPTOR = msg({
-	message: '{desktopChannel} Desktop {desktopVersion}',
-	comment: 'Client info desktop build identifier line. Example: "Canary Desktop 2026.419.3". Preserve placeholders.',
-});
 const CLICK_TO_COPY_DESCRIPTOR = msg({
 	message: 'Click to copy',
 	comment: 'Short label in the settings dialog client info.',
@@ -45,8 +30,6 @@ export const ClientInfo = observer(() => {
 			mounted = false;
 		};
 	}, []);
-	const desktopVersion = clientInfo.desktopVersion;
-	const desktopChannel = clientInfo.desktopChannel;
 	const unknownLabel = i18n._(UNKNOWN_DESCRIPTOR);
 	const browserName = clientInfo.browserName || unknownLabel;
 	const browserVersion = clientInfo.browserVersion || '';
@@ -65,25 +48,10 @@ export const ClientInfo = observer(() => {
 		return `${parts.join(' ')}${archSuffix}`.trim();
 	};
 	const osDescription = buildOsDescription();
-	const releaseChannel = formatReleaseChannelLabel(Config.RELEASE_CHANNEL);
 	const buildVersion = Config.BUILD_VERSION || 'dev';
-	const desktopReleaseChannel = desktopChannel ? formatReleaseChannelLabel(desktopChannel) : null;
-	const primaryDesktopReleaseChannel = desktopReleaseChannel ?? releaseChannel;
-	const desktopVersionLabel = desktopVersion;
-	const desktopBuildLabel = desktopVersion
-		? i18n._(DESKTOP_BUILD_DESCRIPTOR, {
-				desktopChannel: primaryDesktopReleaseChannel,
-				desktopVersion: desktopVersionLabel,
-			})
-		: null;
-	let buildLabel: string;
-	if (!desktopBuildLabel) {
-		buildLabel = `Soverix Web ${buildVersion}`;
-	} else if (primaryDesktopReleaseChannel === releaseChannel) {
-		buildLabel = i18n._(WEB_BUILD_SECONDARY_DESCRIPTOR, {buildVersion});
-	} else {
-		buildLabel = i18n._(WEB_BUILD_SECONDARY_WITH_CHANNEL_DESCRIPTOR, {releaseChannel, buildVersion});
-	}
+	// Soverix: the desktop shell rarely changes, so show the version of the client that really runs.
+	// The shell version is part of the copied build info.
+	const buildLabel = `Soverix ${isDesktopApp ? 'Desktop' : 'Web'} ${buildVersion}`;
 	const onClick = () => {
 		TextCopyCommands.copy(i18n, formatClientBuildInfo(clientInfo, {unknownLabel}));
 	};
@@ -91,7 +59,6 @@ export const ClientInfo = observer(() => {
 		<Tooltip text={i18n._(CLICK_TO_COPY_DESCRIPTOR)} data-flx="app.client-info.tooltip">
 			<FocusRing data-flx="app.client-info.focus-ring">
 				<button type="button" onClick={onClick} className={styles.button} data-flx="app.client-info.button.click">
-					{desktopBuildLabel && <span data-flx="app.client-info.span">{desktopBuildLabel}</span>}
 					<span data-flx="app.client-info.span--2">{buildLabel}</span>
 					<span data-flx="app.client-info.span--4">
 						{browserName} {browserVersion}

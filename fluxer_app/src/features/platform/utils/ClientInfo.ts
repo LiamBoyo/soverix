@@ -273,8 +273,8 @@ export function formatClientBuildInfo(info: ClientInfo, options: {unknownLabel?:
 	const desktopChannel = info.desktopChannel ? formatReleaseChannelLabel(info.desktopChannel) : null;
 	const primaryDesktopChannel = desktopChannel ?? releaseChannel;
 	const parts = [
-		info.desktopVersion ? `${primaryDesktopChannel} Desktop ${info.desktopVersion}` : '',
-		`Soverix Web ${buildVersion}`,
+		`Soverix ${info.desktopVersion ? 'Desktop' : 'Web'} ${buildVersion}`,
+		info.desktopVersion ? `${primaryDesktopChannel} Shell ${info.desktopVersion}` : '',
 		osDescription,
 		shouldShowBrowserInfo ? browserInfo : '',
 		info.desktopElectronVersion ? `Electron ${info.desktopElectronVersion}` : '',
