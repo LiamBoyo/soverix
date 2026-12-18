@@ -33,7 +33,10 @@ pub fn router() -> Router<AppState> {
         .route("/soverix-guild-tags/blocklist/remove", post(remove_blocked))
         .route("/soverix-guild-tags/guild", post(set_guild_disabled))
         .route("/soverix-guild-tags/guild/tag", post(assign_tag))
-        .route("/soverix-guild-tags/guild/tag/take-back", post(take_back_tag))
+        .route(
+            "/soverix-guild-tags/guild/tag/take-back",
+            post(take_back_tag),
+        )
         .merge(icons::router())
 }
 

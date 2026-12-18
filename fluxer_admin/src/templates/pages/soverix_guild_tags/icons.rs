@@ -64,7 +64,10 @@ pub fn badge_label(categories: &[IconCategory], badge: &str) -> String {
         .iter()
         .flat_map(|category| &category.icons)
         .find_map(|icon| {
-            let variant = icon.variants.iter().find(|variant| variant.badge == badge)?;
+            let variant = icon
+                .variants
+                .iter()
+                .find(|variant| variant.badge == badge)?;
             Some(variant_label(icon, variant))
         })
         .unwrap_or_else(|| badge.to_owned())
@@ -228,8 +231,7 @@ impl IconPage<'_> {
     }
 
     fn tile(&self, icon: &Icon) -> Markup {
-        const TILE_CLASS: &str =
-            "relative inline-flex h-14 w-14 items-center justify-center rounded-lg border border-neutral-200";
+        const TILE_CLASS: &str = "relative inline-flex h-14 w-14 items-center justify-center rounded-lg border border-neutral-200";
         let content = html! {
             @if let Some(variant) = icon.variants.first() { (pixel_image(&variant.image_url, "h-8 w-8")) }
             @if icon.variants.len() > 1 {
@@ -357,11 +359,16 @@ mod tests {
     #[test]
     fn badges_show_by_the_name_staff_gave_them() {
         let categories = library();
-        assert_eq!(badge_label(&categories, "px:4:0123abcd"), "Iron Sword - Red");
+        assert_eq!(
+            badge_label(&categories, "px:4:0123abcd"),
+            "Iron Sword - Red"
+        );
         assert_eq!(badge_label(&categories, "px:6:0123abcd"), "<Shield>");
         assert_eq!(badge_label(&categories, "star"), "star");
         let options = badge_options(&categories, Some("px:4:0123abcd")).into_string();
-        assert!(options.contains(r#"<option value="px:4:0123abcd" selected>Iron Sword - Red</option>"#));
+        assert!(
+            options.contains(r#"<option value="px:4:0123abcd" selected>Iron Sword - Red</option>"#)
+        );
         assert!(options.contains("&lt;Shield&gt;"));
     }
 }

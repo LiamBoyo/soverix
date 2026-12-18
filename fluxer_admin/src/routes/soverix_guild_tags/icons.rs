@@ -30,10 +30,7 @@ const MAX_LISTED_NAMES: usize = 5;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route(
-            "/soverix-guild-tags/icon-categories",
-            post(create_category),
-        )
+        .route("/soverix-guild-tags/icon-categories", post(create_category))
         .route(
             "/soverix-guild-tags/icon-categories/update",
             post(update_category),
@@ -349,16 +346,7 @@ async fn delete_icon(
         return bad_id(&state);
     };
     let path = format!("/icons/{id}");
-    match call(
-        &state,
-        &auth.0,
-        Method::DELETE,
-        &path,
-        None,
-        "Icon deleted",
-    )
-    .await
-    {
+    match call(&state, &auth.0, Method::DELETE, &path, None, "Icon deleted").await {
         Ok(flash) => go_back(&state, None, flash),
         Err(flash) => go_back(&state, Some(id), flash),
     }
@@ -426,7 +414,10 @@ mod tests {
         assert_eq!(icon_name("pixelHeart"), "PixelHeart");
         assert_eq!(icon_name("__.png"), "Icon");
         assert_eq!(icon_name(""), "Icon");
-        assert_eq!(icon_name(&"é".repeat(90)).chars().count(), ICON_NAME_MAX_CHARS);
+        assert_eq!(
+            icon_name(&"é".repeat(90)).chars().count(),
+            ICON_NAME_MAX_CHARS
+        );
     }
 
     #[test]
@@ -435,6 +426,10 @@ mod tests {
         let names: Vec<String> = (1..=9).map(|index| format!("N{index}")).collect();
         let flash = upload_flash(3, &names);
         assert_eq!(flash.flash_type, "error");
-        assert!(flash.message.contains("Not added: 9 (N1, N2, N3, N4, N5, …)"));
+        assert!(
+            flash
+                .message
+                .contains("Not added: 9 (N1, N2, N3, N4, N5, …)")
+        );
     }
 }
