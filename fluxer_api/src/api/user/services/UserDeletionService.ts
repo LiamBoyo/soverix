@@ -38,6 +38,7 @@ import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2Toke
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
 import {SavedMessageStore} from '@app/api/saved_messages/SavedMessageStore';
+import {deleteSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypingStyleService';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
@@ -534,6 +535,7 @@ export async function processUserDeletion(
 		userRepository.deleteAllRecentMentions(userId),
 		userRepository.deleteAllAuthorizedIps(userId),
 		userRepository.deletePinnedDmsByUserId(userId),
+		deleteSoverixTypingStyle(userId),
 	]);
 	await userRepository.deleteUserSecondaryIndices(userId);
 	const userForAnonymization = await userRepository.findUniqueAssert(userId);

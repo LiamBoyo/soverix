@@ -6,6 +6,7 @@ import {dispatchChannelEvent} from '@app/api/channel/services/ChannelGatewayDisp
 import {ensureTextChannel, isOperationDisabled} from '@app/api/channel/services/message/MessageHelpers';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {Channel} from '@app/api/models/Channel';
+import {getSoverixTypingStyleForDispatch} from '@app/api/soverix_typing_style/SoverixTypingStyleService';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 
 export class MessageReadStateService {
@@ -28,6 +29,7 @@ export class MessageReadStateService {
 				channel_id: channel.id.toString(),
 				user_id: userId.toString(),
 				timestamp: Math.floor(Date.now() / 1000),
+				soverix_typing_style: await getSoverixTypingStyleForDispatch(userId),
 			},
 		});
 	}

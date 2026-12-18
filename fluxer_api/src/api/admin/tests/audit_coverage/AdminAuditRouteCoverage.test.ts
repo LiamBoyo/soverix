@@ -30,6 +30,7 @@ import {UserAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserAdmin
 import {UserWriteAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserWriteAdminAuditCases';
 import {VoiceAdminAuditCases} from '@app/api/admin/tests/audit_coverage/VoiceAdminAuditCases';
 import {SoverixGuildTagAdminAuditCases} from '@app/api/soverix_guild_tags/tests/SoverixGuildTagAdminAuditCases';
+import {SoverixTypingStyleAdminAuditCases} from '@app/api/soverix_typing_style/tests/SoverixTypingStyleAdminAuditCases';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {Hono} from 'hono';
 import {describe, expect, test} from 'vitest';
@@ -57,6 +58,7 @@ const ALL_CASES = [
 	...ReportAdminAuditCases,
 	...SearchAdminAuditCases,
 	...SoverixGuildTagAdminAuditCases,
+	...SoverixTypingStyleAdminAuditCases,
 	...SsoIdentityAdminAuditCases,
 	...SystemDmAdminAuditCases,
 	...ThreadAdminAuditCases,
