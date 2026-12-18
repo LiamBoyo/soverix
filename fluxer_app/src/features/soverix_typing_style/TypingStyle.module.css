@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.emojis {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.125rem;
+	height: var(--typing-indicator-animation-size, 1rem);
+}
+
+.emoji {
+	display: block;
+	width: var(--typing-indicator-animation-size, 1rem);
+	height: var(--typing-indicator-animation-size, 1rem);
+	object-fit: contain;
+	animation-delay: calc(var(--soverix-typing-index, 0) * 180ms);
+}
+
+.emojiText {
+	font-size: 0.875rem;
+	line-height: 1;
+}
+
+@keyframes pulse {
+	0%,
+	100% {
+		transform: scale(0.8);
+		opacity: 0.7;
+	}
+	50% {
+		transform: scale(1.1);
+		opacity: 1;
+	}
+}
+
+@keyframes ring {
+	0%,
+	60%,
+	100% {
+		transform: rotate(0deg);
+	}
+	10% {
+		transform: rotate(14deg);
+	}
+	20% {
+		transform: rotate(-12deg);
+	}
+	30% {
+		transform: rotate(9deg);
+	}
+	40% {
+		transform: rotate(-6deg);
+	}
+	50% {
+		transform: rotate(3deg);
+	}
+}
+
+@keyframes wave {
+	0%,
+	60%,
+	100% {
+		transform: translateY(0);
+	}
+	30% {
+		transform: translateY(-0.2rem);
+	}
+}
+
+.pulse .emoji {
+	animation-name: pulse;
+	animation-duration: 1.2s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.ring .emoji {
+	transform-origin: 50% 20%;
+	animation-name: ring;
+	animation-duration: 1.4s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+.wave .emoji {
+	animation-name: wave;
+	animation-duration: 1s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+}
+
+/* Reduced motion: no animation at all. The component also drops the class and shows still emoji frames. */
+:global(html.reduced-motion) .emoji {
+	animation: none !important;
+	transform: none !important;
+}
+
+:global(html:not(.window-focused):not(.unfocused-fully-interactive)) .emoji {
+	animation-play-state: paused;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.label {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.hint {
+	font-size: 0.8125rem;
+	color: var(--text-primary-muted);
+}
+
+.slots {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.slot {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.5rem;
+	border: 1px solid var(--background-modifier-accent, rgb(128 128 128 / 0.3));
+	background: var(--background-secondary, transparent);
+	color: var(--text-primary-muted);
+	cursor: pointer;
+}
+
+.slot:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.slotEmoji {
+	width: 1.5rem;
+	height: 1.5rem;
+	object-fit: contain;
+	font-size: 1.375rem;
+	line-height: 1.5rem;
+	text-align: center;
+}
+
+.slotRemove {
+	position: absolute;
+	top: -0.375rem;
+	inset-inline-end: -0.375rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.125rem;
+	height: 1.125rem;
+	border-radius: 50%;
+	border: none;
+	background: var(--status-danger, #d83c3e);
+	color: white;
+	font-size: 0.75rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.preview {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-height: 2.25rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--background-tertiary, rgb(128 128 128 / 0.12));
+	font-size: 0.8125rem;
+	color: var(--text-primary-muted);
+}
+
+.previewName {
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.actions {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.error {
+	font-size: 0.8125rem;
+	color: var(--status-danger, #d83c3e);
+}
+
+.success {
+	font-size: 0.8125rem;
+	color: var(--status-online, #23a55a);
+}

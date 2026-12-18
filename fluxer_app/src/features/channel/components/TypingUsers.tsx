@@ -5,6 +5,7 @@ import {Typing} from '@app/features/channel/components/ChannelTyping';
 import styles from '@app/features/channel/components/TypingUsers.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
+import {TypingStyleSlot} from '@app/features/soverix_typing_style/TypingStyleIndicator';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {getRollingTypingAnnouncement, getRollingTypingText} from '@app/features/typing/rolling/RollingTypingText';
@@ -343,15 +344,17 @@ export const TypingUsers = observer(
 			>
 				<div ref={rowRef} className={styles.composerStatus} data-flx="channel.typing-users.div--2">
 					<div className={messageStyles.typingIndicator} data-flx="channel.typing-users.div--3">
-						<Typing
-							className={styles.typing}
-							size={20}
-							style={{
-								height: 'var(--typing-indicator-animation-size)',
-								width: 'var(--typing-indicator-animation-size)',
-							}}
-							data-flx="channel.typing-users.typing"
-						/>
+						<TypingStyleSlot typingUsers={typingUsers} data-flx="channel.typing-users.typing-style-slot">
+							<Typing
+								className={styles.typing}
+								size={20}
+								style={{
+									height: 'var(--typing-indicator-animation-size)',
+									width: 'var(--typing-indicator-animation-size)',
+								}}
+								data-flx="channel.typing-users.typing"
+							/>
+						</TypingStyleSlot>
 					</div>
 					{withText && (
 						<>

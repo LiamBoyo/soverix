@@ -6,6 +6,7 @@ import {SettingsTabSection} from '@app/features/app/components/dialogs/shared/Se
 import {ChannelItemCore} from '@app/features/app/components/layout/ChannelItem';
 import channelItemSurfaceStyles from '@app/features/app/components/layout/ChannelItemSurface.module.css';
 import {Typing} from '@app/features/channel/components/ChannelTyping';
+import {TypingStyleViewerSwitch} from '@app/features/soverix_typing_style/TypingStyleViewerSwitch';
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {MockAvatar} from '@app/features/ui/components/MockAvatar';
 import type {RadioOption} from '@app/features/ui/radio_group/RadioGroup';
@@ -156,6 +157,7 @@ export const InterfaceTabContent: React.FC = observer(() => {
 				aria-label={i18n._(CHANNEL_LIST_TYPING_INDICATOR_MODE_DESCRIPTOR)}
 				data-flx="user.appearance-tab.interface-tab.interface-tab-content.radio-group.update"
 			/>
+			<TypingStyleViewerSwitch data-flx="user.appearance-tab.interface-tab.interface-tab-content.typing-style-viewer-switch" />
 		</SettingsTabSection>
 	);
 });

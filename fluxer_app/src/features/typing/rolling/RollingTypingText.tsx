@@ -3,6 +3,7 @@
 import styles from '@app/features/channel/components/TypingUsers.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {getTypingStyleText} from '@app/features/soverix_typing_style/TypingStyleIndicator';
 import {TYPING_ROLLING_MAX_NAMES} from '@app/features/typing/rolling/TypingSendThrottle';
 import {getTypingTierText} from '@app/features/typing/utils/TypingTierText';
 import type {User} from '@app/features/user/models/User';
@@ -52,7 +53,7 @@ function getTypingNames(
 		</span>
 	));
 	if (typingUsers.length === 1) {
-		return <Trans>{a} is typing...</Trans>;
+		return getTypingStyleText(typingUsers, a) ?? <Trans>{a} is typing...</Trans>;
 	}
 	if (typingUsers.length === 2) {
 		return (
