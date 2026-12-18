@@ -38,6 +38,7 @@ pub mod report_groups;
 pub mod reports_list;
 pub mod search_index;
 pub mod soverix_guild_tags;
+pub mod soverix_typing_styles;
 pub mod system_dm;
 pub mod updates;
 pub mod url_domain_bans;

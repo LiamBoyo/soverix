@@ -270,6 +270,12 @@ pub const NAV_SECTIONS: &[NavSection] = &[
                 [acl::INSTANCE_CONFIG_VIEW, acl::GUILD_UPDATE_SETTINGS]
             ),
             item!(
+                "Typing Indicators",
+                "/soverix-typing-styles",
+                "soverix-typing-styles",
+                [acl::INSTANCE_CONFIG_VIEW]
+            ),
+            item!(
                 "Admin API Keys",
                 "/admin-api-keys",
                 "admin-api-keys",
