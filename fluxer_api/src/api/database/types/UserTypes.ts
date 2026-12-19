@@ -93,6 +93,9 @@ export interface UserRow {
 	age_attested_at?: Date | null;
 	email_bounced_reason?: string | null;
 	email_bounced_at?: Date | null;
+	email_bounced_provider?: string | null;
+	email_bounced_details?: string | null;
+	email_delivered_after_bounce_at?: Date | null;
 	version: number;
 }
 
@@ -166,6 +169,9 @@ export const USER_COLUMNS = [
 	'age_attested_at',
 	'email_bounced_reason',
 	'email_bounced_at',
+	'email_bounced_provider',
+	'email_bounced_details',
+	'email_delivered_after_bounce_at',
 	'version',
 ] as const satisfies ReadonlyArray<keyof UserRow>;
 export const EMPTY_USER_ROW: UserRow = {
@@ -238,6 +244,9 @@ export const EMPTY_USER_ROW: UserRow = {
 	age_attested_at: null,
 	email_bounced_reason: null,
 	email_bounced_at: null,
+	email_bounced_provider: null,
+	email_bounced_details: null,
+	email_delivered_after_bounce_at: null,
 	version: 1,
 };
 

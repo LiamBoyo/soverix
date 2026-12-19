@@ -17,6 +17,7 @@ mod limit_config_actions;
 mod message_actions;
 pub mod messages;
 pub mod registrations;
+mod report_queue;
 pub mod reports;
 pub mod soverix_guild_tags;
 pub mod soverix_typing_styles;
@@ -65,6 +66,7 @@ pub fn build_router(config: AdminConfig) -> anyhow::Result<Router> {
         .merge(users::router())
         .merge(guilds::router())
         .merge(reports::router())
+        .merge(report_queue::router())
         .merge(bans::router())
         .merge(applications::router())
         .merge(codes::router())

@@ -5,6 +5,7 @@ import {UnclaimedAccountAlert} from '@app/features/app/components/dialogs/compon
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import {SettingsTabContainer} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
 import {isLimitToggleEnabled} from '@app/features/app/utils/LimitUtils';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
@@ -80,6 +81,7 @@ import {
 import * as FormUtils from '@app/lib/forms';
 import {setMeaningfulFormValue} from '@app/lib/forms/MeaningfulFormValue';
 import {type RemoteFormResetReason, useRemoteFormReset} from '@app/lib/forms/RemoteFormReset';
+import {InteractionTierModes} from '@fluxer/constants/src/AccountConfigConstants';
 import {AccountTiers, AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {isProfileBadgeKey} from '@fluxer/constants/src/BadgeConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -653,11 +655,10 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 		setIsUsingGlobalProfile(true);
 		try {
 			const updatedMember = await GuildMemberCommands.updateProfile(selectedGuildId, {
-				avatar: null,
 				banner: null,
 				bio: null,
 				accent_color: null,
-				profile_flags: null,
+				profile_flags: guildMember?.isAvatarUnset() ? GuildMemberProfileFlags.AVATAR_UNSET : null,
 			});
 			UserProfileCommands.invalidate(user.id, selectedGuildId);
 			const formValues: FormInputs = {
@@ -690,6 +691,7 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 	}, [
 		selectedGuildId,
 		user,
+		guildMember,
 		remoteFormValues,
 		activeProfileData,
 		commitProfileFormValues,
@@ -809,13 +811,20 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 	const hasLeftoverGuildProfileCustomization =
 		isPerGuildProfileCustomizationDisabled &&
 		Boolean(
-			guildMember?.avatar ||
-				guildMember?.banner ||
+			guildMember?.banner ||
 				guildMemberProfile?.banner ||
 				guildMemberProfile?.bio ||
 				guildMemberProfile?.accent_color != null,
 		);
-	const isAvatarCustomizationDisabled = isProfileCustomizationLocked || isPerGuildProfileCustomizationDisabled;
+	const isGuildAvatarRestricted =
+		isPerGuildProfile &&
+		RuntimeConfig.interactionTier === InteractionTierModes.ENFORCED &&
+		user.accountTier !== AccountTiers.VERIFIED;
+	const isAvatarCustomizationDisabled = isProfileCustomizationLocked || isGuildAvatarRestricted;
+	const guildAvatarRestrictedReason =
+		isGuildAvatarRestricted && !isProfileCustomizationLocked && user.verificationNeed
+			? accountGateReason(i18n, {action: TierGatedActions.PROFILE_CUSTOMIZE, need: user.verificationNeed})
+			: undefined;
 	const isPronounsDisabled = isProfileCustomizationLocked;
 	let profileCustomizationDescription: string;
 	if (isProfileEmailLocked) {
@@ -977,6 +986,20 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 											data-flx="user.my-profile-tab.my-profile-tab-component.timezone-profile-settings"
 										/>
 									)}
+									<div data-flx="user.my-profile-tab.my-profile-tab-component.div--4">
+										<AvatarUploader
+											hasAvatar={hasAvatar}
+											onAvatarChange={handleAvatarChange}
+											onAvatarClear={handleAvatarClear}
+											disabled={isAvatarCustomizationDisabled}
+											disableModeSelection={isProfileCustomizationLocked}
+											isPerGuildProfile={isPerGuildProfile}
+											errorMessage={form.formState.errors.avatar?.message ?? guildAvatarRestrictedReason}
+											avatarMode={avatarAsset.mode}
+											onAvatarModeChange={handleAvatarModeChange}
+											data-flx="user.my-profile-tab.my-profile-tab-component.avatar-uploader"
+										/>
+									</div>
 									{isPerGuildProfile && !hasPerGuildProfiles && (
 										<PerGuildPremiumUpsell data-flx="user.my-profile-tab.my-profile-tab-component.per-guild-premium-upsell" />
 									)}
@@ -994,20 +1017,6 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 											</Button>
 										</div>
 									)}
-									<div data-flx="user.my-profile-tab.my-profile-tab-component.div--4">
-										<AvatarUploader
-											hasAvatar={hasAvatar}
-											onAvatarChange={handleAvatarChange}
-											onAvatarClear={handleAvatarClear}
-											disabled={isAvatarCustomizationDisabled}
-											disableModeSelection={isProfileCustomizationLocked}
-											isPerGuildProfile={isPerGuildProfile}
-											errorMessage={form.formState.errors.avatar?.message}
-											avatarMode={avatarAsset.mode}
-											onAvatarModeChange={handleAvatarModeChange}
-											data-flx="user.my-profile-tab.my-profile-tab-component.avatar-uploader"
-										/>
-									</div>
 									<div data-flx="user.my-profile-tab.my-profile-tab-component.div--5">
 										<BannerUploader
 											hasBanner={hasBanner}
