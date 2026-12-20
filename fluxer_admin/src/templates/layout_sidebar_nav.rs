@@ -276,6 +276,12 @@ pub const NAV_SECTIONS: &[NavSection] = &[
                 [acl::INSTANCE_CONFIG_VIEW]
             ),
             item!(
+                "Levels",
+                "/soverix-levels",
+                "soverix-levels",
+                [acl::INSTANCE_CONFIG_VIEW]
+            ),
+            item!(
                 "Admin API Keys",
                 "/admin-api-keys",
                 "admin-api-keys",

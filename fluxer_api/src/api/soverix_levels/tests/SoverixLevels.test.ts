@@ -13,6 +13,7 @@ import {
 	adjustSoverixXp,
 	clearSoverixLevelConfigCache,
 	deleteSoverixLevelData,
+	getSoverixLevelAdminUser,
 	getSoverixLevelAnomalies,
 	rebuildSoverixLeaderboard,
 	setSoverixLevelExclusion,
@@ -250,6 +251,16 @@ describe('Soverix LevelUP', () => {
 			0,
 		);
 		expect(await store.leaderboardRank(bob.userId)).toBeNull();
+	});
+
+	test('shows staff the daily rows and adjustments of a user as plain JSON', async () => {
+		await conversation();
+		await adjustSoverixXp({actorId: uid(owner), userId: uid(bob), delta: 5, reason: 'test'});
+		const detail = JSON.parse(JSON.stringify(await getSoverixLevelAdminUser(uid(bob))));
+		expect(detail.daily).toHaveLength(1);
+		expect(detail.daily[0].msg_xp).toBeGreaterThan(0);
+		expect(detail.daily[0]).not.toHaveProperty('user_id');
+		expect(detail.adjustments.map((entry: {kind: string}) => entry.kind)).toEqual(['delta']);
 	});
 
 	test('lists the top earners and rebuilds the leaderboard from the rows', async () => {

@@ -525,7 +525,14 @@ export async function getSoverixLevelAdminUser(userId: UserID) {
 		},
 		excluded: row.excluded,
 		excluded_reason: row.excluded_reason,
-		daily,
+		// Without user_id: it is a bigint, which JSON cannot carry.
+		daily: daily.map((entry) => ({
+			day: entry.day,
+			msg_xp: entry.msg_xp,
+			voice_xp: entry.voice_xp,
+			msg_cap_hit: entry.msg_cap_hit,
+			voice_cap_hit: entry.voice_cap_hit,
+		})),
 		adjustments: adjustments.map((entry) => ({
 			...entry,
 			user_id: entry.user_id.toString(),
