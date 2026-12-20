@@ -49,6 +49,8 @@ export const Routes = {
 	PLUTONIUM: '/channels/@premium',
 	// Soverix Social feed. Not `/social`: the edge routes `/social/*` to the Social backend.
 	SOCIAL: '/channels/@social',
+	// Soverix LevelUP: the global leaderboard.
+	LEVELS: '/channels/@levels',
 	LEGACY_PLUTONIUM: '/plutonium',
 	OPERATOR_PASS: '/channels/@operator-pass',
 	CHECKOUT: '/channels/@checkout/:product',
@@ -94,6 +96,7 @@ export const Routes = {
 		Routes.isDMRoute(pathname) ||
 		pathname === Routes.PLUTONIUM ||
 		pathname === Routes.SOCIAL ||
+		pathname === Routes.LEVELS ||
 		pathname === Routes.OPERATOR_PASS ||
 		Routes.isSpecialPage(pathname),
 	isFavoritesRoute: (pathname: string) => pathname.startsWith('/channels/@favorites'),

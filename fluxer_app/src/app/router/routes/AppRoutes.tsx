@@ -34,6 +34,7 @@ import {notFound} from '@app/features/platform/components/router/RouterErrors';
 import {useParams} from '@app/features/platform/components/router/RouterReact';
 import {Redirect} from '@app/features/platform/components/router/RouterTypes';
 import SessionManager from '@app/features/platform/state/AuthSession';
+import {LeaderboardPage} from '@app/features/soverix_levels/LeaderboardPage';
 import {SocialPage} from '@app/features/soverix_social/components/SocialPage';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -308,6 +309,16 @@ const soverixSocialRoute = createRoute({
 		</DMLayout>
 	),
 });
+const soverixLevelsRoute = createRoute({
+	getParentRoute: () => guildsLayoutRoute,
+	id: 'soverixLevels',
+	path: Routes.LEVELS,
+	component: () => (
+		<DMLayout data-flx="app.router.app-routes.dm-layout--soverix-levels">
+			<LeaderboardPage data-flx="app.router.app-routes.soverix-leaderboard-page" />
+		</DMLayout>
+	),
+});
 const legacyPlutoniumRoute = createRoute({
 	getParentRoute: () => guildsLayoutRoute,
 	id: 'legacyPlutonium',
@@ -474,6 +485,7 @@ export const appRouteTree = appLayoutRoute.addChildren([
 		legacyDiscoverRoute,
 		plutoniumRoute,
 		soverixSocialRoute,
+		soverixLevelsRoute,
 		legacyPlutoniumRoute,
 		operatorPassRoute,
 		favoritesRoute.addChildren([favoritesChannelRoute]),

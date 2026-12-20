@@ -26,6 +26,7 @@ import {
 	REMOVE_FRIEND_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
 import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
+import {ProfileLevel} from '@app/features/soverix_levels/ProfileLevel';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
@@ -639,6 +640,10 @@ const UserProfileMobileSheetContent: React.FC<UserProfileMobileSheetContentProps
 														data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.custom-status-text"
 													/>
 												</div>
+												<ProfileLevel
+													userId={user.id}
+													data-flx="user.user-profile-mobile-sheet.user-profile-mobile-sheet-content.soverix-profile-level"
+												/>
 											</div>
 											{isCurrentUser ? (
 												showEditProfile && (

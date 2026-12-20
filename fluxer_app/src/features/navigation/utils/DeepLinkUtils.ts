@@ -110,6 +110,10 @@ const parseDeepLink = (rawUrl: string): DeepLinkTarget | null => {
 		if (first === 'users' && second) {
 			return {type: 'user', userId: second};
 		}
+		// Soverix LevelUP: soverix://rank/<id> opens the profile; the live card is drawn under the message.
+		if (first === 'rank' && second && /^\d{1,20}$/.test(second)) {
+			return {type: 'user', userId: second};
+		}
 		return null;
 	};
 	const appRoutePath = normalizeAppRoutePath(rawUrl);

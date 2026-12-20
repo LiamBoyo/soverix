@@ -3,6 +3,7 @@
 import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_status_display/CustomStatusDisplay';
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
+import {ProfileLevel} from '@app/features/soverix_levels/ProfileLevel';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {openProfileBadgeSettings} from '@app/features/user/commands/UserSettingsModalCommands';
 import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
@@ -101,6 +102,7 @@ export const UserInfo: React.FC<UserInfoProps> = observer(({user, profile, guild
 							data-flx="user.user-profile-modal.user-info.custom-status-display"
 						/>
 					</div>
+					<ProfileLevel userId={user.id} data-flx="user.user-profile-modal.user-info.soverix-profile-level" />
 				</div>
 			</div>
 		</div>

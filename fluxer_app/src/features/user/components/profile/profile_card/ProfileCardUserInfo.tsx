@@ -2,6 +2,7 @@
 
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {GuildTagChip} from '@app/features/soverix_guild_tags/GuildTagChip';
+import {ProfileLevel} from '@app/features/soverix_levels/ProfileLevel';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -134,6 +135,13 @@ export const ProfileCardUserInfo: React.FC<ProfileCardUserInfoProps> = observer(
 						</span>
 						{pronouns}
 					</div>
+				)}
+				{!isWebhook && (
+					<ProfileLevel
+						userId={user.id}
+						compact
+						data-flx="user.profile.profile-card.profile-card-user-info.soverix-profile-level"
+					/>
 				)}
 			</div>
 		);

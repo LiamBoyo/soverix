@@ -16,6 +16,8 @@ import {
 	DEFAULT_BAN_DELETE_MESSAGE_SECONDS,
 } from '@app/features/moderation/constants/BanDeleteMessageOptions';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import LevelAccess from '@app/features/soverix_levels/LevelAccess';
+import {showRankCard} from '@app/features/soverix_levels/LevelEvents';
 import {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -74,6 +76,11 @@ export type ParsedCommand =
 	| {
 			type: 'saved' | 'sticker' | 'gif';
 			query: string;
+	  }
+	| {
+			// Soverix LevelUP: /rank or /rank <user>, an answer only the user sees.
+			type: 'rank';
+			userId?: string;
 	  }
 	| {
 			type: 'unknown';
@@ -155,6 +162,12 @@ export function parseCommand(content: string): ParsedCommand {
 		}
 		return {type: 'tts', content};
 	}
+	if (trimmed === '/rank' || trimmed.startsWith('/rank ')) {
+		const rest = trimmed.slice(5).trim();
+		if (!rest) return {type: 'rank'};
+		const mention = parseLeadingUserMention(rest);
+		return mention && !mention.remainder ? {type: 'rank', userId: mention.userId} : {type: 'unknown'};
+	}
 	for (const type of ['saved', 'sticker', 'gif'] as const) {
 		const prefix = `/${type}`;
 		if (trimmed === prefix || trimmed.startsWith(`${prefix} `)) {
@@ -206,6 +219,7 @@ export function isCommand(content: string): boolean {
 		trimmed.startsWith('/sticker ') ||
 		trimmed === '/gif' ||
 		trimmed.startsWith('/gif ') ||
+		(LevelAccess.enabled && (trimmed === '/rank' || trimmed.startsWith('/rank '))) ||
 		isSingleEmphasis(trimmed)
 	);
 }
@@ -364,6 +378,14 @@ export async function executeCommand(
 			break;
 		}
 		case 'spoiler': {
+			break;
+		}
+		case 'rank': {
+			const rankUserId = command.userId ?? Authentication.currentUserId;
+			if (!rankUserId) {
+				throw new Error('Cannot show a rank card without a signed-in user');
+			}
+			showRankCard(channelId, rankUserId, createSystemMessage);
 			break;
 		}
 		case 'saved':

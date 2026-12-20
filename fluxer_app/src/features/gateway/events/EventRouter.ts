@@ -59,6 +59,7 @@ import {handlePresenceUpdate} from '@app/features/presence/events/PresenceUpdate
 import {handleRelationshipAdd} from '@app/features/relationship/events/RelationshipAdd';
 import {handleRelationshipRemove} from '@app/features/relationship/events/RelationshipRemove';
 import {handleRelationshipUpdate} from '@app/features/relationship/events/RelationshipUpdate';
+import {handleSoverixLevelUp} from '@app/features/soverix_levels/LevelEvents';
 import {handleForumUnreads} from '@app/features/threads/events/ForumUnreads';
 import {handleThreadCreate} from '@app/features/threads/events/ThreadCreate';
 import {handleThreadDelete} from '@app/features/threads/events/ThreadDelete';
@@ -91,6 +92,7 @@ import {
 import {handleVoiceServerUpdate} from '@app/features/voice/events/VoiceServerUpdate';
 import {handleVoiceSignal} from '@app/features/voice/events/VoiceSignal';
 import {handleVoiceStateUpdate} from '@app/features/voice/events/VoiceStateUpdate';
+import {SOVERIX_LEVEL_UP_EVENT} from '@fluxer/constants/src/SoverixLevelConstants';
 
 export interface GatewayGeoipPayload {
 	country_code?: string;
@@ -205,5 +207,6 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('FAVORITE_ITEM_DELETE', BookmarkCommands.handleItemDelete as GatewayEventHandler);
 	registry.set('FAVORITES_STATE_UPDATE', FavoriteItemCommands.handleStateUpdate as GatewayEventHandler);
 	registry.set('SESSIONS_REPLACE', () => {});
+	registry.set(SOVERIX_LEVEL_UP_EVENT, handleSoverixLevelUp as GatewayEventHandler);
 	return registry;
 }

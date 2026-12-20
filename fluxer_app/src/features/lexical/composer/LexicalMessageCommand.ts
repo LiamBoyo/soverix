@@ -220,6 +220,12 @@ function resolveCommand(structure: CommandStructure): Exclude<CommandUtils.Parse
 		if (userId == null || message == null) return null;
 		return {type: 'msg', userId, message};
 	}
+	if (name === '/rank') {
+		if (!hasOnlySlots(slots, ['user'])) return null;
+		if (!slots.has('user') || slots.get('user')?.getTextContent().trim().length === 0) return {type: 'rank'};
+		const userId = readUserSlot(slots, 'user');
+		return userId == null ? null : {type: 'rank', userId};
+	}
 	if (name === '/me' || name === '/spoiler' || name === '/tts') {
 		if (!hasOnlySlots(slots, ['message'])) return null;
 		const content = readStringSlot(slots, 'message', false);

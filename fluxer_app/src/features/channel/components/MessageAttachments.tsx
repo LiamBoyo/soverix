@@ -37,6 +37,7 @@ import {useForwardedMessageContext} from '@app/features/messaging/utils/Forwarde
 import {buildMessageSnapshotCopyText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {canonicalizeMediaUrl, useSpoilerState} from '@app/features/messaging/utils/SpoilerUtils';
+import {RankCardEmbeds} from '@app/features/soverix_levels/RankCardEmbeds';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
@@ -649,6 +650,11 @@ export const MessageAttachments = observer(() => {
 					</FocusRing>
 				</SpoileredUrlEmbed>
 			))}
+			<RankCardEmbeds
+				message={message}
+				channel={channel}
+				data-flx="channel.message-attachments.soverix-rank-card-embeds"
+			/>
 			{message.stickers && message.stickers.length > 0 && (
 				<div className={styles.stickersContainer} data-flx="channel.message-attachments.stickers-container">
 					{message.stickers.map((sticker: MessageStickerItem) => (
