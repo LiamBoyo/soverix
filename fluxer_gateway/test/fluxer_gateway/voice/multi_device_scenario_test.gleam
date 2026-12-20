@@ -431,3 +431,24 @@ pub fn hand_off_keeps_every_device_of_the_user_test() {
   g.stop(target)
   api.stop(stub)
 }
+
+// Soverix LevelUP: voice XP reads the mute and deaf flags from voice.get_voice_states_for_channel.
+pub fn channel_states_carry_the_mute_and_deaf_flags_test() {
+  use stub, host <- scenario(954)
+  let _ = joined(stub, host, g.session(1), 10)
+  let assert Ok(found) =
+    g.rpc(host, guild_state.ChannelStates(g.channel_id(10)))
+  let flags = {
+    use mute <- decode.field("mute", decode.bool)
+    use deaf <- decode.field("deaf", decode.bool)
+    use self_mute <- decode.field("self_mute", decode.bool)
+    use self_deaf <- decode.field("self_deaf", decode.bool)
+    decode.success([mute, deaf, self_mute, self_deaf])
+  }
+  let assert Ok(states) =
+    json.parse(
+      json.to_string(found),
+      decode.at(["voice_states"], decode.list(flags)),
+    )
+  assert states == [[False, False, False, False]]
+}

@@ -38,6 +38,7 @@ import type {ApplicationRepository} from '@app/api/oauth/repositories/Applicatio
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
+import {deleteSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
 import {deleteSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypingStyleService';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
@@ -537,6 +538,7 @@ export async function processUserDeletion(
 		userRepository.deleteAllAuthorizedIps(userId),
 		userRepository.deletePinnedDmsByUserId(userId),
 		deleteSoverixTypingStyle(userId),
+		deleteSoverixLevelData(userId),
 	]);
 	const unlockUserTag = await lockUserTag(deps.cacheService, userId);
 	let anonymisedUser: User;

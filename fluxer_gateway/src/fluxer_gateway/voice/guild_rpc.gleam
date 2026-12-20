@@ -388,6 +388,11 @@ pub fn channel_states(step: Step, channel: ChannelId) -> Json {
       #("connection_id", voice_key.connection_json(entry.connection_id(value))),
       #("user_id", id.user_json(entry.user(value))),
       #("channel_id", id.channel_json(channel)),
+      // Soverix LevelUP: voice XP needs these flags.
+      #("mute", json.bool(entry.has(value, voice_state.Mute))),
+      #("deaf", json.bool(entry.has(value, voice_state.Deaf))),
+      #("self_mute", json.bool(entry.has(value, voice_state.SelfMute))),
+      #("self_deaf", json.bool(entry.has(value, voice_state.SelfDeaf))),
     ]
     let routing =
       [

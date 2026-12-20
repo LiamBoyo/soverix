@@ -47,6 +47,7 @@ import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
+import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
@@ -577,6 +578,7 @@ export class GuildMemberOperationsService {
 			throw error;
 		}
 		await this.runJoinStep('join_guild', guildMember, () => this.gatewayService.joinGuild({userId, guildId}));
+		await onSoverixLevelGuildMembersChanged(guildId);
 		const syncedGuild = await this.runJoinStep('sync_member_count', guildMember, () =>
 			this.guildRepository.syncMemberCount(guildId),
 		);

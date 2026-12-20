@@ -117,6 +117,11 @@ export interface GatewayVoiceStateEntry {
 	regionId?: string;
 	serverId?: string;
 	stageRole?: 'speaker' | 'audience';
+	/** Soverix LevelUP (voice XP): sent by the Soverix gateway, missing from an older one. */
+	mute?: boolean;
+	deaf?: boolean;
+	selfMute?: boolean;
+	selfDeaf?: boolean;
 }
 
 export interface GuildChannelAuthContext {

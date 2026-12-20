@@ -61,6 +61,7 @@ import type {Message} from '@app/api/models/Message';
 import type {MessageSnapshot} from '@app/api/models/MessageSnapshot';
 import type {User} from '@app/api/models/User';
 import type {Webhook} from '@app/api/models/Webhook';
+import {onSoverixLevelMessage} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertMayStartConversation} from '@app/api/user/NewConversationLimit';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -1014,6 +1015,7 @@ export class MessageSendService {
 						},
 						{naturalId: message.id.toString()},
 					);
+					onSoverixLevelMessage({user, channel, message, suppressed: suppressDelivery});
 					void enqueueDeferredEmbeds().catch((error) => {
 						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
 					});

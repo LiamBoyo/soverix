@@ -789,6 +789,11 @@ fn speaker_states(env: Env, channel: ChannelId) -> List(Json) {
       #("region_id", json.nullable(entry.region_id(found), json.string)),
       #("server_id", json.nullable(entry.server_id(found), json.string)),
       #("stage_role", json.string("speaker")),
+      // Soverix LevelUP: voice XP needs these flags.
+      #("mute", json.bool(entry.has(found, core_voice_state.Mute))),
+      #("deaf", json.bool(entry.has(found, core_voice_state.Deaf))),
+      #("self_mute", json.bool(entry.has(found, core_voice_state.SelfMute))),
+      #("self_deaf", json.bool(entry.has(found, core_voice_state.SelfDeaf))),
     ])
   })
 }

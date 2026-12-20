@@ -118,6 +118,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		ledger: false,
 		enabled: () => Config.voice.enabled && Config.voice.participantSweepEnabled,
 	});
+	cron.upsert('soverixLevelVoiceTick', 'soverixLevelVoiceTick', {}, '0 * * * * *', {
+		ledger: false,
+		enabled: () => Config.voice.enabled,
+	});
 	cron.upsert('syncStageRelays', 'syncStageRelays', {}, '*/5 * * * * *', {
 		ledger: false,
 		enabled: () =>

@@ -119,6 +119,7 @@ const LANE_CONFIG = {
 			'prunePostgresKvTtl',
 			'sweepFilesystemStorage',
 			'sweepVoiceParticipants',
+			'soverixLevelVoiceTick',
 			'refreshSearchIndex',
 			'seedThreadPermissions',
 			'archiveInactiveThreads',

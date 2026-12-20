@@ -50,6 +50,7 @@ import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {User} from '@app/api/models/User';
 import {savedMessageIndexRows, savedMessagesExport} from '@app/api/saved_messages/SavedMessageAccount';
 import {getSavedMessages} from '@app/api/saved_messages/SavedMessageModule';
+import {collectSoverixUserData} from '@app/api/soverix_levels/SoverixUserDataExport';
 import {buildHarvestDownloadUrl} from '@app/api/user/services/HarvestDownloadUrl';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {writeZipArchive} from '@app/api/worker/utils/ArchiveFile';
@@ -444,6 +445,9 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 		await archive.append(createArchiveJsonBuffer(mapSecurityData({authorizedNetworks, activityData})), {
 			name: 'account/security.json',
 		});
+		for (const file of await collectSoverixUserData(userId)) {
+			await archive.append(createArchiveJsonBuffer(file.data), {name: file.name});
+		}
 	});
 	const storageKey = isAdminArchive
 		? `archives/users/${userId}/${harvestId}/${attemptId}/user-data.zip`
