@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {HoldAction} from '@app/features/app/keybindings/utils/RuntimeKeybinds';
-import {isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import {
+	isDesktopTabsActive,
+	isGlobalStripActive,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
@@ -290,6 +294,30 @@ const PIN_OR_UNPIN_TAB_DESCRIPTOR = msg({
 	message: 'Pin or unpin tab',
 	comment: 'Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.',
 });
+const OPEN_OR_CLOSE_SPLIT_VIEW_DESCRIPTOR = msg({
+	message: 'Open or close split view',
+	comment:
+		'Keyboard shortcut label for desktop tabs. Shows the current tab next to the nearest conversation tab, or ends split view when it is open.',
+});
+const MOVE_TAB_LEFT_DESCRIPTOR = msg({
+	message: 'Move tab left',
+	comment: 'Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.',
+});
+const MOVE_TAB_RIGHT_DESCRIPTOR = msg({
+	message: 'Move tab right',
+	comment: 'Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.',
+});
+const SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR = msg({
+	message: 'Show or hide account bar',
+	comment:
+		'Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.',
+});
+
+const FOCUS_TAB_BAR_DESCRIPTOR = msg({
+	message: 'Move focus to the tab bar',
+	comment:
+		'Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.',
+});
 
 const DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([
 	'nav_guild_tab_prev',
@@ -297,13 +325,18 @@ const DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Se
 ]);
 
 function withDesktopTabsDefaults(config: KeybindConfig): KeybindConfig {
-	if (!isDesktopTabsActive() || !DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS.has(config.action)) return config;
+	if (!isLocationTabsActive() || !DESKTOP_TABS_CLEARED_DEFAULT_ACTIONS.has(config.action)) return config;
 	return {...config, combo: {key: ''}};
 }
 
+function isDesktopTabsKeybindAvailable(config: KeybindConfig): boolean {
+	if (config.action === 'tabs_toggle_account_bar') return isDesktopTabsActive();
+	if (config.action === 'tabs_focus_strip') return isGlobalStripActive();
+	return isLocationTabsActive();
+}
+
 const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<KeybindConfig> => {
-	if (!isDesktopTabsActive()) return [];
-	return [
+	const configs: ReadonlyArray<KeybindConfig> = [
 		{
 			action: 'tabs_new',
 			label: i18n._(OPEN_NEW_TAB_DESCRIPTOR),
@@ -329,6 +362,36 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			combo: {key: 'p', ctrlOrMeta: true, shift: true},
 			section: 'navigation',
 		},
+		{
+			action: 'tabs_move_left',
+			label: i18n._(MOVE_TAB_LEFT_DESCRIPTOR),
+			combo: {key: 'PageUp', ctrl: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_move_right',
+			label: i18n._(MOVE_TAB_RIGHT_DESCRIPTOR),
+			combo: {key: 'PageDown', ctrl: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_toggle_split',
+			label: i18n._(OPEN_OR_CLOSE_SPLIT_VIEW_DESCRIPTOR),
+			combo: {key: '', code: 'Backslash', ctrlOrMeta: true, shift: true},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_focus_strip',
+			label: i18n._(FOCUS_TAB_BAR_DESCRIPTOR),
+			combo: {key: ''},
+			section: 'navigation',
+		},
+		{
+			action: 'tabs_toggle_account_bar',
+			label: i18n._(SHOW_OR_HIDE_ACCOUNT_BAR_DESCRIPTOR),
+			combo: {key: 'b', ctrlOrMeta: true, alt: true},
+			section: 'accounts',
+		},
 		...TAB_SLOT_ACTIONS.map(
 			(action, index): KeybindConfig => ({
 				action,
@@ -338,6 +401,7 @@ const getDesktopTabsKeybindConfigs = (i18n: KeybindLabelI18n): ReadonlyArray<Key
 			}),
 		),
 	];
+	return configs.filter(isDesktopTabsKeybindAvailable);
 };
 
 const WEB_BROWSER_RESERVED_DEFAULT_ACTIONS: ReadonlySet<KeybindCommand> = new Set<KeybindCommand>([

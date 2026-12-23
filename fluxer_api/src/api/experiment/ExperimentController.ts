@@ -72,6 +72,7 @@ export function ExperimentController(app: HonoApp) {
 						),
 						experiment_enabled: selfAssignableRolesConfig.enabled,
 					},
+					token_send_warning: {enabled: true},
 					polls: {enabled: true, experiment_enabled: true},
 					favorites: {enabled: true, experiment_enabled: true},
 				},

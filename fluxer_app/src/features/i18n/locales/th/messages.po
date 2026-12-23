@@ -1984,7 +1984,7 @@ msgstr "{displayName} เป็นเพื่อนกับคุณแล้�
 #. Desktop tabs. Accessible name of an account on the rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{displayName} on {host}"
-msgstr ""
+msgstr "{displayName} บน {host}"
 
 #. Toast title announcing an incoming friend request.
 #: src/features/ui/state/Notification.ts
@@ -2315,20 +2315,44 @@ msgstr "ไฟล์ {label} มีขนาดใหญ่เกินไป �
 msgid "{label} images cannot be animated. Use a static image."
 msgstr "{label} ไม่สามารถเป็นภาพเคลื่อนไหวได้ ใช้ภาพนิ่ง"
 
+#. Desktop tabs. Name of a tab when tabs of several accounts share the tab bar. {label} is the tab name, {account} says which account the tab belongs to, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, {account}"
+msgstr "{label}, {account}"
+
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread mentions. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread mentions. {label} is the tab name such as a channel name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, {count, plural, one {# mention} other {# mentions}}"
-msgstr ""
+msgstr "{label}, {count, plural, one {การกล่าวถึง # ครั้ง} other {การกล่าวถึง # ครั้ง}}"
+
+#. Desktop tabs. Accessible name of a tab whose account cannot connect to its server. {label} is the tab name with its account and unread state. {host} is the server address.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, can't connect to {host}"
+msgstr "{label}, ไม่สามารถเชื่อมต่อกับ {host} ได้"
 
 #. Desktop tabs. Accessible name of a tab whose channel has your ongoing call. {label} is the tab name, possibly followed by its unread state.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, in a call"
-msgstr ""
+msgstr "{label} อยู่ในสาย"
 
+#. Desktop tabs. Accessible name of a tab whose account is not loaded yet. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, not loaded"
+msgstr "{label}, ไม่ได้โหลด"
+
+#. Desktop tabs. Accessible name of a tab whose account stopped working and needs a reload. {label} is the tab name with its account and unread state.
+#: src/tabstrip/StripMessages.ts
+msgid "{label}, stopped working"
+msgstr "{label}, หยุดทำงาน"
+
+#. Desktop tabs. Accessible name of a collapsed tab group whose hidden tabs have unread messages. {label} is the group name and tab count.
 #. Desktop tabs. Accessible name of a tab with unread messages. {label} is the tab name.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, unread messages"
-msgstr ""
+msgstr "{label}, ข้อความที่ยังไม่ได้อ่าน"
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2531,6 +2555,11 @@ msgstr "{name} ใหญ่เกินกว่าจะกู้คืนไ�
 msgid "{name} is waiting"
 msgstr "{name} กำลังรอ"
 
+#. Desktop tabs. Accessible name of a tab group in the tab strip. {name} is the group name, or "Unnamed group". {count} is how many tabs the group holds.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "{name}, {count, plural, one {# tab} other {# tabs}}"
+msgstr "{name}, {count, plural, other {# แท็บ}}"
+
 #. Accessible label of a listener in a stage whom a moderator asked to come on stage and who has not answered. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, asked to go on stage"
@@ -2550,6 +2579,13 @@ msgstr "{name} ไม่มีไฟล์"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "{name}, hand raised"
 msgstr "{name} ยกมืออยู่"
+
+#. Desktop tabs. Accessible name of a tab that is one half of split view. {name} is the tab name, possibly followed by its unread or call state.
+#. Desktop tabs. Accessible name of the right-hand pane of split view. {name} is the name of the conversation shown in it.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "{name}, in split view"
+msgstr "{name} ในมุมมองแยก"
 
 #. Accessible label of the tile of someone on stage. The placeholder is the display name.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -2955,7 +2991,7 @@ msgid "{productName} wordmark"
 msgstr "เวิร์ดมาร์ก {productName}"
 
 #. Download progress shown under a file name in the downloads panel. {progress} is the formatted percentage downloaded so far, for example 42%. {total} is the formatted size of the whole file, for example 3.2 MB.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "{progress} of {total}"
 msgstr "{progress} จาก {total}"
 
@@ -3268,12 +3304,12 @@ msgstr "{username} ออกจากกลุ่มแล้ว"
 #. Desktop tabs. Body of the leave call dialog. {channel} is the channel name.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call in {channel}."
-msgstr ""
+msgstr "{username} กำลังอยู่ในสายที่ {channel}"
 
 #. Desktop tabs. Body of the leave call dialog when the call has no channel name. {username} is the account.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} is in a call."
-msgstr ""
+msgstr "{username} กำลังอยู่ในสาย"
 
 #. Plain text of the system message posted when someone goes on stage in a stage channel.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -3284,7 +3320,7 @@ msgstr "{username} ขึ้นสเตจแล้ว"
 #. Desktop tabs. Second tooltip line on the account rail. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{username} on {host}"
-msgstr ""
+msgstr "{username} บน {host}"
 
 #. Option under "Theme to edit" for the current account's own theme. {username} is the account's username and {instanceName} is the instance it is on, like fluxer.app.
 #: src/features/theme_settings/components/ThisAccountSection.tsx
@@ -4137,6 +4173,13 @@ msgstr "ซ่อนรายละเอียดบัญชีและคว
 msgid "Account banned"
 msgstr "บัญชีถูกแบน"
 
+#. Accessible name of the menu that chooses whether the desktop account bar shows profile pictures or instance icons.
+#. Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Account bar shows"
+msgstr "แถบบัญชีแสดง"
+
 #. Short label in the authentication claim account modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
 msgid "Account claimed successfully"
@@ -4416,6 +4459,11 @@ msgstr "เพิ่มคำอธิบาย (ไม่บังคับ)"
 msgid "Add a friend to get started."
 msgstr "เพิ่มเพื่อนเพื่อเริ่มต้นใช้งาน"
 
+#. Shown in the empty Favorite GIFs view of the GIF picker.
+#: src/features/channel/components/pickers/gif/GifPickerView.tsx
+msgid "Add a GIF to Favorites to see it here."
+msgstr "เพิ่ม GIF ในรายการโปรดเพื่อดูที่นี่"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Add a keybind"
@@ -4497,6 +4545,7 @@ msgstr "เพิ่มการดำเนินการ"
 #. Desktop tabs. Button and tooltip at the bottom of the account rail that starts signing in to another account.
 #. Last tile in the account switcher grid, and the title of the step it opens, where another saved account is added by signing in or registering.
 #: src/features/app/components/BootstrapErrorScreen.tsx
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthFlow.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -4852,11 +4901,6 @@ msgstr "เพิ่มอิโมจิ"
 msgid "Add emoji to question"
 msgstr "เพิ่มอิโมจิในคำถาม"
 
-#. Modal or page title for the add-favorite-channels flow.
-#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
-msgid "Add favorite channels"
-msgstr "เพิ่มช่องโปรด"
-
 #. Relationship action or header for sending a friend request to another user.
 #: src/features/relationship/utils/RelationshipMessageDescriptors.ts
 msgid "Add friend"
@@ -5052,15 +5096,12 @@ msgstr "เพิ่มลงในเมนูแอป"
 msgid "Add to dictionary"
 msgstr "เพิ่มในพจนานุกรม"
 
+#. Title of the dialog for picking channels to add to the Favorite channels list.
 #. Tooltip and menu item that adds the current channel or DM to the Favorite channels list in the community list.
+#: src/features/expressions/components/modals/AddFavoriteChannelModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Add to Favorite channels"
 msgstr "เพิ่มในช่องโปรด"
-
-#. Action label that pins the current channel, DM, or attachment to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Add to favorites"
-msgstr "เพิ่มในรายการโปรด"
 
 #. Menu item and button that adds an image, GIF, video, sticker or link to Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -5068,9 +5109,21 @@ msgid "Add to Favorites"
 msgstr "เพิ่มในรายการโปรด"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
+msgid "Add to Favorites button"
+msgstr "ปุ่มเพิ่มในรายการโปรด"
+
+#. Desktop tabs. Tab menu item that opens a list of existing tab groups to move the tab into.
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/section_registry/PrivacySafetySections.ts
 msgid "Add to group"
 msgstr "เพิ่มเข้ากลุ่ม"
+
+#. Desktop tabs. Tab menu item that puts the tab in a new tab group.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "Add to new group"
+msgstr "เพิ่มไปยังกลุ่มใหม่"
 
 #. Button or menu action label in the add custom search engine modal. Keep it concise.
 #: src/features/user/components/modals/tabs/chat_settings_tab/AddCustomSearchEngineModal.tsx
@@ -5177,10 +5230,10 @@ msgstr "เพิ่มแท็ก {name}"
 msgid "Added to bookmarks"
 msgstr "เพิ่มไปยังบุ๊กมาร์กแล้ว"
 
-#. Toast confirming an item was added to the favorites list.
+#. Toast confirming a channel, DM or group DM was added to the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Added to favorites"
-msgstr "เพิ่มในรายการโปรดแล้ว"
+msgid "Added to Favorite channels"
+msgstr "เพิ่มในช่องโปรดแล้ว"
 
 #. Toast shown after adding something to Favorites. Followed by an Open action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -7359,7 +7412,7 @@ msgstr "ไม่อยู่"
 #. Desktop tabs. Button that goes back in the history of the current tab.
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildJoinForm.tsx
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
@@ -7368,6 +7421,11 @@ msgstr "ไม่อยู่"
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Back"
 msgstr "ย้อนกลับ"
+
+#. Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Back and forward buttons"
+msgstr "ปุ่มย้อนกลับและไปข้างหน้า"
 
 #. Button on the expired passkey page that returns to the app. productName is the app name.
 #: src/features/auth/passkey_migration/PasskeyBridgePage.tsx
@@ -7882,6 +7940,11 @@ msgstr "ผู้ใช้ที่ถูกบล็อก"
 msgid "Blockquotes"
 msgstr "ข้อความอ้างอิง"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Blue"
+msgstr "น้ำเงิน"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LinkedAccountsIndex.ts
 msgid "Bluesky"
@@ -7917,6 +7980,11 @@ msgstr "ตัวหนา"
 msgid "Bookmark"
 msgstr "บุ๊กมาร์ก"
 
+#. Shown under "No bookmarks yet" on the empty Bookmarks page.
+#: src/features/favorites/components/BookmarkMessages.ts
+msgid "Bookmark a message to find it here later."
+msgstr "บุ๊กมาร์กข้อความเพื่อกลับมาหาได้ที่นี่ภายหลัง"
+
 #. Generic action label that saves a message to the bookmarks list.
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -7926,10 +7994,10 @@ msgstr "บุ๊กมาร์ก"
 msgid "Bookmark message"
 msgstr "บุ๊กมาร์กข้อความ"
 
-#. Description text in the saved messages page.
+#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Bookmark messages to save them for later."
-msgstr "บุ๊กมาร์กข้อความเพื่อบันทึกไว้อ่านภายหลัง"
+msgid "Bookmarked {date}"
+msgstr "บุ๊กมาร์กเมื่อ {date}"
 
 #. Short label in the buttons tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabButtonsTab.tsx
@@ -7941,7 +8009,7 @@ msgstr "บุ๊กมาร์กแล้ว"
 #. Short label in the saved messages page. Keep it concise.
 #. Tab label in the inbox popout listing the user bookmarks.
 #: src/features/channel/components/modals/BookmarksBottomSheet.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/messaging/components/pages/SavedMessagesPage.tsx
 #: src/features/messaging/components/popouts/InboxPopout.tsx
 msgid "Bookmarks"
@@ -8557,6 +8625,11 @@ msgstr "ตอนนี้ยังรับไม่ได้ แก้ไข�
 msgid "Can't connect"
 msgstr "ไม่สามารถเชื่อมต่อได้"
 
+#. Desktop tabs. Tooltip line on a tab whose account cannot connect to its server. {host} is the server address, for example chat.example.com.
+#: src/tabstrip/StripMessages.ts
+msgid "Can't connect to {host}"
+msgstr "ไม่สามารถเชื่อมต่อกับ {host} ได้"
+
 #. Shown for a linked theme in Settings > Themes when its CSS file was moved or deleted. {path} is the full path of the CSS file.
 #: src/features/theme_settings/utils/LinkedThemeFile.ts
 msgid "Can't find {path}. Using the last loaded version."
@@ -8636,7 +8709,7 @@ msgid "Cancel"
 msgstr "ยกเลิก"
 
 #. Stops an in-progress download and deletes the partial file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
 msgstr "ยกเลิกการดาวน์โหลด"
 
@@ -8680,11 +8753,13 @@ msgid "Cancel scheduled switch"
 msgstr "ยกเลิกการเปลี่ยนที่กำหนดเวลาไว้"
 
 #. Desktop tabs. Button in the window title bar while adding another account. Closes the sign-in screen and goes back to the account that was open before.
+#. Desktop tabs. Button on the sign-in tab that stops adding an account and closes the tab.
 #. Desktop tabs. Menu item on the account being signed in that stops the sign-in and removes it from the rail.
 #: src/features/desktop_tabs/components/PendingSignInCancel.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Cancel sign-in"
-msgstr ""
+msgstr "ยกเลิกการลงชื่อเข้าใช้"
 
 #. Billing button that starts subscription cancellation.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -8724,7 +8799,7 @@ msgid "Cancellation"
 msgstr "การตัดเสียงสะท้อน"
 
 #. Status shown under a file name in the downloads panel after the user cancels the download. The part of the file that had already downloaded is deleted.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancelled. The partial file was deleted."
 msgstr "ยกเลิกแล้ว ลบไฟล์ที่ดาวน์โหลดไม่ครบแล้ว"
 
@@ -9345,6 +9420,7 @@ msgid "channel"
 msgstr "ช่อง"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
+#. Desktop tabs. Name of a tab showing a channel whose name is not loaded yet.
 #. Field label in the follow announcement channel dialog. The user picks the text channel that receives updates.
 #. Select label for the channel a webhook posts into.
 #. Short label in the channel layout. Keep it concise.
@@ -9357,6 +9433,7 @@ msgstr "ช่อง"
 #: src/features/invite/components/InviteListItem.tsx
 #: src/features/lexical/composer/nodes/SlashSlotNode.ts
 #: src/features/webhook/components/WebhookListItem.tsx
+#: src/tabstrip/StripMessages.ts
 msgid "Channel"
 msgstr "ช่อง"
 
@@ -9383,11 +9460,6 @@ msgstr "อัปเดตการเข้าถึงช่องแล้ว
 #: src/features/channel/components/channel_header/shared.ts
 msgid "Channel actions"
 msgstr "การดำเนินการของช่อง"
-
-#. Toast confirming a channel was added to the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel added to favorites"
-msgstr "เพิ่มช่องไปยังรายการโปรดแล้ว"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
@@ -9502,11 +9574,6 @@ msgstr "การแทนที่สิทธิ์ช่อง"
 msgid "Channel record"
 msgstr "บันทึกช่อง"
 
-#. Toast confirming a channel was removed from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Channel removed from favorites"
-msgstr "นำช่องออกจากรายการโปรดแล้ว"
-
 #. Root label for channel settings modal and settings search paths.
 #: src/features/user/components/settings_utils/ChannelSettingsConstants.ts
 msgid "Channel settings"
@@ -9515,6 +9582,11 @@ msgstr "การตั้งค่าช่อง"
 #: src/features/channel/components/modals/channel_tabs/ChannelPermissionsTab.tsx
 msgid "Channel synced with parent category"
 msgstr "ช่องซิงค์กับหมวดหมู่หลักแล้ว"
+
+#. Settings entry description for the desktop setting that shows community icons on channel tabs.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Channel tabs show their community's icon, with a small channel type icon in the corner."
+msgstr ""
 
 #. Channel overview settings tab label, control, or validation message (name, topic, slowmode, voice region, mature content gate).
 #: src/features/channel/components/modals/channel_tabs/ChannelOverviewTab.tsx
@@ -9859,6 +9931,11 @@ msgstr "เลือกหน้าต่างจากตัวเลือก
 msgid "Choose an account"
 msgstr "เลือกบัญชี"
 
+#. Desktop tabs. Small arrow button next to the new tab button, shown with two or more accounts. It opens a menu with a new tab item for each account.
+#: src/tabstrip/StripMessages.ts
+msgid "Choose an account for a new tab"
+msgstr "เลือกบัญชีสำหรับแท็บใหม่"
+
 #. Hint under the account switcher heading while manage mode is on. The order of accounts also sets which number key switches to each one.
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Choose an account to manage it, or drag accounts to reorder them."
@@ -10005,6 +10082,11 @@ msgstr "เลือกว่าจะจัดการกับรูปภา
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
 msgid "Choose what members must have before they can post or DM community members. Members with roles can bypass these checks. For public spaces, we recommend enabling verification."
 msgstr "เลือกว่าสมาชิกต้องมีอะไรบ้างก่อนจึงจะโพสต์หรือส่งข้อความส่วนตัวถึงสมาชิกในคอมมูนิตี้ได้ สมาชิกที่มีบทบาทข้ามการตรวจสอบเหล่านี้ได้ สำหรับพื้นที่สาธารณะ เราแนะนำให้เปิดใช้งานการยืนยัน"
+
+#. Settings entry description for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Choose what the new tab button and its shortcut open."
+msgstr "เลือกสิ่งที่ปุ่มแท็บใหม่และทางลัดของปุ่มจะเปิด"
 
 #. Scope option (radio) that lets the user pick conversation kinds and exclude specific communities.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -10264,7 +10346,7 @@ msgid "Clear friends search"
 msgstr "ล้างการค้นหาเพื่อน"
 
 #. Removes finished downloads from the downloads panel. Downloaded files stay on disk and in-progress downloads stay in the list.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Clear list"
 msgstr "ล้างรายการ"
 
@@ -10502,6 +10584,11 @@ msgstr "ปิดข้อความส่วนตัวกับ {displayNam
 msgid "Close DM"
 msgstr "ปิดข้อความส่วนตัว"
 
+#. Desktop tabs. Tab group menu item that closes every tab in the group.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Close group"
+msgstr "ปิดกลุ่ม"
+
 #. Accessible label for the dedicated close button at the top of the media viewer modal.
 #: src/features/messaging/components/modals/media_modal/shared.ts
 msgid "Close media viewer"
@@ -10513,25 +10600,25 @@ msgid "Close modal"
 msgstr "ปิดหน้าต่าง"
 
 #. Desktop tabs. Tab menu item that closes every other tab except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close other tabs"
-msgstr ""
+msgstr "ปิดแท็บอื่น"
 
 #. Desktop tabs. Button on a tab that closes it.
-#. Desktop tabs. Tab menu item that closes the tab.
+#. Desktop tabs. Menu item in the split view pane menu that closes the tab shown in that pane.
 #. Keyboard shortcut label for desktop tabs. Closes the current tab.
 #. macOS File menu item in desktop tabs mode. Closes the current tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/SplitViewMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/input/state/InputKeybind.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Close tab"
-msgstr ""
+msgstr "ปิดแท็บ"
 
 #. Desktop tabs. Tab menu item that closes the tabs after this one except pinned tabs.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Close tabs to the right"
-msgstr ""
+msgstr "ปิดแท็บทางขวา"
 
 #. Body of the close confirmation alert for a group DM. Reassures that the DM can be reopened.
 #: src/features/channel/components/direct_message/useDMListItemHandlers.tsx
@@ -10718,6 +10805,11 @@ msgstr "ยุบหัวข้อช่อง"
 msgid "Collapse devices"
 msgstr "ยุบอุปกรณ์"
 
+#. Desktop tabs. Tab group menu item that folds the group so only its name shows.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Collapse group"
+msgstr "ยุบกลุ่ม"
+
 #. Setting label that collapses the inline DM list.
 #: src/features/ui/action_menu/FluxerButtonContextMenu.tsx
 msgid "Collapse inline DM list"
@@ -10750,8 +10842,10 @@ msgstr "เติมคำอัตโนมัติด้วยโคลอน
 msgid "color"
 msgstr "สี"
 
+#. Desktop tabs. Label of the colour choices in the tab group dialog.
 #. Label of the role color choice.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Color"
@@ -11150,7 +11244,7 @@ msgid "Complete payment"
 msgstr "ชำระเงินให้เสร็จสมบูรณ์"
 
 #. Status shown under a file name in the downloads panel once the file has finished downloading. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Completed"
 msgstr "เสร็จสมบูรณ์"
 
@@ -12008,7 +12102,7 @@ msgstr "หยุดการคัดลอกชั่วคราว"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 #: src/features/theme_settings/components/QuickCssReference.tsx
-#: src/features/ui/action_menu/MessageContextMenu.tsx
+#: src/features/ui/action_menu/items/SelectedTextMenuItems.tsx
 #: src/features/user/components/modals/tabs/applications_tab/application_detail/OAuthBuilderSection.tsx
 msgid "Copy"
 msgstr "คัดลอก"
@@ -12262,6 +12356,11 @@ msgstr "คัดลอก ID ข้อความ"
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Copy message link"
 msgstr "คัดลอกลิงก์ข้อความ"
+
+#. Option for what a new desktop tab opens: the same place as the current tab, with its history.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Copy of the current tab"
+msgstr "สำเนาของแท็บปัจจุบัน"
 
 #. Tooltip for disabled invite copy buttons while streaming privacy is active.
 #: src/features/invite/components/InviteListItem.tsx
@@ -12769,11 +12868,6 @@ msgstr "เข้าร่วมคอมมูนิตี้นี้ไม่
 #: src/features/guild/hooks/useLeaveGroup.tsx
 msgid "Couldn't leave group"
 msgstr "ออกจากกลุ่มไม่ได้"
-
-#. Error modal body shown when leaving a community fails. Keep the tone plain and specific.
-#: src/features/guild/hooks/useLeaveGuild.tsx
-msgid "Couldn't leave right now. Try again in a moment."
-msgstr "ไม่สามารถออกได้ในขณะนี้ ลองอีกครั้งในอีกสักครู่"
 
 #. Title of the error modal shown when opening the authorized apps management modal fails.
 #: src/features/user/components/modals/tabs/account_security_tab/AccountSecuritySections.tsx
@@ -13452,10 +13546,10 @@ msgstr "สร้างข้อความส่วนตัว"
 msgid "Create emoji & stickers"
 msgstr "สร้างอิโมจิและสติกเกอร์"
 
-#. Accessible label for the create-favorite-category form.
+#. Accessible label for the form that creates a category in the Favorite channels list.
 #: src/features/expressions/components/modals/CreateFavoriteCategoryModal.tsx
-msgid "Create favorite category form"
-msgstr "แบบฟอร์มสร้างหมวดหมู่รายการโปรด"
+msgid "Create Favorite channels category form"
+msgstr "แบบฟอร์มสร้างหมวดหมู่ช่องโปรด"
 
 #. Accessible label for the create-from-template form element. Used by assistive tech only.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
@@ -15315,6 +15409,7 @@ msgstr "อินพุตโดยตรง"
 
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Context shown under a mention from a direct message on another account in the inbox.
+#. Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.
 #. Generic singular label for a direct message conversation (distinct from the plural DIRECT_MESSAGES section heading).
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
@@ -15322,6 +15417,7 @@ msgstr "อินพุตโดยตรง"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Direct message"
 msgstr "ข้อความส่วนตัว"
 
@@ -15446,10 +15542,6 @@ msgstr "ปิดปุ่มลัดในตัว"
 #: src/features/app/components/layout/app_layout/nagbars/DesktopNotificationNagbar.tsx
 msgid "Disable desktop notifications?"
 msgstr "ปิดการแจ้งเตือนบนเดสก์ท็อปหรือไม่"
-
-#: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Disable favorites"
-msgstr "ปิดรายการโปรด"
 
 #. Troubleshooting menu item. Turns off Chromium hardware acceleration and restarts the desktop app.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -16177,7 +16269,7 @@ msgid "Downloading update {current} of {total}…"
 msgstr "กำลังดาวน์โหลดอัปเดต {current} จาก {total}…"
 
 #. Heading of the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Downloads"
 msgstr "การดาวน์โหลด"
 
@@ -16521,7 +16613,9 @@ msgid "Edit global settings like name, description, and icon."
 msgstr "แก้ไขการตั้งค่าทั่วไป เช่น ชื่อ คำอธิบาย และไอคอน"
 
 #. Action label for editing a group DM (name, icon, members).
+#. Desktop tabs. Tab group menu item that opens the dialog to rename the group and change its colour.
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Edit group"
 msgstr "แก้ไขกลุ่ม"
@@ -16707,8 +16801,8 @@ msgstr "แก้ไขแล้ว"
 
 #. Shown on a bookmarked message when the original was edited after the bookmark was made. The bookmark keeps the old text.
 #: src/features/favorites/components/BookmarkMessages.ts
-msgid "Edited after you saved it"
-msgstr "แก้ไขหลังจากที่คุณบันทึก"
+msgid "Edited after you bookmarked it"
+msgstr "แก้ไขหลังจากที่คุณบุ๊กมาร์ก"
 
 #. Activity log detail row under a forum channel whose post tag was renamed or changed. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. {name} is the new tag name in bold.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogForumPresentation.ts
@@ -16991,11 +17085,6 @@ msgstr "อิโมติคอน"
 msgid "Empty edit"
 msgstr "แก้ไขให้ว่าง"
 
-#. Short label in the app layout favorites channel list content.
-#: src/features/app/components/layout/FavoritesChannelListContent.tsx
-msgid "Empty favorites"
-msgstr "รายการโปรดว่างเปล่า"
-
 #. Button or menu action label in the invites disable invites button. Keep it concise.
 #. Primary button label in the enable-invites confirmation modal.
 #: src/features/app/components/layout/GuildLayout.tsx
@@ -17085,11 +17174,6 @@ msgstr "เปิดใช้ทางลัดคัดลอกอิโมจ
 #: src/features/user/components/modals/tabs/component_gallery_tab/index.tsx
 msgid "Enable extra option"
 msgstr "เปิดตัวเลือกเพิ่มเติม"
-
-#. Toggle label and settings search entry for controlling whether favorites are visible throughout the app.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Enable favorites"
-msgstr "เปิดใช้งานรายการโปรด"
 
 #. Troubleshooting menu item. Turns Chromium hardware acceleration back on and restarts the desktop app.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -17950,6 +18034,13 @@ msgstr "ออกจากโหมดภาพซ้อนภาพ"
 msgid "Exit preview"
 msgstr "ออกจากโหมดดูตัวอย่าง"
 
+#. Desktop tabs. Button in the header of the right-hand split view pane that ends split view.
+#. Desktop tabs. Menu item that ends split view and keeps both tabs open.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "Exit split view"
+msgstr "ออกจากมุมมองแยก"
+
 #. Short label in the unread channels content.
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 msgid "Expand"
@@ -17981,6 +18072,11 @@ msgstr "ขยายหมวดหมู่"
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
 msgid "Expand channel topic"
 msgstr "ขยายหัวข้อช่อง"
+
+#. Desktop tabs. Tab group menu item that unfolds a collapsed group to show its tabs.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Expand group"
+msgstr "ขยายกลุ่ม"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -18101,7 +18197,7 @@ msgstr "การตั้งค่าตัวกรองเนื้อหา
 #. Short label in the Explore page header.
 #: src/features/app/components/layout/DiscoveryGuildHeader.tsx
 #: src/features/channel/components/guild_members_page/MemberTableRow.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/navigation/utils/AppPageLinks.ts
 msgid "Explore"
 msgstr "สำรวจ"
@@ -18254,7 +18350,7 @@ msgid "Fail message sends"
 msgstr "จำลองการส่งข้อความไม่สำเร็จ"
 
 #. Status shown under a file name in the downloads panel when the download did not finish. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Failed"
 msgstr "ไม่สำเร็จ"
 
@@ -18405,11 +18501,6 @@ msgstr "โหลดคอมมูนิตี้และแชทกลุ่
 msgid "Failed to pin DM"
 msgstr "ปักหมุดข้อความส่วนตัวไม่สำเร็จ"
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to pin group"
-msgstr "ปักหมุดกลุ่มไม่สำเร็จ"
-
 #. Error toast when pinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to pin group DM"
@@ -18513,11 +18604,6 @@ msgstr "โอนความเป็นเจ้าของไม่สำเ
 msgid "Failed to unpin DM"
 msgstr "เลิกปักหมุดข้อความส่วนตัวไม่สำเร็จ"
 
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Failed to unpin group"
-msgstr "เลิกปักหมุดกลุ่มไม่สำเร็จ"
-
 #. Error toast when unpinning a group DM fails.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
 msgid "Failed to unpin group DM"
@@ -18572,31 +18658,14 @@ msgstr "ไอคอน Favicon"
 msgid "Favorite {gifProviderName} GIFs"
 msgstr "GIF โปรดของ {gifProviderName}"
 
+#. Desktop tabs. Label of a tab showing the Favorite channels list.
+#. Name of the list of channels and DMs someone added to it, shown in the community list and its header.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
-msgid "Favorite button"
-msgstr "ปุ่มรายการโปรด"
-
-#. Action that adds a channel to the favorites list.
-#. DM list context menu item that adds a community channel to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite channel"
-msgstr "เพิ่มช่องในรายการโปรด"
-
-#. Name of the list of channels and DMs someone starred, shown in the community list and its header.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
 msgid "Favorite channels"
 msgstr "ช่องโปรด"
-
-#. Action that adds a DM to the favorites list.
-#. DM list context menu item that adds a one-on-one DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite DM"
-msgstr "เพิ่มข้อความส่วนตัวในรายการโปรด"
 
 #. Tooltip and label of the menu button in the favorite GIFs view of the gif picker.
 #: src/features/channel/components/pickers/gif/GifPickerHeader.tsx
@@ -18608,21 +18677,20 @@ msgstr "ตัวเลือก GIF โปรด"
 msgid "Favorite GIFs"
 msgstr "GIF รายการโปรด"
 
-#. Action that adds a group DM to the favorites list.
-#. DM list context menu item that adds a group DM to favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Favorite group DM"
-msgstr "เพิ่มแชทกลุ่มในรายการโปรด"
+#. Role description announced for an inline pill that shows a link to saved media sent from the favorites picker. Lowercase.
+#: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
+msgid "favorite link"
+msgstr "ลิงก์รายการโปรด"
 
-#. Desktop tabs. Label of a tab showing favorites.
 #. Name of Favorites, the collection of images, GIFs, videos, stickers and links someone keeps. Used as a tab, a heading and a settings tab.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Favorites"
 msgstr "รายการโปรด"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
+msgid "Favorites autocomplete"
+msgstr "เติมรายการโปรดอัตโนมัติ"
 
 #. Tooltip and accessible label of the menu button next to the Favorites search box.
 #: src/features/favorites/components/FavoritesMessages.ts
@@ -19004,6 +19072,11 @@ msgstr "Fluxer เปิดโฟลเดอร์นี้ไม่ได้ �
 msgid "Fluxer can't read this folder."
 msgstr "Fluxer ไม่สามารถอ่านโฟลเดอร์นี้ได้"
 
+#. Description of the switch that keeps copies of favorites on this computer.
+#: src/features/favorites/components/FavoritesSettings.tsx
+msgid "Fluxer copies every favorite into a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from its copy in that folder."
+msgstr "Fluxer คัดลอกรายการโปรดทุกรายการไปยังโฟลเดอร์ที่คุณเลือก และอัปเดตโฟลเดอร์เมื่อคุณเพิ่มหรือนำรายการโปรดออก หากไฟล์ต้นฉบับของรายการโปรดไม่พร้อมใช้งานแล้ว คุณกู้คืนได้จากสำเนาในโฟลเดอร์นั้น"
+
 #. Problem shown at the top of the quick CSS editor when the whole sheet was left out.
 #: src/features/theme_settings/editor/CssLint.ts
 msgid "Fluxer couldn't apply this CSS. Check it for a broken comment, string or bracket."
@@ -19054,34 +19127,19 @@ msgstr "Fluxer ไม่ได้รับอนุญาตให้เขี�
 msgid "Fluxer Labs"
 msgstr "Fluxer Labs"
 
-#. Body of the restart dialog when turning desktop tabs off.
-#. Desktop tabs. Body of the dialog shown before turning tabs off.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop.
+#. Desktop. Body of the dialog shown before turning multiple accounts off.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off."
-msgstr ""
+msgid "Fluxer needs to restart to apply this change."
+msgstr "Fluxer ต้องรีสตาร์ทเพื่อใช้การเปลี่ยนแปลงนี้"
 
-#. Body of the restart dialog when turning desktop tabs off while a call is active.
-#. Desktop tabs. Body of the dialog shown before turning tabs off while a call is active.
+#. Body of the restart dialog shown before turning multiple accounts on or off on desktop while a call is active.
+#. Desktop. Body of the dialog shown before turning multiple accounts off while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs off. Your call will end."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on."
-msgstr ""
-
-#. Body of the restart dialog when turning desktop tabs on while a call is active.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Fluxer needs to restart to turn tabs on. Your call will end."
-msgstr ""
-
-#. Description of the switch that keeps copies of favorites on this computer.
-#: src/features/favorites/components/FavoritesSettings.tsx
-msgid "Fluxer saves every favorite as a file in a folder you choose and updates the folder when you add or remove favorites. If the original file of a favorite is no longer available, you can restore it from this copy."
-msgstr "Fluxer บันทึกรายการโปรดแต่ละรายการเป็นไฟล์ในโฟลเดอร์ที่คุณเลือก และอัปเดตโฟลเดอร์เมื่อคุณเพิ่มหรือนำรายการโปรดออก หากไฟล์ต้นฉบับของรายการโปรดไม่พร้อมใช้งานแล้ว คุณกู้คืนได้จากสำเนานี้"
+msgid "Fluxer needs to restart to apply this change. Your call will end."
+msgstr "Fluxer ต้องรีสตาร์ทเพื่อใช้การเปลี่ยนแปลงนี้ การโทรของคุณจะสิ้นสุดลง"
 
 #. Status shown when browser sign-in status polling gives up after repeated failures.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
@@ -19487,7 +19545,7 @@ msgstr "ฟอรัม"
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Forward"
 msgstr "ส่งต่อ"
 
@@ -19650,14 +19708,16 @@ msgid "Friendly bot"
 msgstr "บอทเป็นกันเอง"
 
 #. Desktop tabs. Label of a tab showing the friends list.
+#. Option for what a new desktop tab opens: the friends list.
 #. Quick switcher tab label that lists friends.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Sidebar home button tooltip when the instance turns direct messages off but keeps friends.
 #: src/features/app/components/layout/sidebar_nav/FluxerButton.tsx
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/connection/components/modals/EditConnectionModal.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/search/utils/QuickSwitcherModalUtils.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Friends"
 msgstr "เพื่อน"
@@ -20505,7 +20565,7 @@ msgstr "ไปที่คอมมูนิตี้ที่หก"
 #. Keyboard shortcut label for desktop tabs. {number} is the tab position from 1 to 9.
 #: src/features/input/state/InputKeybind.ts
 msgid "Go to tab {number}"
-msgstr ""
+msgstr "ไปที่แท็บ {number}"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
@@ -20553,6 +20613,11 @@ msgstr "เลือกแบบละเอียด"
 msgid "Graphics"
 msgstr "กราฟิก"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Gray"
+msgstr "เทา"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Gray text"
@@ -20579,7 +20644,9 @@ msgid "Greek"
 msgstr "กรีก"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Green"
 msgstr "สีเขียว"
 
@@ -20663,8 +20730,10 @@ msgstr "คำเชิญกลุ่ม"
 msgid "Group message"
 msgstr "ข้อความกลุ่ม"
 
+#. Desktop tabs. Label of the name field in the tab group dialog.
 #. Short label in the edit group modal. Keep it concise.
 #: src/features/channel/components/modals/EditGroupModal.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Group name"
 msgstr "ชื่อกลุ่ม"
 
@@ -20964,6 +21033,12 @@ msgstr "ซ่อนวันที่ซื้อ {premiumProductName}"
 msgid "Hide {productName} button"
 msgstr "ซ่อนปุ่ม {productName}"
 
+#. Desktop tabs. Menu item that hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Hide account bar"
+msgstr "ซ่อนแถบบัญชี"
+
 #. Accessible label for the button that collapses the other accounts section in the inbox.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Hide activity on other accounts"
@@ -21013,10 +21088,10 @@ msgstr "ซ่อนปุ่มดาวน์โหลด"
 msgid "Hide expiration footnotes"
 msgstr "ซ่อนหมายเหตุวันหมดอายุ"
 
-#. Toggle / action label that collapses or hides the favorites section.
+#. Action label that hides the Favorite channels list and its buttons and menu items everywhere in the app.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Hide favorites"
-msgstr "ซ่อนรายการโปรด"
+msgid "Hide Favorite channels"
+msgstr "ซ่อนช่องโปรด"
 
 #. Button in the forum header that collapses the post guidelines.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -21944,7 +22019,7 @@ msgstr "อยู่ในสาย"
 #. Desktop tabs. Third tooltip line on the account rail. {duration} is a timer such as 4:05 or 1:02:30.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "In a call for {duration}"
-msgstr ""
+msgstr "อยู่ในสายมา {duration}"
 
 #. Tooltip on the anonymous poll icon in a small group, when the vote counts are shown while the poll is open. Others could work out how you voted from which count went up.
 #: src/features/messaging/components/poll/PollPrivacyLine.tsx
@@ -22350,6 +22425,11 @@ msgstr "กำลังติดตั้งอัปเดต {current} จา�
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Instance"
 msgstr "อินสแตนซ์"
+
+#. Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Instance icons"
+msgstr "ไอคอนอินสแตนซ์"
 
 #. Setup wizard branding preview tab that shows how the instance appears in the account switcher and instance list.
 #: src/features/app/components/setup/SetupBrandingPreview.tsx
@@ -23227,6 +23307,11 @@ msgstr "คงการตั้งค่าปัจจุบันของฉ
 msgid "Keep Neko still"
 msgstr "ตรึง Neko ไว้"
 
+#. Button label in a popped-out voice window titlebar that keeps the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Keep on top"
+msgstr "ตรึงไว้ด้านบน"
+
 #. Button that closes the dialog that withdraws from one Operator Pass, without withdrawing.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "Keep pass"
@@ -23241,6 +23326,11 @@ msgstr "คงการซื้อไว้"
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Keep running"
 msgstr "ทำงานเบื้องหลัง"
+
+#. Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off."
+msgstr "ลงชื่อเข้าใช้หลายบัญชีไว้พร้อมกัน ทั้งบน Fluxer และอินสแตนซ์อื่น พร้อมแถบบัญชี ตัวสลับบัญชี และกล่องข้อความเดียวสำหรับทุกบัญชี Fluxer จะรีสตาร์ทเมื่อเปิดหรือปิดตัวเลือกนี้"
 
 #: src/features/user/components/modals/tabs/SubscriptionsTab.tsx
 msgid "Keep subscription"
@@ -23587,7 +23677,7 @@ msgstr "ออกจากกลุ่มแบบเงียบ ๆ"
 #. Desktop tabs. Title of the dialog shown before unloading or signing out of the account that is in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Leave the call?"
-msgstr ""
+msgstr "ออกจากสายไหม"
 
 #. Button for a stage speaker that moves them back to the audience and turns off their camera and screen share. They stay connected and keep listening.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -24420,6 +24510,11 @@ msgstr "ตั้งค่าให้ช่องสืบทอดการต
 msgid "Mail"
 msgstr "อีเมล"
 
+#. Desktop tabs. Accessible name of the left-hand pane of split view, which shows the current page.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+msgid "Main view"
+msgstr "มุมมองหลัก"
+
 #. Maintenance banner message shown after a planned status-page maintenance finishes. Keep the tone plain.
 #: src/features/app/components/layout/app_layout/nagbars/ScheduledMaintenanceNagbar.tsx
 msgid "Maintenance is complete."
@@ -24623,8 +24718,10 @@ msgid "Mark {channelName} as read on {accountName}"
 msgstr "ทำเครื่องหมาย {channelName} ว่าอ่านแล้วใน {accountName}"
 
 #. Action label in the inbox popout overflow menu. Marks every inbox channel as read.
+#. Desktop tabs. Account bar menu item that marks every community, channel and direct message of this account as read.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/messaging/components/popouts/InboxPopout.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Mark all as read"
 msgstr "ทำเครื่องหมายว่าอ่านแล้วทั้งหมด"
@@ -25399,7 +25496,7 @@ msgstr "กล่าวถึงบทบาทนี้ใช่ไหม"
 #. Desktop tabs. Label of a tab showing recent mentions.
 #. Generic section / tab label for the mentions inbox.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/guild/components/modals/GuildNotificationSettingsModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -25431,7 +25528,7 @@ msgstr "เฉพาะเมื่อถูกกล่าวถึง"
 #. Desktop tabs. Part of the accessible name of an account on the rail, read after the account name. {count} is a number. Plural forms are not available here, so keep the number after a colon.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Mentions: {count}"
-msgstr ""
+msgstr "การกล่าวถึง: {count}"
 
 #: src/features/input/utils/KeybindUtils.ts
 msgctxt "keyboard-key-name"
@@ -26255,6 +26352,11 @@ msgstr "ย้ายอุปกรณ์ไปที่…"
 msgid "Move down"
 msgstr "ย้ายลง"
 
+#. Keyboard shortcut label for desktop tabs when tabs from all accounts share one bar. Moves keyboard focus from the page to the tab bar at the top of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move focus to the tab bar"
+msgstr "ย้ายโฟกัสไปที่แถบแท็บ"
+
 #. Label in the keybinds tab.
 #: src/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions.ts
 msgid "Move forward through page history"
@@ -26289,6 +26391,16 @@ msgstr "ย้ายสมาชิก"
 #: src/features/auth/components/accounts/account_switcher/AccountSwitcherMessages.ts
 msgid "Move right"
 msgstr "ย้ายไปทางขวา"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the left in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab left"
+msgstr "ย้ายแท็บไปทางซ้าย"
+
+#. Keyboard shortcut label for desktop tabs. Moves the current tab one place to the right in the tab strip.
+#: src/features/input/state/InputKeybind.ts
+msgid "Move tab right"
+msgstr "ย้ายแท็บไปทางขวา"
 
 #. Accessible label of the drag handle in the header of the floating quick CSS editor.
 #: src/features/theme_settings/components/QuickCssWorkspace.tsx
@@ -26388,10 +26500,37 @@ msgstr "การยืนยันตัวตนหลายชั้น"
 msgid "Multi-line"
 msgstr "หลายบรรทัด"
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#. Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.
+#. Short label for the experimental desktop setting that keeps several accounts signed in at once.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Multiple accounts"
-msgstr ""
+msgstr "หลายบัญชี"
+
+#. Note under the multiple accounts setting when it did not start because the local app storage could not be opened.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because Fluxer could not open its storage on this device."
+msgstr "ไม่สามารถเริ่มหลายบัญชีได้ เพราะ Fluxer เปิดพื้นที่จัดเก็บบนอุปกรณ์นี้ไม่ได้"
+
+#. Note under the multiple accounts setting when it did not start because data from an older app version is still being restored.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because settings from an older version of Fluxer are still waiting to be restored."
+msgstr "ไม่สามารถเริ่มหลายบัญชีได้ เพราะการตั้งค่าจาก Fluxer เวอร์ชันเก่ายังรอการกู้คืนอยู่"
+
+#. Note under the multiple accounts setting when it did not start because the installed app version does not support it.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because this version of Fluxer does not support them yet. Update Fluxer and try again."
+msgstr "ไม่สามารถเริ่มหลายบัญชีได้ เพราะ Fluxer เวอร์ชันนี้ยังไม่รองรับ โปรดอัปเดต Fluxer แล้วลองอีกครั้ง"
+
+#. Note under the multiple accounts setting when it did not start because the accounts are not yet in the local app storage.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start because your accounts have not finished moving into Fluxer's storage on this device."
+msgstr "ไม่สามารถเริ่มหลายบัญชีได้ เพราะการย้ายบัญชีของคุณไปยังพื้นที่จัดเก็บของ Fluxer บนอุปกรณ์นี้ยังไม่เสร็จ"
+
+#. Note under the multiple accounts setting when the setting is on but the app started with a single account.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+msgid "Multiple accounts could not start this time. Fluxer will try again the next time it opens."
+msgstr "ครั้งนี้ไม่สามารถเริ่มหลายบัญชีได้ Fluxer จะลองอีกครั้งเมื่อเปิดครั้งถัดไป"
 
 #. Community category in Explore tabs, search filters and community settings.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -26537,10 +26676,10 @@ msgstr "ปิดเสียงข้อความส่วนตัวทั
 msgid "Mute entrance sound"
 msgstr "ปิดเสียงเข้าห้อง"
 
-#. Action label that mutes notifications for the favourites pseudo-guild.
+#. Action label that mutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Mute favorites"
-msgstr "ปิดเสียงรายการโปรด"
+msgid "Mute Favorite channels"
+msgstr "ปิดเสียงช่องโปรด"
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
@@ -27107,9 +27246,21 @@ msgid "New settings stay here for 30 days."
 msgstr "การตั้งค่าใหม่จะอยู่ที่นี่เป็นเวลา 30 วัน"
 
 #. Desktop tabs. Button after the last tab that opens a new tab.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "New tab"
-msgstr ""
+msgstr "แท็บใหม่"
+
+#. Desktop tabs. Item in the new tab menu that opens a tab for one signed-in account. {account} says which account, for example "alex on fluxer.app".
+#: src/tabstrip/StripMessages.ts
+msgid "New tab in {account}"
+msgstr "แท็บใหม่สำหรับ {account}"
+
+#. Accessible name of the menu that chooses what a new desktop tab shows when it opens.
+#. Settings entry label for choosing what a new desktop tab shows when it opens.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "New tabs open"
+msgstr "แท็บใหม่จะเปิด"
 
 #. Title of the pane used to start a new thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -27156,7 +27307,7 @@ msgstr "ไฟล์แนบถัดไป"
 #. Keyboard shortcut label for desktop tabs. Moves to the next tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Next tab"
-msgstr ""
+msgstr "แท็บถัดไป"
 
 #. Security settings: second paragraph of the confirmation modal for turning on passkey-based two-factor authentication. The button below it opens the passkey prompt of the browser or device.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
@@ -27430,6 +27581,11 @@ msgstr "ยังไม่ได้ตั้งเสียงเข้าห้
 msgid "No favorite {gifProviderName} GIFs"
 msgstr "ไม่มี GIF โปรดของ {gifProviderName}"
 
+#. Empty state shown in the Favorite channels list when nothing has been added to it yet.
+#: src/features/app/components/layout/FavoritesChannelListContent.tsx
+msgid "No favorite channels yet"
+msgstr "ยังไม่มีช่องโปรด"
+
 #. Empty-state text in the channel and chat gif picker view.
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 msgid "No favorite GIFs yet"
@@ -27506,6 +27662,11 @@ msgstr "ยังไม่มีคำเชิญ"
 #: src/features/input/components/KeybindRecorder.tsx
 msgid "No keybind set"
 msgstr "ไม่ได้ตั้งค่าปุ่มลัด"
+
+#. Shown in the keyboard shortcuts cheatsheet when no shortcut matches the search.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
+msgid "No keybinds found"
+msgstr "ไม่พบปุ่มลัด"
 
 #: src/features/user/components/modals/tabs/keybinds_tab/DefaultKeybindsList.tsx
 msgid "No keybinds match that search."
@@ -28112,9 +28273,11 @@ msgid "Not listed."
 msgstr "ไม่ได้แสดงบนกำแพง"
 
 #. Desktop tabs. Third tooltip line for an account that is signed in but not loaded to save memory.
+#. Desktop tabs. Tooltip line on a tab whose account is signed in but not loaded to save memory.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Not loaded"
-msgstr ""
+msgstr "ไม่ได้โหลด"
 
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
@@ -28334,7 +28497,7 @@ msgstr "ระดับเสียงการแจ้งเตือน"
 #. Desktop tabs. Label of a tab showing notifications.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/app/components/layout/MobileBottomNav.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/notification/components/pages/NotificationsPage.tsx
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Notifications"
@@ -28907,6 +29070,11 @@ msgstr "เปิด {contextName}"
 msgid "Open {displayName}"
 msgstr "เปิด {displayName}"
 
+#. Accessible label for an inline pill that shows a link to saved media sent from the favorites picker. filename is the media file name.
+#: src/features/messaging/components/markdown/renderers/LinkRenderer.tsx
+msgid "Open {filename}"
+msgstr "เปิด {filename}"
+
 #. First install step on Apple devices. host is the new domain. Safari is the browser.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
 msgid "Open {host} in Safari."
@@ -29004,6 +29172,11 @@ msgstr "เปิดภาพ GIF เคลื่อนไหวแบบเต�
 msgid "Open animated GIF video in full view"
 msgstr "เปิดวิดีโอ GIF เคลื่อนไหวแบบเต็มจอ"
 
+#. Desktop tabs. Button in the header of the right-hand split view pane that ends split view and shows this conversation full width.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+msgid "Open as main view"
+msgstr "เปิดเป็นมุมมองหลัก"
+
 #. Button or menu action label in the channel and chat attachment grid item. Keep it concise.
 #: src/features/channel/components/embeds/attachments/AttachmentGridItem.tsx
 msgid "Open audio in full view"
@@ -29068,10 +29241,10 @@ msgstr "เปิดหน้าจอการโทร"
 msgid "Open channel details for {channelName}"
 msgstr "เปิดรายละเอียดช่อง {channelName}"
 
-#. Settings entry description for desktop tabs. "other instances" means self-hosted Fluxer instances.
+#. Settings entry description for the desktop tabs setting.
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
-msgid "Open channels and DMs in tabs, and keep several accounts signed in at once, on Fluxer and on other instances. Fluxer restarts to turn this on or off."
-msgstr ""
+msgid "Open channels and DMs in tabs in the title bar."
+msgstr "เปิดช่องและข้อความส่วนตัวในแท็บบนแถบชื่อเรื่อง"
 
 #. Context-menu action that opens a voice channel's embedded chat view without connecting to voice.
 #. Tooltip and accessible label for the chat icon shown beside a voice channel in the channel list.
@@ -29166,15 +29339,15 @@ msgstr "เปิดตัวเลือกอิโมจิ"
 msgid "Open event sink"
 msgstr "เปิด Event Sink"
 
+#. Accessible label of the button in the Favorite channels header that opens its menu.
+#: src/features/app/components/layout/FavoritesGuildHeader.tsx
+msgid "Open Favorite channels menu"
+msgstr "เปิดเมนูช่องโปรด"
+
 #. Shown next to the keyboard shortcut that opens the Favorites tab.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Open Favorites"
 msgstr "เปิดรายการโปรด"
-
-#. Short label in the app layout favorites guild header.
-#: src/features/app/components/layout/FavoritesGuildHeader.tsx
-msgid "Open favorites menu"
-msgstr "เปิดเมนูรายการโปรด"
 
 #. Media context menu action that opens the file URL in an external browser.
 #: src/features/ui/action_menu/items/MediaMenuData.tsx
@@ -29255,9 +29428,17 @@ msgid "Open in full view"
 msgstr "เปิดแบบเต็มจอ"
 
 #. Button or menu action label in the channel and chat embed you tube. Keep it concise.
+#. Context menu action that opens the selected channel, DM, person or community in a new desktop tab.
 #: src/features/channel/components/embeds/media/EmbedYouTube.tsx
+#: src/features/ui/action_menu/items/OpenInNewTabMenuData.tsx
 msgid "Open in new tab"
 msgstr "เปิดในแท็บใหม่"
+
+#. Desktop tabs. Label on the highlighted half of the window while a tab is dragged to its edge, showing where the tab will open in split view.
+#. Desktop tabs. Tab menu item that shows this conversation next to the current tab, with the current tab on the left and this one on the right.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "Open in split view"
+msgstr "เปิดในมุมมองแยก"
 
 #. Button in the modal that applied a shared theme. Opens Settings > Themes.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
@@ -29289,12 +29470,17 @@ msgstr "ไอคอนเปิดเมนู"
 #. Keyboard shortcut label for desktop tabs. Opens a new tab with the quick switcher.
 #: src/features/input/state/InputKeybind.ts
 msgid "Open new tab"
-msgstr ""
+msgstr "เปิดแท็บใหม่"
 
 #. Button in the invite accept modal that switches to the signed-in account on another instance and opens the invite there, used when the account name is unknown. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
 msgid "Open on {instanceName}"
 msgstr "เปิดบน {instanceName}"
+
+#. Keyboard shortcut label for desktop tabs. Shows the current tab next to the nearest conversation tab, or ends split view when it is open.
+#: src/features/input/state/InputKeybind.ts
+msgid "Open or close split view"
+msgstr "เปิดหรือปิดมุมมองแยก"
 
 #. Button in the Operator Pass checkout dialog while the app waits for the payment. It opens the same payment page again in the web browser.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
@@ -29565,7 +29751,7 @@ msgstr "ใบรับรอง Operator"
 
 #. Desktop tabs. Label of a tab showing the Operator Pass page. Operator Pass is a product name.
 #. Product name of the Operator Pass, shown as a link on the Plutonium page that opens the Operator Pass page on the website.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Operator Pass"
 msgstr "Operator Pass"
@@ -29686,7 +29872,9 @@ msgid "or send the gift link to a friend:"
 msgstr "หรือส่งลิงก์ของขวัญให้เพื่อน:"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Orange"
 msgstr "ส้ม"
 
@@ -30805,7 +30993,7 @@ msgstr "ปักหมุดหรือเลิกปักหมุดข้
 #. Keyboard shortcut label for desktop tabs. Pins or unpins the current tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Pin or unpin tab"
-msgstr ""
+msgstr "ปักหมุด/เลิกปักหมุดแท็บ"
 
 #. Post menu action that pins a forum post to the top of the forum.
 #: src/features/forum/utils/ForumMessageDescriptors.ts
@@ -30813,20 +31001,24 @@ msgid "Pin post"
 msgstr "ปักหมุดโพสต์"
 
 #. Desktop tabs. Tab menu item that pins the tab so navigating away opens a new tab instead.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Pin tab"
-msgstr ""
+msgstr "ปักหมุดแท็บ"
 
 #. Body of the confirmation alert shown when pinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
 msgid "Pin this message to the channel for everyone to see."
 msgstr "ปักหมุดข้อความนี้ในช่องเพื่อให้ทุกคนเห็น"
 
-#. Emoji context menu action that keeps the emoji at the top of the emoji picker.
-#. Sticker context menu action that keeps the sticker at the top of the sticker picker.
+#. Emoji context menu action that pins the emoji to the Pinned section at the top of your emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Pin to top"
-msgstr "ปักหมุดไว้ด้านบน"
+msgid "Pin to emoji picker"
+msgstr "ปักหมุดในตัวเลือกอิโมจิ"
+
+#. Sticker context menu action that pins the sticker to the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Pin to sticker picker"
+msgstr "ปักหมุดในตัวเลือกสติกเกอร์"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
@@ -30845,10 +31037,20 @@ msgstr "แจ้งเตือนเมื่อมีการตอบกล
 msgid "Ping: {currentLatency}ms"
 msgstr "ปิง: {currentLatency} ms"
 
-#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Pink"
+msgstr "ชมพู"
+
 #. Screen-reader fragment announcing that the DM list row is pinned. Lowercase fragment.
 #: src/features/channel/components/direct_message/DMListItem.tsx
+msgctxt "pinned DM"
+msgid "pinned"
+msgstr "ปักหมุดแล้ว"
+
+#. Screen reader fragment for a pinned message. Lowercase because it appears inside a longer sentence.
 #: src/features/messaging/utils/MessageAccessibleName.ts
+msgctxt "pinned message"
 msgid "pinned"
 msgstr "ปักหมุดแล้ว"
 
@@ -30857,11 +31059,9 @@ msgstr "ปักหมุดแล้ว"
 msgid "Pinned"
 msgstr "ปักหมุดแล้ว"
 
-#. Heading of the emojis someone pinned to the top of the emoji picker.
-#. Heading of the stickers someone pinned to the top of the sticker picker.
-#: src/features/channel/components/emoji_picker/hooks/useVirtualRows.ts
-#: src/features/channel/components/sticker_picker/hooks/useVirtualRows.ts
-msgctxt "expression picker section"
+#. Heading of the section at the top of the emoji and sticker pickers that holds the emojis and stickers you pinned there.
+#: src/features/channel/components/pickers/shared/PickerRows.ts
+msgctxt "picker section"
 msgid "Pinned"
 msgstr "ปักหมุดแล้ว"
 
@@ -30869,11 +31069,6 @@ msgstr "ปักหมุดแล้ว"
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Pinned DM"
 msgstr "ปักหมุดข้อความส่วนตัวแล้ว"
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Pinned group"
-msgstr "ปักหมุดกลุ่มแล้ว"
 
 #. Toast confirming a group DM was pinned in the sidebar.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -31494,7 +31689,7 @@ msgstr "1 ชั่วโมงที่ผ่านมา"
 #. Keyboard shortcut label for desktop tabs. Moves to the previous tab.
 #: src/features/input/state/InputKeybind.ts
 msgid "Previous tab"
-msgstr ""
+msgstr "แท็บก่อนหน้า"
 
 #. Label for the SHA-256 fingerprint of the instance certificate the person trusted before it changed.
 #: src/features/auth/flow/instance_selector/InstanceCertificateNotice.tsx
@@ -31627,7 +31822,7 @@ msgstr "กำลังดำเนินการ"
 
 #. Desktop tabs. Label of a tab opening the profile of someone whose name is not loaded yet.
 #. User settings tab for editing the current user profile.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 #: src/features/user/components/settings_utils/SettingsConstants.tsx
 msgid "Profile"
 msgstr "โปรไฟล์"
@@ -31696,7 +31891,9 @@ msgstr "ชื่อเล่นโปรไฟล์"
 msgid "Profile picture"
 msgstr "รูปโปรไฟล์"
 
+#. Option for what the desktop account bar shows for each account: the profile picture of the account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Profile pictures"
 msgstr "รูปโปรไฟล์"
@@ -31746,6 +31943,7 @@ msgid "Pronouns"
 msgstr "คำสรรพนาม"
 
 #: src/features/user/components/modals/user_profile_modal/UserProfileModalUserInfo.tsx
+#: src/features/user/components/modals/UserProfileMobileSheet.tsx
 #: src/features/user/components/profile/profile_card/ProfileCardUserInfo.tsx
 msgid "Pronouns: "
 msgstr "สรรพนาม: "
@@ -31938,6 +32136,11 @@ msgstr "ลบสติกเกอร์นี้ออกจากที่จ
 msgid "Purged {deletedCount, plural, one {# message} other {# messages}} from personal notes"
 msgstr "ลบ {deletedCount, plural, other {# ข้อความ}} จากบันทึกส่วนตัวแล้ว"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Purple"
+msgstr "ม่วง"
+
 #. Settings search entry label. Names the settings search entry in the settings UI.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Push notification inactive timeout"
@@ -32110,9 +32313,11 @@ msgid "Quick reply"
 msgstr "การตอบกลับด่วน"
 
 #. Accessible label for the desktop quick switcher modal.
+#. Option for what a new desktop tab opens: the quick switcher to search for a place.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/channel/components/direct_message/DirectMessageList.tsx
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Quick switcher"
 msgstr "ตัวสลับด่วน"
@@ -32489,6 +32694,11 @@ msgstr "คีย์การกู้คืน"
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Recovery kit"
 msgstr "ชุดกู้คืน"
+
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Red"
+msgstr "แดง"
 
 #. Confirm button that redeems a gift on your own account.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -32985,25 +33195,22 @@ msgstr "ลบออกจากพจนานุกรม"
 msgid "Remove from Favorite channels"
 msgstr "นำออกจากช่องโปรด"
 
-#. Action label that unpins the current channel, DM, or attachment from the favorites list.
-#: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Remove from favorites"
-msgstr "นำออกจากรายการโปรด"
-
 #. Menu item and button that removes an item from Favorites.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Remove from Favorites"
 msgstr "นำออกจากรายการโปรด"
 
+#. Desktop tabs. Tab menu item that takes the tab out of its tab group.
 #. Group DM action that removes the selected member from the group.
 #. Group DM action that removes the selected member from the group.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/ui/action_menu/GroupDMContextMenu.tsx
 #: src/features/ui/action_menu/UserContextMenu.tsx
 msgid "Remove from group"
 msgstr "นำออกจากกลุ่ม"
 
 #. Removes a finished download from the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Remove from list"
 msgstr "นำออกจากรายการ"
 
@@ -33023,11 +33230,6 @@ msgstr "นำออกจากส่วน"
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Remove from thread"
 msgstr "นำออกจากเธรด"
-
-#. Button label in a popped-out voice window titlebar that unpins the window from staying above others.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Remove from top"
-msgstr "เลิกตรึงไว้ด้านบน"
 
 #: src/features/channel/components/modals/EditGroupModal.tsx
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateShared.tsx
@@ -33197,10 +33399,10 @@ msgstr "นำ {roleName} ออกแล้ว"
 msgid "Removed from bookmarks"
 msgstr "นำออกจากบุ๊กมาร์กแล้ว"
 
-#. Toast confirming an item was removed from the favorites list.
+#. Toast confirming a channel, DM or group DM was removed from the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Removed from favorites"
-msgstr "นำออกจากรายการโปรดแล้ว"
+msgid "Removed from Favorite channels"
+msgstr "นำออกจากช่องโปรดแล้ว"
 
 #. Toast shown after an item was removed from Favorites. Followed by an Undo action.
 #: src/features/favorites/commands/FavoriteItemCommands.tsx
@@ -34168,6 +34370,11 @@ msgstr "ปรับขนาดข้อความที่ปักหมุ
 msgid "Resize sidebar"
 msgstr "ปรับขนาดแถบด้านข้าง"
 
+#. Desktop tabs. Accessible name of the divider between the two panes of split view. The arrow keys move it.
+#: src/features/desktop_tabs/components/LocationSplitLayout.tsx
+msgid "Resize split view"
+msgstr "ปรับขนาดมุมมองแยก"
+
 #. Accessible label of the handle that resizes the floating quick CSS editor panel.
 #: src/features/theme_settings/components/QuickCssEditorPanel.tsx
 msgid "Resize the editor"
@@ -34196,7 +34403,7 @@ msgstr "ตัวอย่างลิงก์ที่ดึงมาแล้
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart"
-msgstr ""
+msgstr "รีสตาร์ท"
 
 #. Tray menu item that restarts the desktop app process.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -34225,7 +34432,7 @@ msgstr "รีสตาร์ท {productName} หรือไม่"
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
 msgid "Restart Fluxer?"
-msgstr ""
+msgstr "รีสตาร์ท Fluxer หรือไม่"
 
 #. Button in the instance selector that restarts the desktop app after trusting a replacement certificate.
 #. Confirm button that restarts the desktop app.
@@ -34244,7 +34451,7 @@ msgstr "รีสตาร์ทเพื่ออัปเดต"
 #. Desktop tabs. Title of the dialog shown before applying an update while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restart to update?"
-msgstr ""
+msgstr "รีสตาร์ทเพื่ออัปเดตหรือไม่"
 
 #. Status line in the desktop update window right before the desktop app restarts to apply an update.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -34272,8 +34479,10 @@ msgstr "กู้คืนบัญชี"
 msgid "Restore all"
 msgstr "กู้คืนทั้งหมด"
 
+#. Desktop tabs. Window button in the tab bar when the window is maximised.
 #. Short label in the app layout native titlebar.
 #: src/features/app/components/layout/NativeWindowControls.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Restore window"
 msgstr "กู้คืนหน้าต่าง"
 
@@ -34407,6 +34616,11 @@ msgstr "ค้นหารูปโปรไฟล์ย้อนกลับ"
 #: src/features/ui/action_menu/items/UserImageMenuItems.tsx
 msgid "Reverse search banner"
 msgstr "ค้นหาแบนเนอร์ย้อนกลับ"
+
+#. Desktop tabs. Menu item that swaps the left and right panes of split view.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "Reverse views"
+msgstr "สลับมุมมอง"
 
 #. Button label on the policy-update nagbar. Opens the updated policies modal.
 #. Button that opens an incoming Operator Pass offer to accept or decline it.
@@ -34944,11 +35158,6 @@ msgstr "บันทึกธีม"
 msgid "Save your recovery kit"
 msgstr "บันทึกชุดกู้คืนของคุณ"
 
-#. When a message was bookmarked. {date} is a date such as 9 Dec 2026.
-#: src/features/favorites/components/BookmarkMessages.ts
-msgid "Saved {date}"
-msgstr "บันทึกเมื่อ {date}"
-
 #. Accessible label for the saved account list.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Saved accounts"
@@ -35395,6 +35604,8 @@ msgid "Search is getting ready for this community. Trying again shortly..."
 msgstr "กำลังเตรียมการค้นหาสำหรับคอมมูนิตี้นี้ จะลองอีกครั้งในอีกสักครู่..."
 
 #. Button or menu action label in the keybinds tab. Keep it concise.
+#. Placeholder for the search field in the keyboard shortcuts cheatsheet. Filters by action or key.
+#: src/features/input/components/modals/KeyboardShortcutsCheatsheetModal.tsx
 #: src/features/user/components/modals/tabs/KeybindsTab.tsx
 msgid "Search keybinds"
 msgstr "ค้นหาปุ่มลัด"
@@ -36150,6 +36361,11 @@ msgstr "ส่งอีกชิ้น"
 msgid "Send another report"
 msgstr "ส่งรายงานอีกฉบับ"
 
+#. Action label for sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send anyway"
+msgstr "ส่งต่อไป"
+
 #. Button in the gift send dialog that sends the gift to the chosen person in a direct message.
 #: src/features/gift/components/GiftSendModal.tsx
 msgid "Send as DM"
@@ -36300,6 +36516,11 @@ msgstr "ส่งข้อความแบบอ่านออกเสีย
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "Send this pin back in time?"
 msgstr "ส่งรายการปักหมุดนี้ย้อนเวลากลับไปไหม"
+
+#. Warning title before sending a message that looks like it contains a Fluxer token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "Send this token?"
+msgstr "ส่งโทเค็นนี้ไหม"
 
 #. Permission name: allows sending text-to-speech messages.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
@@ -37243,6 +37464,12 @@ msgstr "แสดงป้ายสีแดงบนไอคอนแอปเ
 msgid "Show accent color only, ignoring your global profile"
 msgstr "แสดงเฉพาะสีเน้น ไม่ใช้โปรไฟล์ส่วนกลางของคุณ"
 
+#. Desktop tabs. Menu item that shows the bar of signed-in accounts on the left edge of the window again.
+#: src/features/app/components/floating/UserAreaAccountSwitchMenu.tsx
+#: src/features/platform/utils/DesktopLocaleBridge.ts
+msgid "Show account bar"
+msgstr "แสดงแถบบัญชี"
+
 #: src/features/user/components/modals/tabs/appearance_tab/ActiveNowTab.tsx
 msgid "Show active now on the home screen"
 msgstr "แสดงสถานะกำลังใช้งานบนหน้าหลัก"
@@ -37255,6 +37482,11 @@ msgstr "แสดงสถานะกำลังใช้งานบนหน
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
 msgid "Show activity on other accounts"
 msgstr "แสดงกิจกรรมในบัญชีอื่น"
+
+#. Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.
+#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
+msgid "Show Add to Favorites button on media"
+msgstr "แสดงปุ่มเพิ่มในรายการโปรดบนสื่อ"
 
 #. Button on the stage card at the top of the channel list right after you hid it. Brings the card back. The card closes on your next click elsewhere.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -37282,6 +37514,11 @@ msgstr "แสดงป้ายทั้งหมด"
 msgid "Show attachment expiration indicator"
 msgstr "แสดงตัวบ่งชี้วันหมดอายุของไฟล์แนบ"
 
+#. Settings entry description for the desktop back and forward buttons setting.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show back and forward buttons in the title bar to move through the places you have visited."
+msgstr "แสดงปุ่มย้อนกลับและไปข้างหน้าบนแถบชื่อเรื่อง เพื่อเลื่อนไปมาระหว่างที่ที่คุณเคยเปิด"
+
 #. Developer voice status menu option for displaying participant avatars.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusInner.tsx
 msgid "Show call avatars"
@@ -37306,6 +37543,11 @@ msgstr "แสดงแชท"
 #: src/features/voice/components/compact_voice_call_view/CompactCallHeightToggleButton.tsx
 msgid "Show chat with {count, plural, one {# unread message} other {# unread messages}}"
 msgstr "แสดงแชทที่มี {count, plural, one {ข้อความที่ยังไม่ได้อ่าน # ข้อความ} other {ข้อความที่ยังไม่ได้อ่าน # ข้อความ}}"
+
+#. Settings entry label for the experimental desktop setting that shows the community icon on channel tabs instead of the channel type icon.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show community icons"
+msgstr ""
 
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
@@ -37407,10 +37649,15 @@ msgstr "แสดงปุ่มอิโมจิ"
 msgid "Show emoji reactions on messages"
 msgstr "แสดงรีแอ็กชันอิโมจิบนข้อความ"
 
-#. Short label for an advanced media button preference.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedChatControls.tsx
-msgid "Show favorite button"
-msgstr "แสดงปุ่มรายการโปรด"
+#. Toggle label and settings search entry for showing the Favorite channels list in the community list and its buttons and menu items.
+#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+msgid "Show Favorite channels"
+msgstr "แสดงช่องโปรด"
+
+#. Settings search entry description. One-line summary of what the setting controls.
+#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
+msgid "Show Favorite channels in the community list and menus"
+msgstr "แสดงช่องโปรดในรายการคอมมูนิตี้และเมนู"
 
 #. Switch that shows the Favorites button next to the message box.
 #. Switch that shows the Favorites button next to the message box.
@@ -37423,11 +37670,6 @@ msgstr "แสดงปุ่มรายการโปรด"
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Show favorites in suggestions"
 msgstr "แสดงรายการโปรดในคำแนะนำ"
-
-#. Settings search entry description. One-line summary of what the setting controls.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Show favorites throughout the app"
-msgstr "แสดงรายการโปรดทั่วทั้งแอป"
 
 #. Button label in the sounds section for hiding less common sound effects.
 #: src/features/user/components/modals/tabs/notifications_tab/NotificationsTabSounds.tsx
@@ -37478,7 +37720,7 @@ msgstr "แสดงในเมนูแอป"
 
 #. Desktop app menu item that shows the copy of a favorite in the folder on this computer.
 #. Opens the folder containing a downloaded file.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Show in folder"
 msgstr "แสดงในโฟลเดอร์"
@@ -37635,6 +37877,11 @@ msgstr "แสดงข้อความเก่าสุดก่อน"
 msgid "Show only the more button"
 msgstr "แสดงเฉพาะปุ่มเพิ่มเติม"
 
+#. Keyboard shortcut label for desktop tabs. Shows or hides the bar of signed-in accounts on the left edge of the window.
+#: src/features/input/state/InputKeybind.ts
+msgid "Show or hide account bar"
+msgstr "แสดงหรือซ่อนแถบบัญชี"
+
 #. Tooltip / aria label on the participants-panel toggle in the voice call view (currently hidden).
 #: src/features/voice/components/VoiceCallLayoutContent.tsx
 msgid "Show participants"
@@ -37730,6 +37977,11 @@ msgstr "แสดงปุ่มซ่อนเนื้อหาที่ฝั
 msgid "Show system tray icon"
 msgstr "แสดงไอคอนในถาดระบบ"
 
+#. Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show tabs from all accounts in one bar"
+msgstr "แสดงแท็บจากทุกบัญชีในแถบเดียว"
+
 #. Desktop setting description under the colored tray icon toggle on Windows and Linux.
 #: src/features/user/components/modals/tabs/DesktopSettingsTab.tsx
 msgid "Show the full-color {productName} icon instead of a monochrome one that matches your taskbar."
@@ -37748,6 +38000,11 @@ msgstr "แสดงป้าย Operator บนโปรไฟล์ของ�
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Show the outline"
 msgstr "แสดงโครงร่าง"
+
+#. Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture."
+msgstr "แสดงรูปโปรไฟล์ของแต่ละบัญชีในแถบบัญชี หรือไอคอนของอินสแตนซ์ที่บัญชีนั้นอยู่ บัญชีที่อยู่บนอินสแตนซ์เดียวกันจะยังมีรูปโปรไฟล์ขนาดเล็ก"
 
 #. Switch label in the role editor (hoist toggle). When on, members with this role appear in their own member-list section.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
@@ -38016,7 +38273,7 @@ msgstr "ออกจากระบบ {displayName} หรือไม่"
 #. Desktop tabs. Sign out confirmation title. {host} is the instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign out of {username} on {host}?"
-msgstr ""
+msgstr "ออกจากระบบ {username} บน {host} หรือไม่"
 
 #. Button under the saved account list, and in the account switcher while managing accounts, that signs out every saved account whose session has expired, except the account in use. Only shown when two or more of those sessions have expired.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
@@ -38944,6 +39201,11 @@ msgstr "ภาพพื้นหลัง"
 msgid "Splash images cannot be animated. Use a static image."
 msgstr "ภาพพื้นหลังใช้ภาพเคลื่อนไหวไม่ได้ โปรดใช้ภาพนิ่ง"
 
+#. Desktop tabs. Button in the header of the right-hand split view pane that opens a menu of split view actions.
+#: src/features/desktop_tabs/components/SplitConversationPane.tsx
+msgid "Split view options"
+msgstr "ตัวเลือกมุมมองแยก"
+
 #. Word read aloud by screen readers and text to speech in place of hidden spoiler text. Lowercase because it appears inside a longer sentence.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "spoiler"
@@ -39110,16 +39372,6 @@ msgstr "แถบเลื่อนมาตรฐานพร้อมเคร
 msgid "Star"
 msgstr "ดาว"
 
-#. Description text in the channel and chat gif picker view.
-#: src/features/channel/components/pickers/gif/GifPickerView.tsx
-msgid "Star a GIF to see it here."
-msgstr "ติดดาว GIF เพื่อดูที่นี่"
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AppearanceIndex.ts
-msgid "Starred channels"
-msgstr "ช่องที่ติดดาว"
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 #: src/features/user/components/modals/PasswordChangeModal.tsx
 msgid "Start"
@@ -39285,7 +39537,7 @@ msgid "Started displaying members with this role separately"
 msgstr "เริ่มแสดงสมาชิกที่มีบทบาทนี้แยกต่างหาก"
 
 #. Status shown under a file name in the downloads panel while the download is starting and no data has arrived yet. Keep it short.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Starting"
 msgstr "กำลังเริ่ม"
 
@@ -39366,11 +39618,6 @@ msgstr "อยู่กับการสนทนาอย่างต่อเ
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Stay fully interactive when unfocused"
 msgstr "ใช้งานได้เต็มที่แม้ไม่ได้โฟกัสหน้าต่างแอป"
-
-#. Button label in a popped-out voice window titlebar that pins the window above other windows.
-#: src/features/ui/popout_window/PopoutTitlebar.tsx
-msgid "Stay on top"
-msgstr "ตรึงไว้ด้านบน"
 
 #. Short label in the settings dialog logout modal.
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
@@ -39590,6 +39837,11 @@ msgstr "ปิดลิงก์ของขวัญ"
 msgid "Stop hiding muted channels by default?"
 msgstr "หยุดซ่อนช่องที่ปิดเสียงไว้เป็นค่าเริ่มต้นหรือไม่"
 
+#. Button label in a popped-out voice window titlebar that stops keeping the window above other windows.
+#: src/features/ui/popout_window/PopoutTitlebar.tsx
+msgid "Stop keeping on top"
+msgstr "เลิกตรึงไว้ด้านบน"
+
 #. Menu action on a sent gift in the gift inventory. The link stops working and the gift goes back to ready to send.
 #: src/features/user/components/modals/tabs/GiftInventoryTab.tsx
 msgid "Stop link"
@@ -39735,9 +39987,11 @@ msgid "Stopped the member from hearing others in this community"
 msgstr "หยุดไม่ให้สมาชิกได้ยินผู้อื่นในคอมมูนิตี้นี้"
 
 #. Desktop tabs. Part of the accessible name of an account on the rail whose window part crashed.
+#. Desktop tabs. Tooltip line on a tab whose account stopped working and needs a reload.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
+#: src/tabstrip/StripMessages.ts
 msgid "Stopped working"
-msgstr ""
+msgstr "หยุดทำงาน"
 
 #. Description for the echo cancellation toggle in the custom voice processing settings.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
@@ -39787,6 +40041,11 @@ msgstr "สตรีมวิดีโอ"
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Stream volume"
 msgstr "ระดับเสียงสตรีม"
+
+#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
+#: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
+msgid "Streamer mode"
+msgstr ""
 
 #. Community category in Explore tabs, search filters and community settings. Communities run by a streamer, video maker or artist for their audience.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
@@ -40059,12 +40318,12 @@ msgstr "สลับระหว่างโปรไฟล์ส่วนกล
 #. Desktop tabs. Confirm button that leaves the other account call and joins this one.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch call"
-msgstr ""
+msgstr "สลับสาย"
 
 #. Desktop tabs. Title of the dialog shown when joining a call while another signed-in account is already in a call.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Switch calls?"
-msgstr ""
+msgstr "สลับสายไหม"
 
 #. Short label in the authentication new device monitoring. Keep the tone plain and specific.
 #: src/features/auth/state/NewDeviceMonitoring.tsx
@@ -40449,7 +40708,7 @@ msgstr "Tab จะเยื้องบรรทัด หากต้องก�
 #. Desktop tabs. Button on a pinned tab that opens its menu with pin and close actions.
 #: src/features/desktop_tabs/components/LocationTabStrip.tsx
 msgid "Tab options"
-msgstr ""
+msgstr "ตัวเลือกแท็บ"
 
 #. Setting in "Editor settings" of the quick CSS editor. How many spaces wide one level of indentation is.
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
@@ -40462,18 +40721,16 @@ msgid "Tables"
 msgstr "ตาราง"
 
 #. Desktop tabs. Accessible name of the tab strip in the window title bar.
-#. Settings entry label for the experimental desktop tabs and multiple signed-in accounts.
-#. Short label for the experimental desktop tabs setting.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
+#. Settings entry label for the experimental desktop setting that shows tabs in the window title bar.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
 msgid "Tabs"
-msgstr ""
+msgstr "แท็บ"
 
-#. Note under the desktop tabs setting when the setting is on but the app started as a single window.
-#: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
-msgid "Tabs could not start this time. Fluxer will try again the next time it opens."
-msgstr ""
+#. Settings entry description for the desktop setting that shows the tabs of every account in one bar.
+#: src/features/user/components/settings_utils/search_index/AdvancedSettingsIndex.ts
+msgid "Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this."
+msgstr "แท็บจากทุกบัญชีที่ลงชื่อเข้าใช้อยู่จะรวมอยู่ในแถบเดียว และการคลิกแท็บจะสลับไปยังบัญชีของแท็บนั้น Fluxer จะรีสตาร์ทเพื่อใช้การตั้งค่านี้"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -40562,7 +40819,9 @@ msgid "Taskbar badge"
 msgstr "ป้ายบนแถบงาน"
 
 #. Color name. Names a suggested theme color in the setup wizard branding step and is read out by screen readers.
+#. Desktop tabs. Name of a tab group colour.
 #: src/features/app/components/setup/SetupBrandingFields.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Teal"
 msgstr "สีเขียวอมฟ้า"
 
@@ -40997,7 +41256,7 @@ msgid "The file contains the verification token we will fetch from <0>{dnsUrl}</
 msgstr "ไฟล์นี้มีโทเค็นยืนยันที่เราจะดึงมาจาก <0>{dnsUrl}</0>"
 
 #. Status shown under a file name in the downloads panel when the download finished but the file is no longer where it was saved.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "The file was moved or deleted."
 msgstr "ไฟล์ถูกย้ายหรือลบไปแล้ว"
 
@@ -41667,7 +41926,7 @@ msgstr "บัญชีนี้"
 #. Desktop tabs. Shown when signing in again inside an account with credentials for a different account. {displayName} is the name of the account this tab belongs to.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "This account belongs to {displayName}. Sign in with that account, or use Add an account for a different one."
-msgstr ""
+msgstr "บัญชีนี้เป็นของ {displayName} ลงชื่อเข้าใช้ด้วยบัญชีนั้น หรือใช้ “เพิ่มบัญชี” สำหรับบัญชีอื่น"
 
 #. Body of the block-user error modal when the target is a system account that cannot be blocked.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -41722,7 +41981,7 @@ msgstr "บัญชีนี้หรือเครือข่ายที่
 #. Desktop tabs. Title shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "This account stopped working"
-msgstr ""
+msgstr "บัญชีนี้หยุดทำงาน"
 
 #. Shown in the inbox under another signed-in account when that account filters out @everyone, role or community mentions that this inbox would show.
 #: src/features/messaging/components/popouts/inbox/OtherAccountsInboxSection.tsx
@@ -42237,6 +42496,10 @@ msgstr "กลุ่มนี้ไม่ได้ตั้งค่าสำห
 msgid "This handoff code has expired. Generate a new one to continue."
 msgstr "รหัสส่งต่อนี้หมดอายุแล้ว สร้างรหัสใหม่เพื่อดำเนินการต่อ"
 
+#: src/features/messaging/commands/FavoritesCommands.tsx
+msgid "This hides the Favorite channels list and its buttons and menu items everywhere. Your favorite channels aren't removed, and you can turn this back on in <0>{favoritesSettingsPath}</0>."
+msgstr "การดำเนินการนี้จะซ่อนรายการช่องโปรด รวมถึงปุ่มและรายการเมนูของช่องโปรดในทุกที่ ช่องโปรดของคุณจะไม่ถูกนำออก และคุณเปิดกลับได้ใน <0>{favoritesSettingsPath}</0>"
+
 #. Error on a branding image field in the setup wizard when the image was uploaded but loading it from the server failed. "Continue" is the label of the button that saves the step.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
 msgid "This image could not be loaded after saving. Press \"Continue\" to try again, or choose a different file."
@@ -42562,6 +42825,21 @@ msgstr "ข้อความนี้เผยแพร่ไปแล้ว"
 #: src/features/messaging/components/alerts/PublishedMessageEditLimitModal.tsx
 msgid "This message is at its editing limit"
 msgstr "ข้อความนี้แก้ไขครบจำนวนครั้งแล้ว"
+
+#. Warning text before sending a message that looks like it contains an access token that Fluxer gave to a third-party app.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer app access token. Anyone who sees it could use your account through that app. Send it anyway?"
+msgstr "ข้อความนี้ดูเหมือนจะมีโทเค็นการเข้าถึงของแอป Fluxer ใครก็ตามที่เห็นอาจใช้บัญชีของคุณผ่านแอปนั้นได้ ส่งต่อไปไหม"
+
+#. Warning text before sending a message that looks like it contains a Fluxer bot token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer bot token. Anyone who sees it could control your bot. Send it anyway?"
+msgstr "ข้อความนี้ดูเหมือนจะมีโทเค็นบอต Fluxer ใครก็ตามที่เห็นอาจควบคุมบอตของคุณได้ ส่งต่อไปไหม"
+
+#. Warning text before sending a message that looks like it contains a Fluxer login token.
+#: src/features/channel/components/MentionEveryonePopout.tsx
+msgid "This message looks like it contains a Fluxer login token. Anyone who sees it could sign in as you. Send it anyway?"
+msgstr "ข้อความนี้ดูเหมือนจะมีโทเค็นเข้าสู่ระบบ Fluxer ใครก็ตามที่เห็นอาจเข้าสู่ระบบในชื่อคุณได้ ส่งต่อไปไหม"
 
 #. Shown instead of the message text in a desktop notification or inbox preview for another signed-in account, when the channel is marked as mature or has a content warning.
 #: src/features/account_engine/state/AccountEngineMessages.ts
@@ -43005,10 +43283,6 @@ msgstr "ข้อความนี้เป็นข้อความ {silentM
 #: src/features/voice/components/dialogs/DisableScreenSharePiPConfirmModal.tsx
 msgid "This will close the current popout and stop screen share picture-in-picture popouts from opening automatically. You can turn them back on in {audioVideoSettingsPath}."
 msgstr "การดำเนินการนี้จะปิดหน้าต่างป๊อปอัปปัจจุบันและป้องกันไม่ให้หน้าต่างป๊อปอัปแบบ Picture-in-Picture ของการแชร์หน้าจอเปิดขึ้นโดยอัตโนมัติ คุณสามารถเปิดใช้งานได้อีกครั้งใน {audioVideoSettingsPath}"
-
-#: src/features/messaging/commands/FavoritesCommands.tsx
-msgid "This will hide all favorites-related UI elements including buttons and menu items. Your existing favorites will be preserved and can be re-enabled anytime from <0>{favoritesSettingsPath}</0>."
-msgstr "การดำเนินการนี้จะซ่อนองค์ประกอบ UI ทั้งหมดที่เกี่ยวข้องกับรายการโปรด รวมถึงปุ่มและรายการเมนู รายการโปรดที่คุณมีอยู่จะยังคงอยู่และสามารถเปิดใช้งานได้อีกครั้งทุกเมื่อจาก <0>{favoritesSettingsPath}</0>"
 
 #. Security warning shown before replacing account recovery backup codes.
 #: src/features/auth/components/modals/BackupCodesRegenerateModal.tsx
@@ -44496,27 +44770,6 @@ msgstr "เลิกทำ"
 msgid "Undo all changes"
 msgstr "เลิกทำการเปลี่ยนแปลงทั้งหมด"
 
-#. Action that removes a channel from the favorites list.
-#. DM list context menu item that removes a community channel from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite channel"
-msgstr "นำช่องออกจากรายการโปรด"
-
-#. Action that removes a DM from the favorites list.
-#. DM list context menu item that removes a one-on-one DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite DM"
-msgstr "นำข้อความส่วนตัวออกจากรายการโปรด"
-
-#. Action that removes a group DM from the favorites list.
-#. DM list context menu item that removes a group DM from favorites.
-#: src/features/channel/components/direct_message/DMListItemMenuGroups.tsx
-#: src/features/ui/action_menu/items/ChannelMenuItems.tsx
-msgid "Unfavorite group DM"
-msgstr "นำแชทกลุ่มออกจากรายการโปรด"
-
 #. Voice call layout action that removes focus from the currently pinned participant.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Unfocus"
@@ -44570,6 +44823,11 @@ msgstr "แสดงตัวอย่างลิงก์"
 #: src/features/user/components/settings_utils/section_registry/GeneralSettingsSections.ts
 msgid "Unfurl debugger"
 msgstr "ตัวแก้ไขข้อผิดพลาดการแสดงตัวอย่างลิงก์"
+
+#. Desktop tabs. Tab group menu item that removes the group and keeps its tabs open.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Ungroup"
+msgstr "เลิกจัดกลุ่ม"
 
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
@@ -44725,7 +44983,7 @@ msgstr "ยกเลิกการเชื่อมโยง"
 #. Desktop tabs. Account rail menu item that frees memory by closing the account until it is opened again.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Unload"
-msgstr ""
+msgstr "นำออกจากหน่วยความจำ"
 
 #: src/features/channel/components/EmojiPicker.tsx
 #: src/features/channel/components/MobileEmojiPicker.tsx
@@ -44842,10 +45100,10 @@ msgstr "เลิกปิดเสียงข้อความส่วนต
 msgid "Unmute DMs"
 msgstr "เลิกปิดเสียงข้อความส่วนตัวทั้งหมด"
 
-#. Action label that unmutes notifications for the favourites pseudo-guild.
+#. Action label that unmutes notifications for every channel in the Favorite channels list.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Unmute favorites"
-msgstr "เลิกปิดเสียงรายการโปรด"
+msgid "Unmute Favorite channels"
+msgstr "เลิกปิดเสียงช่องโปรด"
 
 #. Short label in the app layout user area.
 #. Tray menu item shown while in a voice call. Unmutes the local microphone.
@@ -44876,12 +45134,14 @@ msgstr "ไม่มีชื่อ"
 msgid "Unnamed channel"
 msgstr "ช่องที่ไม่มีชื่อ"
 
+#. Desktop tabs. Name shown for a tab group that has no name yet.
 #. Fallback display name for a group DM with no name set.
 #. Fallback title in an invite embed for a group DM with no name set.
 #. Short label in the channel display name state. Keep it concise.
 #: src/features/channel/components/InviteEmbed.tsx
 #: src/features/channel/state/ChannelDisplayName.ts
 #: src/features/channel/utils/ChannelUtils.tsx
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
 msgid "Unnamed group"
 msgstr "กลุ่มที่ไม่มีชื่อ"
 
@@ -44905,11 +45165,15 @@ msgstr "เลิกปักหมุด"
 msgid "Unpin DM"
 msgstr "เลิกปักหมุดข้อความส่วนตัว"
 
-#. Emoji context menu action that stops keeping the emoji at the top of the emoji picker.
-#. Sticker context menu action that stops keeping the sticker at the top of the sticker picker.
+#. Emoji context menu action that removes the emoji from the Pinned section at the top of your emoji picker.
 #: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
-msgid "Unpin from top"
-msgstr "เลิกปักหมุด"
+msgid "Unpin from emoji picker"
+msgstr "เลิกปักหมุดจากตัวเลือกอิโมจิ"
+
+#. Sticker context menu action that removes the sticker from the Pinned section at the top of your sticker picker.
+#: src/features/ui/action_menu/items/ExpressionMenuConfig.ts
+msgid "Unpin from sticker picker"
+msgstr "เลิกปักหมุดจากตัวเลือกสติกเกอร์"
 
 #. Action label for removing a group DM from the pinned DM list.
 #: src/features/channel/utils/ChannelMessageDescriptors.ts
@@ -44932,9 +45196,9 @@ msgid "Unpin post"
 msgstr "เลิกปักหมุดโพสต์"
 
 #. Desktop tabs. Tab menu item that unpins a pinned tab.
-#: src/features/desktop_tabs/components/LocationTabContextMenu.tsx
+#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Unpin tab"
-msgstr ""
+msgstr "เลิกปักหมุดแท็บ"
 
 #. Body of the confirmation alert shown when unpinning a message.
 #: src/features/channel/components/MessageActionUtils.tsx
@@ -44945,11 +45209,6 @@ msgstr "เลิกปักหมุดข้อความนี้ใช่
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Unpinned DM"
 msgstr "เลิกปักหมุดข้อความส่วนตัวแล้ว"
-
-#. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
-#: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared.ts
-msgid "Unpinned group"
-msgstr "เลิกปักหมุดกลุ่มแล้ว"
 
 #. Toast confirming a group DM was unpinned in the sidebar.
 #: src/features/ui/action_menu/items/dm_menu_data/shared.ts
@@ -45291,7 +45550,7 @@ msgstr "อัปโหลดเสียงที่คุณต้องกา
 msgid "Upload a file"
 msgstr "อัปโหลดไฟล์"
 
-#. Button on a favorite whose kept file expired. It opens a file picker to upload the same file again.
+#. Button on a favorite whose file is missing or whose kept file expired. It opens a file picker to upload the same file again.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Upload again"
 msgstr "อัปโหลดอีกครั้ง"
@@ -46588,12 +46847,12 @@ msgid "View devices that are signed in to your account"
 msgstr "ดูอุปกรณ์ที่ลงชื่อเข้าใช้บัญชีของคุณอยู่"
 
 #. Button in the app layout native titlebar that opens the downloads panel.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads"
 msgstr "ดูการดาวน์โหลด"
 
 #. Screen reader label of the titlebar button that opens the downloads panel, used while downloads are running. {count} is the number of downloads in progress.
-#: src/features/app/components/layout/NativeDownloads.tsx
+#: src/features/app/components/layout/DownloadsMessages.ts
 msgid "View downloads. {count, plural, one {# download in progress} other {# downloads in progress}}"
 msgstr "ดูการดาวน์โหลด {count, plural, one {กำลังดาวน์โหลด # รายการ} other {กำลังดาวน์โหลด # รายการ}}"
 
@@ -47679,8 +47938,8 @@ msgid "Welcome to <0>{displayName}</0>. Add friends to get the group going."
 msgstr "ยินดีต้อนรับสู่ <0>{displayName}</0> เพิ่มเพื่อนเพื่อเริ่มแชทกลุ่มกันเลย"
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Welcome to favorites"
-msgstr "ยินดีต้อนรับสู่รายการโปรด"
+msgid "Welcome to Favorite channels"
+msgstr "ยินดีต้อนรับสู่ช่องโปรด"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -48296,6 +48555,11 @@ msgstr "กำหนดอัปเกรดเป็นรายปีในว
 msgid "Yearly upgrade scheduled for <0>{pendingChangeDate}</0>. First yearly charge: {pendingInitialPriceLabel}. Future yearly renewals: {pendingRecurringPriceLabel}/year."
 msgstr "กำหนดอัปเกรดเป็นรายปีในวันที่ <0>{pendingChangeDate}</0> ค่าบริการรายปีครั้งแรก: {pendingInitialPriceLabel} การต่ออายุรายปีครั้งถัดไป: {pendingRecurringPriceLabel}/ปี"
 
+#. Desktop tabs. Name of a tab group colour.
+#: src/features/desktop_tabs/components/TabGroupMessages.ts
+msgid "Yellow"
+msgstr "เหลือง"
+
 #. Answer to a yes or no question in the setup wizard.
 #: src/features/app/components/setup/SetupPolicySteps.tsx
 msgid "Yes"
@@ -48340,7 +48604,7 @@ msgstr "เมื่อวานเวลา {timeString}"
 #. First-person prefix used in DM list row preview when the current user is the message author.
 #: src/features/app/components/layout/MobileBottomNav.tsx
 #: src/features/channel/components/direct_message/DMListItem.tsx
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
+#: src/features/desktop_tabs/model/NamedTabRoutes.ts
 msgid "You"
 msgstr "คุณ"
 
@@ -48463,6 +48727,11 @@ msgstr "คุณสามารถยกเลิกขั้นตอนกา
 msgid "You can change this anytime in your privacy settings, including for each community."
 msgstr "คุณสามารถเปลี่ยนแปลงการตั้งค่านี้ได้ตลอดเวลาในการตั้งค่าความเป็นส่วนตัวของคุณ รวมถึงสำหรับแต่ละคอมมูนิตี้"
 
+#. Note under the setup wizard choice of whether usernames are unique. An admin can change it later.
+#: src/features/app/components/setup/SetupIdentitySteps.tsx
+msgid "You can change this later in the admin panel."
+msgstr "คุณเปลี่ยนได้ภายหลังในแผงผู้ดูแลระบบ"
+
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
@@ -48503,15 +48772,15 @@ msgstr "คุณสามารถขอคืนเงินเต็มจำ
 msgid "You can have up to {count} sections."
 msgstr "คุณมีได้สูงสุด {count} ส่วน"
 
-#. Desktop tabs. Tooltip on the disabled new tab button when 9 tabs are open.
-#: src/features/desktop_tabs/components/LocationTabStrip.tsx
-msgid "You can have up to 9 tabs open"
-msgstr ""
+#. Desktop tabs. Tooltip on the disabled new tab button when the most tabs allowed are open. {count} is that number.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "You can have up to {count} tabs open"
+msgstr "คุณเปิดแท็บได้สูงสุด {count} แท็บ"
 
-#. Desktop tabs. Toast shown when opening a tab while 9 tabs are already open.
-#: src/features/desktop_tabs/state/DesktopTabsCommands.ts
-msgid "You can have up to 9 tabs open. Close one to open another."
-msgstr ""
+#. Desktop tabs. Toast shown when opening a tab while the most tabs allowed are open. {count} is that number.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgid "You can have up to {count} tabs open. Close one to open another."
+msgstr "คุณเปิดแท็บได้สูงสุด {count} แท็บ ปิดแท็บหนึ่งก่อนเพื่อเปิดแท็บใหม่"
 
 #. Shown to listeners on a stage that has not started yet, above the Join button.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -49071,10 +49340,10 @@ msgstr "คุณจะยังคงได้รับสิทธิประ
 msgid "You lose all {PREMIUM_PRODUCT_NAME} perks immediately and your subscriber history resets. This cannot be undone."
 msgstr "คุณจะสูญเสียสิทธิประโยชน์ทั้งหมดของ {PREMIUM_PRODUCT_NAME} ทันที และประวัติการเป็นสมาชิกของคุณจะถูกรีเซ็ต การดำเนินการนี้ไม่สามารถเลิกทำได้"
 
-#. Saved-messages card prompt shown when the user no longer has access to a saved message and is offered to remove it.
+#. Shown on a bookmark when the person no longer has access to the bookmarked message, with an option to remove the bookmark.
 #: src/features/app/components/shared/SavedMessageMissingCard.tsx
-msgid "You lost access to this saved message. Remove?"
-msgstr "คุณไม่สามารถเข้าถึงข้อความที่บันทึกนี้ได้อีกต่อไป นำออกหรือไม่"
+msgid "You lost access to this bookmarked message. Remove the bookmark?"
+msgstr "คุณไม่มีสิทธิ์เข้าถึงข้อความที่บุ๊กมาร์กนี้แล้ว นำบุ๊กมาร์กออกไหม"
 
 #: src/features/channel/components/CallMessage.tsx
 msgid "You missed a call from <0/> that lasted {durationText}."
@@ -49319,7 +49588,7 @@ msgstr "คุณเป็นเพื่อนกับผู้ใช้นี
 #. Desktop tabs. Toast shown in the existing account when someone signs in to it again with Add an account.
 #: src/features/desktop_tabs/state/DesktopTabsCommands.ts
 msgid "You're already signed in to this account."
-msgstr ""
+msgstr "คุณลงชื่อเข้าใช้บัญชีนี้อยู่แล้ว"
 
 #. Modal title shown when a lifetime Visionary tier user tries to start a recurring Plutonium subscription.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useCheckoutActions.tsx
@@ -49408,12 +49677,12 @@ msgstr "คุณมาแล้ว {username}! ดีใจที่มีค�
 #. Desktop tabs. Body of the switch calls dialog when the current call has no channel name. {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "คุณอยู่ในสายในชื่อ {username} บน {host} การเข้าร่วมสายนี้จะทำให้ออกจากสายนั้น"
 
 #. Desktop tabs. Body of the switch calls dialog. {channel} is the channel name of the current call, {username} is the other account, {host} is its instance host such as fluxer.com.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "You're in a call in {channel} as {username} on {host}. Joining this one will leave that call."
-msgstr ""
+msgstr "คุณอยู่ในสายที่ {channel} ในชื่อ {username} บน {host} การเข้าร่วมสายนี้จะทำให้ออกจากสายนั้น"
 
 #: src/features/invite/components/modals/InvitePagePreviewModal.tsx
 msgid "You're in preview mode"
@@ -49751,7 +50020,7 @@ msgstr "เบราว์เซอร์ของคุณต้องมีก
 #. Desktop tabs. Body of the update dialog shown while a call is active.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your call will end."
-msgstr ""
+msgstr "สายของคุณจะสิ้นสุดลง"
 
 #. Line in the dialog where you pick who gets one of your Operator Passes. The certificate is the Operator certificate PDF with the name chosen at checkout, and passing the pass on does not change it.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50094,7 +50363,7 @@ msgstr "ตัวเลือกของคุณ"
 #. Desktop tabs. Body shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your other accounts are fine."
-msgstr ""
+msgstr "บัญชีอื่นของคุณยังใช้งานได้ตามปกติ"
 
 #. Error after trying to pass on an Operator Pass when all your other passes are already offered to someone. A confirmation for passing on your last pass opens next.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
@@ -50145,12 +50414,12 @@ msgid "Your pending billing change has been canceled."
 msgstr "ยกเลิกการเปลี่ยนแปลงการเรียกเก็บเงินที่รอดำเนินการแล้ว"
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to channels, DMs, and groups you love. Press the star on any channel to add it here."
-msgstr "พื้นที่ส่วนตัวของคุณสำหรับเข้าถึงช่อง ข้อความส่วนตัว และกลุ่มที่คุณชื่นชอบได้อย่างรวดเร็ว กดรูปดาวบนช่องใดก็ได้เพื่อเพิ่มช่องมาที่นี่"
+msgid "Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite channels on any channel or DM to add it here."
+msgstr "พื้นที่ส่วนตัวของคุณสำหรับเข้าถึงช่อง ข้อความส่วนตัว และแชทกลุ่มที่คุณชื่นชอบได้อย่างรวดเร็ว เลือก “เพิ่มในช่องโปรด” บนช่องหรือข้อความส่วนตัวใดก็ได้เพื่อเพิ่มมาที่นี่"
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
-msgid "Your personal space for quick access to the channels you love. Press the star on any channel to add it here."
-msgstr "พื้นที่ส่วนตัวของคุณสำหรับเข้าถึงช่องที่คุณชื่นชอบได้อย่างรวดเร็ว กดรูปดาวบนช่องใดก็ได้เพื่อเพิ่มที่นี่"
+msgid "Your personal space for quick access to the channels you love. Select Add to Favorite channels on any channel to add it here."
+msgstr "พื้นที่ส่วนตัวของคุณสำหรับเข้าถึงช่องที่คุณชื่นชอบได้อย่างรวดเร็ว เลือก “เพิ่มในช่องโปรด” บนช่องใดก็ได้เพื่อเพิ่มมาที่นี่"
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
@@ -50329,6 +50598,11 @@ msgstr "ธีมของคุณ"
 #: src/features/user/components/modals/tabs/my_profile_tab/MyProfileTabUsernameSection.tsx
 msgid "Your username comes from your sign-in provider."
 msgstr "ชื่อผู้ใช้ของคุณมาจากผู้ให้บริการลงชื่อเข้าใช้ของคุณ"
+
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
+msgid "Your username, with the tag if it has one, like alex#4821"
+msgstr "ชื่อผู้ใช้ของคุณ พร้อมแท็กหากมี เช่น alex#4821"
 
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx

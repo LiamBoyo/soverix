@@ -7,6 +7,7 @@ import {isPortableMode} from '@electron/common/UserDataPath';
 import {type AppImageTarget, isRunningFromAppImage, resolveAppImageTarget} from '@electron/main/AppImageUpdate';
 import {isUpdateCheckDisabledForLaunch} from '@electron/main/LaunchOptions';
 import {isFlatpakRuntime} from '@electron/main/LinuxSandbox';
+import {type PortableTarget, resolvePortableTarget} from '@electron/main/PortableUpdate';
 import {app} from 'electron';
 
 export const ShellUpdateCapability = Object.freeze({
@@ -23,6 +24,11 @@ export type ShellUpdatePlan =
 			readonly capability: typeof ShellUpdateCapability.SELF_UPDATE;
 			readonly updater: 'appimage';
 			readonly target: AppImageTarget;
+	  }
+	| {
+			readonly capability: typeof ShellUpdateCapability.SELF_UPDATE;
+			readonly updater: 'portable';
+			readonly target: PortableTarget;
 	  }
 	| {readonly capability: typeof ShellUpdateCapability.MANUAL_DOWNLOAD; readonly reason: 'platform' | 'unpackaged'}
 	| {
@@ -41,6 +47,7 @@ interface ShellUpdateRuntime {
 	readonly snap: boolean;
 	readonly windowsStore: boolean;
 	readonly appImage: AppImageTarget | null;
+	readonly portableTarget: PortableTarget | null;
 	readonly installWritable: boolean;
 	readonly platform: NodeJS.Platform;
 }
@@ -62,16 +69,19 @@ function decideShellUpdatePlan(runtime: ShellUpdateRuntime): ShellUpdatePlan {
 	if (runtime.windowsStore) {
 		return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'microsoft-store'};
 	}
-	if (runtime.platform === 'linux') {
-		if (!runtime.portable && runtime.appImage != null) {
-			return {capability: ShellUpdateCapability.SELF_UPDATE, updater: 'appimage', target: runtime.appImage};
-		}
-		if (!runtime.installWritable) {
-			return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'system'};
+	if (runtime.platform === 'linux' && runtime.appImage != null) {
+		return {capability: ShellUpdateCapability.SELF_UPDATE, updater: 'appimage', target: runtime.appImage};
+	}
+	if (runtime.portable && runtime.platform !== 'darwin') {
+		if (runtime.portableTarget != null) {
+			return {capability: ShellUpdateCapability.SELF_UPDATE, updater: 'portable', target: runtime.portableTarget};
 		}
 		return {capability: ShellUpdateCapability.MANUAL_DOWNLOAD, reason: 'platform'};
 	}
-	if (runtime.portable) {
+	if (runtime.platform === 'linux') {
+		if (!runtime.installWritable) {
+			return {capability: ShellUpdateCapability.MANAGED_PACKAGE, manager: 'system'};
+		}
 		return {capability: ShellUpdateCapability.MANUAL_DOWNLOAD, reason: 'platform'};
 	}
 	if (runtime.platform === 'win32') {
@@ -110,15 +120,17 @@ function isInstallDirectoryWritable(): boolean {
 }
 
 export function resolveShellUpdatePlan(): ShellUpdatePlan {
+	const portable = isPortableMode();
 	return decideShellUpdatePlan({
 		channel: BUILD_CHANNEL,
 		packaged: app.isPackaged,
-		portable: isPortableMode(),
+		portable,
 		updateCheckDisabled: isUpdateCheckDisabledForLaunch(),
 		flatpak: isFlatpakRuntime(),
 		snap: isRunningFromSnap(),
 		windowsStore: process.platform === 'win32' && process.windowsStore === true,
 		appImage: resolveRunningAppImage(),
+		portableTarget: portable ? resolvePortableTarget() : null,
 		installWritable: process.platform !== 'linux' || isInstallDirectoryWritable(),
 		platform: process.platform,
 	});

@@ -10,6 +10,7 @@ interface LaneSettings {
 	readonly maxAckPending: number;
 	readonly ackWaitMs: number;
 	readonly maxDeliver: number;
+	readonly transientRetryDelaysMs: ReadonlyArray<number>;
 	readonly eraseHandledMessages: boolean;
 }
 
@@ -21,7 +22,8 @@ const LANE_CONFIG = {
 		concurrency: 10,
 		maxAckPending: 50,
 		ackWaitMs: 15000,
-		maxDeliver: 3,
+		maxDeliver: 6,
+		transientRetryDelaysMs: [5000, 15_000, 30_000, 60_000, 120_000],
 		eraseHandledMessages: false,
 	},
 	unfurl: {
@@ -31,7 +33,8 @@ const LANE_CONFIG = {
 		concurrency: 20,
 		maxAckPending: 200,
 		ackWaitMs: 30000,
-		maxDeliver: 3,
+		maxDeliver: 6,
+		transientRetryDelaysMs: [5000, 15_000, 30_000, 60_000, 120_000],
 		eraseHandledMessages: false,
 	},
 	lifecycle: {
@@ -98,6 +101,7 @@ const LANE_CONFIG = {
 		maxAckPending: 50,
 		ackWaitMs: 60000,
 		maxDeliver: 25,
+		transientRetryDelaysMs: [],
 		eraseHandledMessages: false,
 	},
 	batch: {
@@ -130,6 +134,7 @@ const LANE_CONFIG = {
 			'removeThreadMembershipsForGuildMember',
 			'syncThreadSearchDocument',
 			'backfillThreadSearch',
+			'reconcileThreadSearch',
 			'backfillSendPolls',
 			'syncDiscoveryIndex',
 			'syncFileShaBlocklists',
@@ -167,6 +172,7 @@ const LANE_CONFIG = {
 		maxAckPending: 100,
 		ackWaitMs: 120000,
 		maxDeliver: 25,
+		transientRetryDelaysMs: [],
 		eraseHandledMessages: false,
 	},
 	crosspost: {
@@ -183,6 +189,7 @@ const LANE_CONFIG = {
 		maxAckPending: 64,
 		ackWaitMs: 60000,
 		maxDeliver: 25,
+		transientRetryDelaysMs: [],
 		eraseHandledMessages: false,
 	},
 	email: {
@@ -193,6 +200,7 @@ const LANE_CONFIG = {
 		maxAckPending: 250000,
 		ackWaitMs: 30000,
 		maxDeliver: 10,
+		transientRetryDelaysMs: [],
 		eraseHandledMessages: true,
 	},
 } satisfies Record<APIWorkerLaneName, LaneSettings>;
@@ -208,6 +216,7 @@ interface WorkerLaneDefinition {
 	maxAckPending: number;
 	ackWaitMs: number;
 	maxDeliver: number;
+	transientRetryDelaysMs: ReadonlyArray<number>;
 	eraseHandledMessages: boolean;
 }
 
@@ -240,6 +249,7 @@ function makeLane(name: APIWorkerLaneName): WorkerLaneDefinition {
 		maxAckPending: config.maxAckPending,
 		ackWaitMs: config.ackWaitMs,
 		maxDeliver: config.maxDeliver,
+		transientRetryDelaysMs: config.transientRetryDelaysMs,
 		eraseHandledMessages: config.eraseHandledMessages,
 	};
 }
@@ -293,6 +303,7 @@ function resolveSingleTaskLane(taskName: WorkerTaskName | undefined): WorkerLane
 		maxAckPending: parentLane.maxAckPending,
 		ackWaitMs: parentLane.ackWaitMs,
 		maxDeliver: parentLane.maxDeliver,
+		transientRetryDelaysMs: parentLane.transientRetryDelaysMs,
 		eraseHandledMessages: parentLane.eraseHandledMessages,
 	};
 }

@@ -96,10 +96,15 @@ const VOICE_POPOUT_MIN_HEIGHT = 240;
 const VOICE_POPOUT_WINDOWS_MAX = 8;
 const CUSTOM_TITLEBAR_HEIGHT_MAC = 32;
 const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER = 14;
-const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = {
-	x: 12,
-	y: Math.round((CUSTOM_TITLEBAR_HEIGHT_MAC - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2),
-};
+function macTrafficLightPosition(titlebarHeight: number): Electron.Point {
+	return {x: 12, y: Math.max(0, Math.round((titlebarHeight - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2))};
+}
+const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC);
+
+export function applyTitlebarScale(window: BrowserWindow, scale: number): void {
+	if (process.platform !== 'darwin' || window.isDestroyed()) return;
+	window.setWindowButtonPosition(macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC * scale));
+}
 const webAuthnDeviceTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const webAuthnPermissionTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const trustedRendererPermissionTypes = new Set([
@@ -615,11 +620,15 @@ function getEffectiveUseNativeTitleBar(settings: DesktopWindowBehaviorSettings):
 	return settings.useNativeTitleBar && !settings.allowTransparency;
 }
 
-function getWindowBackgroundColor(allowTransparency: boolean): string {
+function getWindowBackgroundColor(allowTransparency: boolean, theme: string | null = getPrebootTheme()): string {
 	if (allowTransparency) {
 		return TRANSPARENT_WINDOW_BACKGROUND_COLOR;
 	}
-	return THEME_WINDOW_BACKGROUND_COLORS[getPrebootTheme() ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+	return THEME_WINDOW_BACKGROUND_COLORS[theme ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+}
+
+export function getAppViewBackgroundColor(theme: string | null): string {
+	return getWindowBackgroundColor(getActiveAllowTransparency(), theme);
 }
 
 function getLaunchTitleWindowOptions(): Pick<Electron.BrowserWindowConstructorOptions, 'title'> {
@@ -662,7 +671,7 @@ function restoreWindowsHtmlFullscreenBounds(
 	saveWindowBounds();
 }
 
-function leaveWindowsHtmlFullscreenChromeGuard(window: BrowserWindow): void {
+export function leaveWindowsHtmlFullscreenChromeGuard(window: BrowserWindow): void {
 	if (process.platform !== 'win32') return;
 	const previous = windowsHtmlFullscreenStates.get(window);
 	if (!previous) return;

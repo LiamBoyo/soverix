@@ -20,7 +20,7 @@ import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
 import {ListStatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import type {CustomStatus} from '@app/features/user/state/CustomStatus';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
@@ -165,7 +165,7 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 			memberAvatar: guildMember.avatar,
 			avatarUnset: guildMember.isAvatarUnset(),
 			animated: false,
-			size: MEMBER_AVATAR_SIZE * getAppRemScale(),
+			size: appZoomPx(MEMBER_AVATAR_SIZE),
 		});
 	}, [guildId, guildMember, user]);
 	const memberHoverAvatarUrl = useMemo(() => {
@@ -178,7 +178,7 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 			memberAvatar: guildMember.avatar,
 			avatarUnset: guildMember.isAvatarUnset(),
 			animated: true,
-			size: MEMBER_AVATAR_SIZE * getAppRemScale(),
+			size: appZoomPx(MEMBER_AVATAR_SIZE),
 		});
 	}, [guildId, guildMember, user]);
 	const nameContent = (

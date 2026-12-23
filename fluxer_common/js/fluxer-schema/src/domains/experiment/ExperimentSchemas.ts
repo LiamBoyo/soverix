@@ -55,6 +55,10 @@ export const PollsAssignmentResponse = z.object({
 	experiment_enabled: z.boolean().default(false).describe('Always true. Kept for older clients'),
 });
 
+export const TokenSendWarningAssignmentResponse = z.object({
+	enabled: z.boolean().describe('Always true. Everyone gets a warning before sending a message with a sign-in token'),
+});
+
 export const FavoritesAssignmentResponse = z.object({
 	enabled: z.boolean().describe('Always true. Favorites is available to every account'),
 	experiment_enabled: z.boolean().default(false).describe('Always true. Kept for older clients'),
@@ -67,6 +71,7 @@ const ExperimentAssignmentsSchema = z.object({
 	voice_p2p: VoiceP2pAssignmentResponse.optional(),
 	guild_visits: GuildVisitsAssignmentResponse.optional(),
 	self_assignable_roles: SelfAssignableRolesAssignmentResponse.optional(),
+	token_send_warning: TokenSendWarningAssignmentResponse.optional(),
 	polls: PollsAssignmentResponse.optional(),
 	favorites: FavoritesAssignmentResponse.optional(),
 });

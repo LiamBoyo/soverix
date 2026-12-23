@@ -95,7 +95,11 @@ import {
 	removeThreadMembershipsForGuildMember,
 	repairThreadIndexes,
 } from '@app/api/worker/tasks/ThreadMaintenanceTasks';
-import {backfillThreadSearch, syncThreadSearchDocument} from '@app/api/worker/tasks/ThreadSearchTasks';
+import {
+	backfillThreadSearch,
+	reconcileThreadSearch,
+	syncThreadSearchDocument,
+} from '@app/api/worker/tasks/ThreadSearchTasks';
 import userProcessPendingDeletion from '@app/api/worker/tasks/UserProcessPendingDeletion';
 import userProcessPendingDeletions from '@app/api/worker/tasks/UserProcessPendingDeletions';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
@@ -110,6 +114,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	repairThreadIndexes,
 	syncThreadSearchDocument,
 	backfillThreadSearch,
+	reconcileThreadSearch,
 	backfillSendPolls,
 	batchGuildAuditLogMessageDeletes,
 	bulkAddGuildMembers: bulkAddGuildMembers,

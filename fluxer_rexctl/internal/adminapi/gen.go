@@ -184,6 +184,7 @@ const (
 	ReportResolve                 AdminAclType = "report:resolve"
 	ReportView                    AdminAclType = "report:view"
 	ReportViewReporterPii         AdminAclType = "report:view:reporter_pii"
+	SupportResourcesSend          AdminAclType = "support_resources:send"
 	SystemDmSend                  AdminAclType = "system_dm:send"
 	UserCancelBulkMessageDeletion AdminAclType = "user:cancel:bulk_message_deletion"
 	UserCreatePasswordResetLink   AdminAclType = "user:create:password_reset_link"
@@ -391,6 +392,8 @@ func (e AdminAclType) Valid() bool {
 	case ReportView:
 		return true
 	case ReportViewReporterPii:
+		return true
+	case SupportResourcesSend:
 		return true
 	case SystemDmSend:
 		return true
@@ -1179,6 +1182,27 @@ func (e InstanceConfigResponsePolicyPremiumMode) Valid() bool {
 	}
 }
 
+// Defines values for InstanceConfigResponseSsoSessionLifetimeMode.
+const (
+	InstanceConfigResponseSsoSessionLifetimeModeFixed      InstanceConfigResponseSsoSessionLifetimeMode = "fixed"
+	InstanceConfigResponseSsoSessionLifetimeModeInactivity InstanceConfigResponseSsoSessionLifetimeMode = "inactivity"
+	InstanceConfigResponseSsoSessionLifetimeModeNever      InstanceConfigResponseSsoSessionLifetimeMode = "never"
+)
+
+// Valid indicates whether the value is a known member of the InstanceConfigResponseSsoSessionLifetimeMode enum.
+func (e InstanceConfigResponseSsoSessionLifetimeMode) Valid() bool {
+	switch e {
+	case InstanceConfigResponseSsoSessionLifetimeModeFixed:
+		return true
+	case InstanceConfigResponseSsoSessionLifetimeModeInactivity:
+		return true
+	case InstanceConfigResponseSsoSessionLifetimeModeNever:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InstanceConfigUpdateRequestIntegrationsEmailProvider.
 const (
 	InstanceConfigUpdateRequestIntegrationsEmailProviderNone InstanceConfigUpdateRequestIntegrationsEmailProvider = "none"
@@ -1248,6 +1272,27 @@ func (e InstanceConfigUpdateRequestPolicyPremiumMode) Valid() bool {
 	case InstanceConfigUpdateRequestPolicyPremiumModeEveryone:
 		return true
 	case InstanceConfigUpdateRequestPolicyPremiumModeMirror:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstanceConfigUpdateRequestSsoSessionLifetimeMode.
+const (
+	InstanceConfigUpdateRequestSsoSessionLifetimeModeFixed      InstanceConfigUpdateRequestSsoSessionLifetimeMode = "fixed"
+	InstanceConfigUpdateRequestSsoSessionLifetimeModeInactivity InstanceConfigUpdateRequestSsoSessionLifetimeMode = "inactivity"
+	InstanceConfigUpdateRequestSsoSessionLifetimeModeNever      InstanceConfigUpdateRequestSsoSessionLifetimeMode = "never"
+)
+
+// Valid indicates whether the value is a known member of the InstanceConfigUpdateRequestSsoSessionLifetimeMode enum.
+func (e InstanceConfigUpdateRequestSsoSessionLifetimeMode) Valid() bool {
+	switch e {
+	case InstanceConfigUpdateRequestSsoSessionLifetimeModeFixed:
+		return true
+	case InstanceConfigUpdateRequestSsoSessionLifetimeModeInactivity:
+		return true
+	case InstanceConfigUpdateRequestSsoSessionLifetimeModeNever:
 		return true
 	default:
 		return false
@@ -2876,8 +2921,14 @@ type InstanceConfigResponse struct {
 		JwksUrl     *string `json:"jwks_url"`
 		RedirectUri *string `json:"redirect_uri"`
 		Scope       *string `json:"scope"`
-		TokenUrl    *string `json:"token_url"`
-		UserinfoUrl *string `json:"userinfo_url"`
+
+		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never
+		SessionLifetimeDays int `json:"session_lifetime_days"`
+
+		// SessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
+		SessionLifetimeMode InstanceConfigResponseSsoSessionLifetimeMode `json:"session_lifetime_mode"`
+		TokenUrl            *string                                      `json:"token_url"`
+		UserinfoUrl         *string                                      `json:"userinfo_url"`
 
 		// UsernameFromProvider On username instances, each SSO sign-in sets the username from the provider and people can't change it in Fluxer
 		UsernameFromProvider bool `json:"username_from_provider"`
@@ -2903,6 +2954,9 @@ type InstanceConfigResponseIntegrationsEmailSmtpTlsMode string
 
 // InstanceConfigResponsePolicyPremiumMode defines model for InstanceConfigResponse.Policy.PremiumMode.
 type InstanceConfigResponsePolicyPremiumMode string
+
+// InstanceConfigResponseSsoSessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
+type InstanceConfigResponseSsoSessionLifetimeMode string
 
 // InstanceConfigUpdateRequest defines model for InstanceConfigUpdateRequest.
 type InstanceConfigUpdateRequest struct {
@@ -3219,6 +3273,12 @@ type InstanceConfigUpdateRequest struct {
 		// Scope Space-separated scopes that Fluxer asks the provider for, or empty for openid email profile
 		Scope *string `json:"scope,omitempty"`
 
+		// SessionLifetimeDays Days before a single sign-on session ends, counted as the lifetime mode says, and unused when it is never
+		SessionLifetimeDays *int `json:"session_lifetime_days,omitempty"`
+
+		// SessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
+		SessionLifetimeMode *InstanceConfigUpdateRequestSsoSessionLifetimeMode `json:"session_lifetime_mode,omitempty"`
+
 		// TokenUrl Provider endpoint that Fluxer gets tokens from, or empty to look it up from the issuer
 		TokenUrl *string `json:"token_url,omitempty"`
 
@@ -3243,6 +3303,9 @@ type InstanceConfigUpdateRequestPolicyDirectMessagesLocked bool
 
 // InstanceConfigUpdateRequestPolicyPremiumMode Whether every account has the paid tier (everyone) or only accounts with a subscription have it (mirror)
 type InstanceConfigUpdateRequestPolicyPremiumMode string
+
+// InstanceConfigUpdateRequestSsoSessionLifetimeMode When single sign-on sessions end: after the set number of days without use, that many days after sign-in, or never
+type InstanceConfigUpdateRequestSsoSessionLifetimeMode string
 
 // InstanceEmailSmtpTestRequest defines model for InstanceEmailSmtpTestRequest.
 type InstanceEmailSmtpTestRequest struct {
@@ -3837,8 +3900,11 @@ type UserAdminResponseSchema struct {
 	Bot                bool                      `json:"bot"`
 
 	// Claimed Whether the account can be signed in to from another device
-	Claimed     bool    `json:"claimed"`
-	DateOfBirth *string `json:"date_of_birth"`
+	Claimed bool `json:"claimed"`
+
+	// ContentHiddenSince Messages the user sent from this time on are hidden from everyone else, null when none are hidden
+	ContentHiddenSince *string `json:"content_hidden_since"`
+	DateOfBirth        *string `json:"date_of_birth"`
 
 	// DateOfBirthRequired Whether the account still has to enter its date of birth, which clients ask for before anything else
 	DateOfBirthRequired bool `json:"date_of_birth_required"`
