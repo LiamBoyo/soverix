@@ -63,5 +63,10 @@ export const wordFilterExemptionInvalidError = define(
 export const wordFilterTimeoutForbiddenError = define(
 	403,
 	SoverixWordFilterErrorCodes.TIMEOUT_FORBIDDEN,
-	'You need the permission to time out members for a word filter that does it.',
+	'You need the permission to time out members to change what the word filter does with warnings and timeouts.',
+);
+export const wordFilterResetForbiddenError = define(
+	403,
+	SoverixWordFilterErrorCodes.RESET_FORBIDDEN,
+	'You can only reset the warnings of members below you, and not your own.',
 );

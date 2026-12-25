@@ -17,6 +17,7 @@ import {
 } from '@app/features/soverix_automation/WordFilterList';
 import {WordFilterSanctions} from '@app/features/soverix_automation/WordFilterSanctions';
 import {WordFilterTest} from '@app/features/soverix_automation/WordFilterTest';
+import {WordFilterWarnings} from '@app/features/soverix_automation/WordFilterWarnings';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -120,6 +121,13 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 				disabled={disabled}
 				onChange={change}
 				data-flx="soverix-automation.word-filter-editor.sanctions"
+			/>
+			<WordFilterWarnings
+				guildId={guildId}
+				// The ends of the warnings depend on the saved settings.
+				key={JSON.stringify(saved.escalation)}
+				allowed={canTimeOut}
+				data-flx="soverix-automation.word-filter-editor.warnings"
 			/>
 			<Switch
 				label={automationText('wordsAccents')}

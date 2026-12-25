@@ -13,10 +13,13 @@ import type {
 	SoverixAutomationUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 import type {
+	SoverixWordFilterMemberWarnings,
 	SoverixWordFilterResponse,
 	SoverixWordFilterTestBody,
 	SoverixWordFilterTestResponse,
 	SoverixWordFilterUpdateBody,
+	SoverixWordFilterWarningsPage,
+	SoverixWordFilterWarningsResetResponse,
 } from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 
 const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
@@ -47,6 +50,13 @@ export const AutomationApi = {
 				suppressContentBlockedModal: true,
 			})
 		).body,
+	warnings: async (guildId: string, page: number) =>
+		(await http.get<SoverixWordFilterWarningsPage>(`${guildPath(guildId)}/word-filter/warnings?page=${page}`)).body,
+	memberWarnings: async (guildId: string, userId: string) =>
+		(await http.get<SoverixWordFilterMemberWarnings>(`${guildPath(guildId)}/word-filter/warnings/${userId}`)).body,
+	resetWarnings: async (guildId: string, userId: string) =>
+		(await http.delete<SoverixWordFilterWarningsResetResponse>(`${guildPath(guildId)}/word-filter/warnings/${userId}`))
+			.body.cleared,
 };
 
 const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
@@ -61,6 +71,7 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixWordFilterErrorCodes.EXEMPTION_INVALID]: 'wordsErrorExemption',
 	[SoverixWordFilterErrorCodes.FEATURE_DISABLED]: 'wordsErrorDisabled',
 	[SoverixWordFilterErrorCodes.LOG_CHANNEL_NEEDED]: 'wordsErrorLogChannel',
+	[SoverixWordFilterErrorCodes.RESET_FORBIDDEN]: 'wordsErrorReset',
 	[SoverixWordFilterErrorCodes.TIMEOUT_FORBIDDEN]: 'wordsErrorTimeout',
 	[SoverixWordFilterErrorCodes.TOO_MANY]: 'wordsErrorTooMany',
 };

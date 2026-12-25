@@ -73,7 +73,7 @@ const TEXTS = {
 		block: 'message blocked',
 		blockEdit: 'edit blocked',
 		log: 'only logged',
-		warning: 'warning',
+		warning: 'Warning',
 		timeout: 'timeout',
 		kept: 'timeout not needed, a longer one is running',
 		protected: 'no timeout, the owner and administrators are never timed out',
@@ -96,7 +96,7 @@ const TEXTS = {
 		block: 'üzenet blokkolva',
 		blockEdit: 'szerkesztés blokkolva',
 		log: 'csak naplózva',
-		warning: 'figyelmeztetés',
+		warning: 'Figyelmeztetés',
 		timeout: 'ideiglenes korlátozás',
 		kept: 'már hosszabb ideiglenes korlátozás alatt áll',
 		protected: 'nincs korlátozás, mert tulajdonosra és adminisztrátorra nem alkalmazható',
@@ -133,8 +133,7 @@ function isBanned(text: string, guildId: GuildID, channelId: ChannelID): boolean
 function describeAction(texts: (typeof TEXTS)['en' | 'hu'], payload: SoverixWordFilterLogPayload): string {
 	if (payload.action === 'log') return texts.log;
 	const parts: Array<string> = [payload.edited ? texts.blockEdit : texts.block];
-	const {warnings, warning_limit, timeout, timeout_minutes} = payload.outcome ?? {};
-	if (warnings) parts.push(`${texts.warning} (${warning_limit ? `${warnings}/${warning_limit}` : warnings})`);
+	const {timeout, timeout_minutes} = payload.outcome ?? {};
 	if (timeout === 'applied' && timeout_minutes) {
 		const {count, unit} = splitSoverixMinutes(timeout_minutes);
 		parts.push(`${texts.timeout} (${count} ${texts[unit]})`);
@@ -169,12 +168,14 @@ export async function sendSoverixWordFilterLog(
 		payload.full_rule !== undefined &&
 		![payload.full_rule, payload.found].some((text) => text && isBanned(text, guildId, logChannel.id));
 	const rule = full ? payload.full_rule! : payload.rule;
+	const {warnings, warning_limit: limit} = payload.outcome ?? {};
 	const lines = [
 		`**${texts.title}** · <@${payload.user_id}>${name}`,
 		`${texts.channel}: <#${payload.channel_id}>`,
 		`${texts.rule}: ${toCode(rule)} (${texts[payload.mode]})`,
 		...(full && payload.found ? [`${texts.found}: ${toCode(payload.found)}`] : []),
 		`${texts.action}: ${describeAction(texts, payload)}`,
+		...(warnings ? [`${texts.warning}: ${limit ? `${warnings}/${limit}` : warnings}`] : []),
 	];
 	if (payload.message_id) {
 		const channelId = createChannelID(BigInt(payload.channel_id));

@@ -16,6 +16,7 @@ import {
 	type SoverixWordFilterForm,
 	type SoverixWordFilterMode,
 } from '@fluxer/constants/src/SoverixWordFilterConstants';
+import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
@@ -127,6 +128,40 @@ export interface SoverixWordFilterOutcome {
 	 */
 	timeout: 'applied' | 'kept' | 'protected' | 'failed' | null;
 	timeout_minutes: number | null;
+}
+
+export const SoverixWordFilterWarningsQuery = z.object({
+	page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+});
+
+/** The warnings of a member that still count. The times are null when there is none. */
+export interface SoverixWordFilterMemberWarnings {
+	count: number;
+	last_at: string | null;
+	/** When the oldest one ends. */
+	next_expires_at: string | null;
+	/** When the last one ends. */
+	expires_at: string | null;
+}
+
+export interface SoverixWordFilterWarnedMember extends SoverixWordFilterMemberWarnings {
+	user_id: string;
+	/** null: the account is gone. */
+	user: UserPartialResponse | null;
+}
+
+export interface SoverixWordFilterWarningsPage {
+	/** Members with a warning. */
+	total: number;
+	page: number;
+	pages: number;
+	/** The warning that brings a timeout. null: the escalation is off. */
+	limit: number | null;
+	members: Array<SoverixWordFilterWarnedMember>;
+}
+
+export interface SoverixWordFilterWarningsResetResponse {
+	cleared: number;
 }
 
 export interface SoverixWordFilterTestMatch {

@@ -31,6 +31,7 @@ import {
 	soverixWordFilterSettings,
 	soverixWordFilterRepository as wordFilters,
 } from '@app/api/soverix_automation/SoverixWordFilterRepository';
+import {rescaleSoverixWarnings} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -141,6 +142,8 @@ function widensTimeouts(previous: SoverixWordFilterSettings, next: SoverixWordFi
 			next.allowed.map(({id}) => id),
 		);
 	return (
+		// A shorter window ends warnings that count now. Only who can time out members may clear them.
+		next.escalation.hours !== previous.escalation.hours ||
 		next.timeout_minutes !== previous.timeout_minutes ||
 		(next.action === 'timeout' && previous.action !== 'timeout') ||
 		(next.escalation.enabled && JSON.stringify(next.escalation) !== JSON.stringify(previous.escalation)) ||
@@ -263,6 +266,7 @@ export async function updateSoverixWordFilter(
 	];
 	if (changes.length === 0) return previous;
 	await wordFilters.save(guildId, userId, next);
+	await rescaleSoverixWarnings(guildId, previous.escalation.hours, next.escalation.hours);
 	await soverixWordFilterCache.changed();
 	await auditLog.record({guildId, userId, action: AuditLogActionType.GUILD_UPDATE, targetId: guildId, changes});
 	return next;

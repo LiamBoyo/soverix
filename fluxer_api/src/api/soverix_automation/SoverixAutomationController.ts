@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createGuildID, type GuildID} from '@app/api/BrandedTypes';
+import {createGuildID, createUserID, type GuildID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {
 	assertSoverixAutomationEnabled,
@@ -13,6 +14,7 @@ import {
 	deleteSoverixAutomationTest,
 	sendSoverixAutomationTest,
 } from '@app/api/soverix_automation/SoverixAutomationTestMessage';
+import {wordFilterResetForbiddenError} from '@app/api/soverix_automation/SoverixWordFilterErrors';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {
 	assertSoverixWordFilterEnabled,
@@ -21,10 +23,16 @@ import {
 	testSoverixWordFilter,
 	updateSoverixWordFilter,
 } from '@app/api/soverix_automation/SoverixWordFilterService';
+import {
+	getSoverixMemberWarnings,
+	listSoverixWarnings,
+	resetSoverixWarnings,
+} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {GuildIdParam, GuildIdUserIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
 	SoverixAutomationTestParam,
 	SoverixAutomationTestRequest,
@@ -33,6 +41,7 @@ import {
 import {
 	SoverixWordFilterTestRequest,
 	SoverixWordFilterUpdateRequest,
+	SoverixWordFilterWarningsQuery,
 } from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import type {Context} from 'hono';
 import {ms} from 'itty-time';
@@ -44,12 +53,17 @@ const READ_LIMIT = rateLimit('soverix:automation:read', 60, ms('10 seconds'));
 const WRITE_LIMIT = rateLimit('soverix:automation:update::guild_id', 10, ms('1 minute'));
 const TEST_LIMIT = rateLimit('soverix:automation:test::guild_id', 6, ms('1 minute'));
 const WORD_TEST_LIMIT = rateLimit('soverix:automation:word-test::guild_id', 30, ms('1 minute'));
+const WARNINGS_LIMIT = rateLimit('soverix:automation:warnings', 60, ms('10 seconds'));
+const WARNINGS_RESET_LIMIT = rateLimit('soverix:automation:warnings-reset::guild_id', 30, ms('1 minute'));
 const TEST_DELETE_LIMIT = rateLimit('soverix:automation:test-delete::guild_id', 20, ms('1 minute'));
 
-async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Promise<void> {
+async function requirePermission(ctx: Context<HonoEnv>, guildId: GuildID, permission: bigint): Promise<void> {
 	const {checkPermission} = await ctx.get('guildService').getGuildAuthenticated({userId: ctx.get('user').id, guildId});
-	await checkPermission(Permissions.MANAGE_GUILD);
+	await checkPermission(permission);
 }
+
+const requireManageGuild = (ctx: Context<HonoEnv>, guildId: GuildID) =>
+	requirePermission(ctx, guildId, Permissions.MANAGE_GUILD);
 
 /* No OpenAPI() metadata on purpose: openapi.json stays identical to upstream. */
 export function SoverixAutomationController(app: HonoApp) {
@@ -163,6 +177,65 @@ export function SoverixAutomationController(app: HonoApp) {
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			await requireManageGuild(ctx, guildId);
 			return ctx.json(await testSoverixWordFilter(guildId, ctx.req.valid('json')));
+		},
+	);
+	// The warnings belong to the moderators: they need no access to the settings.
+	app.get(
+		'/guilds/:guild_id/soverix-automation/word-filter/warnings',
+		RateLimitMiddleware(WARNINGS_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('query', SoverixWordFilterWarningsQuery),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
+			const {escalation} = await getSoverixWordFilter(guildId);
+			return ctx.json(await listSoverixWarnings(guildId, ctx.req.valid('query').page, escalation));
+		},
+	);
+	app.get(
+		'/guilds/:guild_id/soverix-automation/word-filter/warnings/:user_id',
+		RateLimitMiddleware(WARNINGS_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdUserIdParam),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const {guild_id, user_id} = ctx.req.valid('param');
+			const guildId = createGuildID(guild_id);
+			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
+			const {escalation} = await getSoverixWordFilter(guildId);
+			return ctx.json(await getSoverixMemberWarnings(guildId, createUserID(user_id), escalation));
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/soverix-automation/word-filter/warnings/:user_id',
+		RateLimitMiddleware(WARNINGS_RESET_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdUserIdParam),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const {guild_id, user_id} = ctx.req.valid('param');
+			const guildId = createGuildID(guild_id);
+			const userId = ctx.get('user').id;
+			const targetId = createUserID(user_id);
+			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+			await auth.checkPermission(Permissions.MODERATE_MEMBERS);
+			// The order of upstream timeouts. Who left the community is below everyone.
+			if (auth.guildData.owner_id !== userId.toString()) {
+				if (targetId === userId) throw wordFilterResetForbiddenError();
+				if (await getGuildRepository().getMember(guildId, targetId)) {
+					await auth.checkTargetMember(targetId).catch((error) => {
+						throw error instanceof MissingPermissionsError ? wordFilterResetForbiddenError() : error;
+					});
+				}
+			}
+			const {escalation} = await getSoverixWordFilter(guildId);
+			const cleared = await resetSoverixWarnings(guildId, userId, targetId, escalation);
+			return ctx.json({cleared});
 		},
 	);
 }

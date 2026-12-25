@@ -49,8 +49,10 @@ export const SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES = 28 * 24 * 60;
 export const SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES = 60;
 export const SOVERIX_WORD_FILTER_WARNINGS_MIN = 2;
 export const SOVERIX_WORD_FILTER_WARNINGS_MAX = 20;
-export const SOVERIX_WORD_FILTER_WARNING_HOURS_MAX = 7 * 24;
-/** So many warnings within so many hours are a timeout. */
+/** 30 days. */
+export const SOVERIX_WORD_FILTER_WARNING_HOURS_MAX = 30 * 24;
+export const SOVERIX_WORD_FILTER_WARNINGS_PAGE_SIZE = 10;
+/** So many warnings within so many hours are a timeout. Every warning counts that long from when it was given. */
 export const SOVERIX_WORD_FILTER_DEFAULT_ESCALATION = {
 	enabled: false,
 	warnings: 3,
@@ -77,9 +79,11 @@ export const SoverixWordFilterErrorCodes = {
 	EXEMPTION_INVALID: 'SOVERIX_WORD_FILTER_EXEMPTION_INVALID',
 	/** Only who may time out members can let the filter do it. */
 	TIMEOUT_FORBIDDEN: 'SOVERIX_WORD_FILTER_TIMEOUT_FORBIDDEN',
+	/** Nobody clears their own warnings, or those of a member above them. The owner may clear all. */
+	RESET_FORBIDDEN: 'SOVERIX_WORD_FILTER_RESET_FORBIDDEN',
 } as const;
 
-/** Audit log change keys (action GUILD_UPDATE). The words themselves are always masked there. */
+/** Audit log change keys (action GUILD_UPDATE, the last one MEMBER_UPDATE). The words themselves are always masked there. */
 export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	enabled: 'soverix_words_enabled',
 	log_channel_id: 'soverix_words_log_channel_id',
@@ -96,6 +100,8 @@ export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	changed: 'soverix_words_changed',
 	removed: 'soverix_words_removed',
 	allowed: 'soverix_words_allowed',
+	/** A moderator cleared the warnings of a member. */
+	warnings: 'soverix_words_warnings',
 } as const;
 
 /** `kurva` is `k***a`. Every word of a phrase is masked on its own. */

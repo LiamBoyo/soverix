@@ -102,6 +102,24 @@ function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void
 	if (readChange(entry, WORDS.allowed)) add(WORDS.allowed, 'neutral', 'audit_words_allowed');
 }
 
+/** For a MEMBER_UPDATE entry: a moderator reset the warnings of the member. */
+export function presentSoverixWarningsReset(
+	entry: GuildAuditLogEntryResponse,
+	{actor, target}: Pick<AuditLogSentence['values'], 'actor' | 'target'>,
+): {summary: AuditLogSentence; summaryRows: Array<AuditLogDetailRow>; rows: Array<AuditLogDetailRow>} | null {
+	const count = readNumber(readChange(entry, WORDS.warnings)?.oldValue);
+	if (count === null) return null;
+	const sentence = (key: AutomationTextKey, values: AuditLogSentence['values']) => ({
+		descriptor: automationDescriptor(key),
+		values,
+	});
+	return {
+		summary: sentence('audit_words_warnings_reset', {actor: actor!, target: target!, count}),
+		summaryRows: [],
+		rows: [{id: WORDS.warnings, tone: 'remove', sentence: sentence('audit_words_warnings_reset_row', {count})}],
+	};
+}
+
 /** Rows for the automation changes of a GUILD_UPDATE entry. */
 export function presentSoverixAutomation(entry: GuildAuditLogEntryResponse): Array<AutomationChange> {
 	const changes: Array<AutomationChange> = [];

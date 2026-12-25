@@ -18,6 +18,7 @@ import {
 } from '@app/features/moderation/utils/ModerationMessageDescriptors';
 import Permission from '@app/features/permissions/state/Permission';
 import Relationships from '@app/features/relationship/state/Relationships';
+import {WordFilterWarningsMenuItem} from '@app/features/soverix_automation/WordFilterWarningsMenuItem';
 import {getRemovableThread, RemoveFromThreadMenuItem} from '@app/features/threads/components/RemoveFromThreadMenuItem';
 import {BanMemberIcon, KickMemberIcon, TimeoutIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {OpenUserInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
@@ -283,6 +284,12 @@ export const GuildMemberContextMenu: React.FC<GuildMemberContextMenuProps> = obs
 						/>
 					</MenuGroup>
 				)}
+				<WordFilterWarningsMenuItem
+					guildId={guildId}
+					user={user}
+					onClose={onClose}
+					data-flx="ui.action-menu.guild-member-context-menu.word-filter-warnings"
+				/>
 				{hasModerationActions && (
 					<MenuGroup data-flx="ui.action-menu.guild-member-context-menu.menu-group--5">
 						{canTimeout && member && (

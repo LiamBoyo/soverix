@@ -40,6 +40,7 @@ import {
 	REMOVE_FRIEND_DESCRIPTOR,
 	UNBLOCK_USER_ACTION_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
+import {useWordFilterMemberWarnings} from '@app/features/soverix_automation/WordFilterWarningsReset';
 import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -70,6 +71,7 @@ import {
 	IdentificationCardIcon,
 	PencilIcon,
 	ProhibitIcon,
+	ShieldWarningIcon,
 	SignOutIcon,
 	UserCircleIcon,
 	UserGearIcon,
@@ -125,6 +127,7 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 			member,
 		);
 		const memberIsTimedOut = member.isTimedOut();
+		const wordFilterWarnings = useWordFilterMemberWarnings(guildId, user);
 		const hasRoles = guild && Object.values(guild.roles).some((r) => !r.isEveryone);
 		const manageRolesLabel = PermissionUtils.formatPermissionLabel(i18n, Permissions.MANAGE_ROLES);
 		const [manageRolesSheetOpen, setManageRolesSheetOpen] = useState(false);
@@ -335,6 +338,22 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 			canKick,
 			canBan,
 		});
+		if (wordFilterWarnings) {
+			menuGroups.push({
+				items: [
+					{
+						icon: (
+							<ShieldWarningIcon
+								className={styles.icon}
+								data-flx="guild.guild-tabs.guild-member-actions-sheet.icon--word-filter-warnings"
+							/>
+						),
+						label: wordFilterWarnings.label,
+						onClick: () => wordFilterWarnings.open(onClose),
+					},
+				],
+			});
+		}
 		if (moderationActionKeys.length > 0) {
 			const moderationItems = [];
 			for (const actionKey of moderationActionKeys) {

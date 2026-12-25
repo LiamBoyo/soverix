@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createHash, randomUUID} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {GuildMemberAuditService} from '@app/api/guild/services/member/GuildMemberAuditService';
@@ -18,6 +18,7 @@ import {
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import type {SoverixWordFilterMatch} from '@app/api/soverix_automation/SoverixWordFilterMatcher';
+import {addSoverixWarning, clearSoverixWarnings} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {
@@ -27,8 +28,8 @@ import type {
 import {ms, seconds} from 'itty-time';
 
 /*
- * What a member gets besides the blocked message. Warnings live only in Valkey and end with their window. They hold
- * no text. The timeout is the ordinary one of upstream, set by the system account.
+ * What a member gets besides the blocked message. The timeout is the ordinary one of upstream, set by the system
+ * account.
  */
 
 const REPEAT_TTL_SECONDS = seconds('1 hour');
@@ -45,20 +46,6 @@ export async function claimSoverixWordFilterMessage(
 		.update(JSON.stringify([attempt, ...texts]))
 		.digest('hex');
 	return await getKVClient().setnx(`svx:wf:seen:${guildId}:${userId}:${hash}`, '1', REPEAT_TTL_SECONDS);
-}
-
-const warningsKey = (guildId: GuildID, userId: UserID) => `svx:wf:warn:${guildId}:${userId}`;
-
-/** Returns the warnings of the last `hours` hours, with this one. */
-async function addWarning(guildId: GuildID, userId: UserID, hours: number): Promise<number> {
-	const kv = getKVClient();
-	const key = warningsKey(guildId, userId);
-	const now = Date.now();
-	const ended = await kv.zrangebyscore(key, '-inf', now - hours * ms('1 hour'));
-	if (ended.length > 0) await kv.zrem(key, ...ended);
-	await kv.zadd(key, now, randomUUID());
-	await kv.expire(key, hours * seconds('1 hour'));
-	return await kv.zcard(key);
 }
 
 /** Never touches the owner or an administrator, and never shortens a timeout. */
@@ -125,7 +112,7 @@ export async function applySoverixWordFilterSanction(
 	if (action !== 'warn' && action !== 'timeout') return null;
 	try {
 		if (action === 'warn') {
-			outcome.warnings = await addWarning(guildId, userId, escalation.hours);
+			outcome.warnings = await addSoverixWarning(guildId, userId, escalation.hours);
 			if (!escalation.enabled) return outcome;
 			outcome.warning_limit = escalation.warnings;
 			if (outcome.warnings < escalation.warnings) return outcome;
@@ -133,7 +120,7 @@ export async function applySoverixWordFilterSanction(
 		}
 		outcome.timeout = await timeOutSoverixMember(guildId, userId, outcome.timeout_minutes!);
 		// The next timeout needs new warnings.
-		if (action === 'warn' && outcome.timeout !== 'failed') await getKVClient().del(warningsKey(guildId, userId));
+		if (action === 'warn' && outcome.timeout !== 'failed') await clearSoverixWarnings(guildId, userId);
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'A sanction of the word filter failed, the message is blocked');
 		if (outcome.timeout_minutes !== null) outcome.timeout ??= 'failed';

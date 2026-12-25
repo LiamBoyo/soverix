@@ -31,12 +31,51 @@ export const WORD_FILTER_TEXTS = {
 	wordsTimeoutDefault: {en: 'Default length', hu: 'Alapértelmezett hossz'},
 	wordsEscalation: {en: 'Time out after several warnings', hu: 'Korlátozás több figyelmeztetés után'},
 	wordsEscalationNote: {
-		en: 'Whoever collects this many warnings within the time below is timed out. Then the counting starts again.',
-		hu: 'Aki a megadott időn belül összegyűjt ennyi figyelmeztetést, ideiglenes korlátozást kap. Utána a számolás újraindul.',
+		en: 'Whoever collects this many warnings within the time below is timed out. Then the counting starts again. Every warning counts for this long from the moment it was given.',
+		hu: 'Aki a megadott időn belül összegyűjt ennyi figyelmeztetést, ideiglenes korlátozást kap. Utána a számolás újraindul. Minden figyelmeztetés a saját kiosztásától számítva ennyi ideig él.',
 	},
 	wordsEscalationWarnings: {en: 'Number of warnings', hu: 'Figyelmeztetések száma'},
 	wordsEscalationHours: {en: 'Within', hu: 'Ennyi időn belül'},
 	wordsEscalationTimeout: {en: 'Then the timeout is', hu: 'Ekkor a korlátozás hossza'},
+	wordsEscalationRunning: {
+		en: 'A change applies to the warnings that are active now too. A shorter time ends the older ones at once. Ended warnings never come back. Nobody is timed out by the change itself, only by their next warning.',
+		hu: 'A módosítás a most aktív figyelmeztetésekre is érvényes. Rövidebb időnél a régebbiek azonnal lejárnak. A lejártak soha nem térnek vissza. Maga a módosítás senkit nem korlátoz, csak a következő figyelmeztetés.',
+	},
+	wordsLengthUnit: {en: 'Unit', hu: 'Mértékegység'},
+	wordsLengthRange: {en: 'Allowed:', hu: 'Megadható:'},
+	wordsWarnings: {en: 'Active warnings', hu: 'Aktív figyelmeztetések'},
+	wordsWarningsNote: {
+		en: 'Members whose warnings still count. Moderators can also open them from the right-click menu of a member.',
+		hu: 'Azok a tagok, akiknek a figyelmeztetései még számítanak. A moderátorok a tag helyi menüjéből is elérik.',
+	},
+	wordsWarningsLocked: {
+		en: 'You need the permission to time out members to see the warnings.',
+		hu: 'A figyelmeztetéseket csak az láthatja, akinek a tagok ideiglenes korlátozásához van joga.',
+	},
+	wordsWarningsEmpty: {en: 'Nobody has an active warning.', hu: 'Senkinek nincs aktív figyelmeztetése.'},
+	wordsWarningsRefresh: {en: 'Refresh', hu: 'Frissítés'},
+	wordsWarningsCount: {en: 'Warnings:', hu: 'Figyelmeztetések:'},
+	wordsWarningsLast: {en: 'Last one:', hu: 'Utolsó:'},
+	wordsWarningsNext: {en: 'The oldest ends:', hu: 'A legrégebbi lejár:'},
+	wordsWarningsEnd: {en: 'All end:', hu: 'Mind lejár:'},
+	wordsWarningsEndOne: {en: 'Ends:', hu: 'Lejár:'},
+	wordsWarningsUnknown: {en: 'Deleted account', hu: 'Törölt fiók'},
+	wordsWarningsMenu: {en: 'Warnings', hu: 'Figyelmeztetések'},
+	wordsReset: {en: 'Reset', hu: 'Nullázás'},
+	wordsResetTitle: {en: 'Reset the warnings', hu: 'Figyelmeztetések nullázása'},
+	wordsResetNote: {
+		en: 'The reset does not end a timeout that is already running. Use "Remove timeout" in the menu of the member for that. The reset is recorded in the audit log.',
+		hu: 'A nullázás a már futó ideiglenes korlátozást nem oldja fel. Arra a tag menüjében a korlátozás feloldása szolgál. A nullázás bekerül az audit logba.',
+	},
+	wordsResetTimedOut: {
+		en: 'This member is timed out right now, and stays timed out.',
+		hu: 'Ez a tag most is ideiglenes korlátozás alatt áll, és ez a nullázás után is megmarad.',
+	},
+	wordsErrorReset: {
+		en: 'You can only reset the warnings of members below you, and not your own.',
+		hu: 'Csak a nálad alacsonyabb rangú tagok figyelmeztetéseit nullázhatod, a sajátodat nem.',
+	},
+	wordsResetDone: {en: 'Warnings reset.', hu: 'A figyelmeztetések nullázva.'},
 	wordsUnit_minute: {en: 'minute', hu: 'perc'},
 	wordsUnit_minutes: {en: 'minutes', hu: 'perc'},
 	wordsUnit_hour: {en: 'hour', hu: 'óra'},
@@ -169,8 +208,8 @@ export const WORD_FILTER_TEXTS = {
 	wordsGotWarning: {en: 'You got a warning', hu: 'Figyelmeztetést kaptál'},
 	wordsGotTimeout: {en: 'You are timed out. Length:', hu: 'Ideiglenes korlátozást kaptál. Hossza:'},
 	wordsErrorTimeout: {
-		en: 'You need the permission to time out members for this change, because the filter would time out members in more cases.',
-		hu: 'Ehhez a módosításhoz a tagok ideiglenes korlátozásának joga is kell, mert a szűrő több esetben korlátozna tagokat.',
+		en: 'You need the permission to time out members for this change, because it affects timeouts or active warnings.',
+		hu: 'Ehhez a módosításhoz a tagok ideiglenes korlátozásának joga is kell, mert a korlátozásokat vagy az aktív figyelmeztetéseket érinti.',
 	},
 	wordsErrorDisabled: {
 		en: 'The word filter is turned off on this instance.',
@@ -239,6 +278,14 @@ export const WORD_FILTER_TEXTS = {
 	audit_words_escalation_off: {
 		en: 'Turned off the timeout after several warnings in the word filter',
 		hu: 'Kikapcsolta a szófigyelőben a több figyelmeztetés utáni korlátozást',
+	},
+	audit_words_warnings_reset: {
+		en: '{actor} reset the word filter warnings of {target} ({count})',
+		hu: '{actor} nullázta {target} szófigyelős figyelmeztetéseit ({count} db)',
+	},
+	audit_words_warnings_reset_row: {
+		en: 'Word filter warnings reset: {count}',
+		hu: 'Nullázott szófigyelős figyelmeztetések: {count}',
 	},
 	audit_words_accents_on: {en: 'Accents matter in the word filter', hu: 'A szófigyelőben számítanak az ékezetek'},
 	audit_words_accents_off: {

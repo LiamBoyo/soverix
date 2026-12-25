@@ -327,7 +327,7 @@ describe('Soverix word filter sanctions', () => {
 		expect(await status({timeout_minutes: 0})).toBe(400);
 		expect(await status({timeout_minutes: 28 * 1440 + 1})).toBe(400);
 		expect(await status({escalation: {...ESCALATION, warnings: 1}})).toBe(400);
-		expect(await status({escalation: {...ESCALATION, hours: 169}})).toBe(400);
+		expect(await status({escalation: {...ESCALATION, hours: 30 * 24 + 1}})).toBe(400);
 		expect(await status({entries: {add: [rule('szar', 'timeout', -5)]}})).toBe(400);
 	});
 
@@ -353,14 +353,18 @@ describe('Soverix word filter sanctions', () => {
 		await send('alma');
 		await send('szar', owner);
 		await vi.waitFor(() => expect(worker.byTask('soverixWordFilterLog')).toHaveLength(3));
+		await save({log_channel_id: log, escalation: {...ESCALATION, enabled: false}});
+		await send('alma', manager);
+		await vi.waitFor(() => expect(worker.byTask('soverixWordFilterLog')).toHaveLength(4));
 		for (const job of worker.byTask('soverixWordFilterLog')) {
 			await sendSoverixWordFilterLog(createTestChannelService(), job.payload as never as SoverixWordFilterLogPayload);
 		}
 		const text = (await getChannelRepository().messages.listMessages(createChannelID(BigInt(log)), undefined, 10))
 			.map(({content}) => content)
 			.join('\n');
-		expect(text).toContain('Action: message blocked, warning (1/2)');
-		expect(text).toContain('Action: message blocked, warning (2/2), timeout (60 min)');
+		expect(text).toContain('Action: message blocked\nWarning: 1/2');
+		expect(text).toContain('Action: message blocked, timeout (60 min)\nWarning: 2/2');
+		expect(text).toMatch(/Warning: 1$/mu);
 		expect(text).toContain('no timeout, the owner and administrators are never timed out');
 	});
 });

@@ -3,9 +3,14 @@
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import type {WordFilterDraft} from '@app/features/soverix_automation/WordFilterDraft';
-import {hourOptions, timeoutOptions, warningOptions} from '@app/features/soverix_automation/WordFilterDuration';
+import {timeoutOptions, warningOptions} from '@app/features/soverix_automation/WordFilterDuration';
+import {WordFilterLength} from '@app/features/soverix_automation/WordFilterLength';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
+import {
+	SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES,
+	SOVERIX_WORD_FILTER_WARNING_HOURS_MAX,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -62,30 +67,35 @@ export const WordFilterSanctions: React.FC<WordFilterSanctionsProps> = observer(
 						<Combobox
 							label={automationText('wordsEscalationWarnings')}
 							value={String(escalation.warnings)}
-							options={warningOptions(escalation.warnings)}
+							options={warningOptions()}
 							onChange={(value) => patch({warnings: Number(value)})}
 							isSearchable={false}
 							disabled={locked}
 							data-flx="soverix-automation.word-filter-sanctions.escalation-warnings"
 						/>
-						<Combobox
+						<WordFilterLength
 							label={automationText('wordsEscalationHours')}
-							value={String(escalation.hours)}
-							options={hourOptions(escalation.hours)}
-							onChange={(value) => patch({hours: Number(value)})}
-							isSearchable={false}
+							minutes={escalation.hours * 60}
+							min={60}
+							max={SOVERIX_WORD_FILTER_WARNING_HOURS_MAX * 60}
+							units={['hour', 'day']}
 							disabled={locked}
+							onChange={(minutes) => patch({hours: minutes / 60})}
 							data-flx="soverix-automation.word-filter-sanctions.escalation-hours"
 						/>
-						<Combobox
+						<WordFilterLength
 							label={automationText('wordsEscalationTimeout')}
-							value={String(escalation.timeout_minutes)}
-							options={timeoutOptions(escalation.timeout_minutes)}
-							onChange={(value) => patch({timeout_minutes: Number(value)})}
-							isSearchable={false}
+							minutes={escalation.timeout_minutes}
+							min={1}
+							max={SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES}
+							units={['minute', 'hour', 'day']}
 							disabled={locked}
+							onChange={(timeout_minutes) => patch({timeout_minutes})}
 							data-flx="soverix-automation.word-filter-sanctions.escalation-timeout"
 						/>
+						<div className={styles.muted} data-flx="soverix-automation.word-filter-sanctions.escalation-running">
+							{automationText('wordsEscalationRunning')}
+						</div>
 					</>
 				)}
 			</div>
