@@ -18,8 +18,8 @@ const APP_PROTOCOL_SCHEME = `${APP_PROTOCOL}:`;
 const LEGACY_APP_PROTOCOL_SCHEME = 'fluxer:';
 
 function isSupportedAppProtocolScheme(protocol: string): boolean {
-        const normalized = protocol.toLowerCase();
-        return normalized === APP_PROTOCOL_SCHEME || normalized === LEGACY_APP_PROTOCOL_SCHEME;
+	const normalized = protocol.toLowerCase();
+	return normalized === APP_PROTOCOL_SCHEME || normalized === LEGACY_APP_PROTOCOL_SCHEME;
 }
 const HANDOFF_RETURN_HOST = 'handoff';
 const DEEP_LINK_RENDERER_PAYLOAD_BLOCKLIST = /["'<>\\|\t\r\n]/;
@@ -88,8 +88,7 @@ function isAppProtocolUrl(value: string): boolean {
 		return isSupportedAppProtocolScheme(new URL(value).protocol);
 	} catch {
 		const normalized = value.toLowerCase();
-                return normalized.startsWith(APP_PROTOCOL_SCHEME) ||
-                        normalized.startsWith(LEGACY_APP_PROTOCOL_SCHEME);
+		return normalized.startsWith(APP_PROTOCOL_SCHEME) || normalized.startsWith(LEGACY_APP_PROTOCOL_SCHEME);
 	}
 }
 
@@ -111,10 +110,7 @@ export function setHandoffReturnLinkSink(sink: ((url: URL) => void) | null): voi
 function parseHandoffReturnLink(rawUrl: string): URL | null {
 	try {
 		const parsed = new URL(rawUrl);
-		if (
-			!isSupportedAppProtocolScheme(parsed.protocol) ||
-			parsed.hostname.toLowerCase() !== HANDOFF_RETURN_HOST
-		) {
+		if (!isSupportedAppProtocolScheme(parsed.protocol) || parsed.hostname.toLowerCase() !== HANDOFF_RETURN_HOST) {
 			return null;
 		}
 		return parsed;

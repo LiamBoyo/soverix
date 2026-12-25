@@ -913,12 +913,12 @@ const getDefaultKeybinds = (
 			assignable: true,
 			section: 'voice_and_video',
 		},
-                {
-                        action: 'misc_help',
-                        label: i18n._(OPEN_HELP_DESCRIPTOR),
-                        combo: {key: 'h', ctrlOrMeta: true, shift: true},
-                        section: 'misc',
-                } as const,
+		{
+			action: 'misc_help',
+			label: i18n._(OPEN_HELP_DESCRIPTOR),
+			combo: {key: 'h', ctrlOrMeta: true, shift: true},
+			section: 'misc',
+		} as const,
 		{
 			action: 'misc_search',
 			label: i18n._(SEARCH_MESSAGES_DESCRIPTOR),

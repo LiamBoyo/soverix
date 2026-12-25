@@ -126,12 +126,9 @@ function FreeItem({children}: {children: string}) {
 // Soverix: the community counts come from the instance limits (as Guild.resolveGuildLimit does for a guild
 // without features), so the list stays true on a self-hosted instance with its own limits.
 function resolveBaseGuildLimit(key: LimitKey, fallback: number): number {
-	const resolved = resolveLimit(
-		RuntimeConfig.limits,
-		{traits: new Set(), guildFeatures: new Set()},
-		key,
-		{evaluationContext: 'guild'},
-	);
+	const resolved = resolveLimit(RuntimeConfig.limits, {traits: new Set(), guildFeatures: new Set()}, key, {
+		evaluationContext: 'guild',
+	});
 	if (!Number.isFinite(resolved) || resolved < 0) return fallback;
 	return Math.floor(resolved);
 }
