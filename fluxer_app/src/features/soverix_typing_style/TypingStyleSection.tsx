@@ -16,6 +16,7 @@ import {
 	typingVerbText,
 } from '@app/features/soverix_typing_style/TypingStyleMessages';
 import TypingStyles from '@app/features/soverix_typing_style/TypingStyles';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
@@ -136,7 +137,7 @@ const AddEmojiSlot: React.FC<{disabled: boolean; onSelect: (emoji: SoverixTyping
 				data-flx="soverix-typing-style.typing-style-section.add-emoji-slot.slot.button"
 			>
 				<PlusIcon
-					size={18}
+					size={remFromPx(18)}
 					weight="bold"
 					aria-hidden="true"
 					data-flx="soverix-typing-style.typing-style-section.add-emoji-slot.plus-icon"
@@ -255,7 +256,7 @@ export const TypingStyleSection: React.FC = observer(() => {
 									data-flx="soverix-typing-style.typing-style-section.slot-remove.change.button"
 								>
 									<XIcon
-										size={10}
+										size={remFromPx(10)}
 										weight="bold"
 										aria-hidden="true"
 										data-flx="soverix-typing-style.typing-style-section.x-icon"

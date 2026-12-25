@@ -10,6 +10,7 @@ import {ErrorLine, Loading} from '@app/features/soverix_social/components/admin/
 import styles from '@app/features/soverix_social/components/admin/SocialAdmin.module.css';
 import {describeSocialError} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Input} from '@app/features/ui/components/form/FormInput';
@@ -110,7 +111,11 @@ const SettingRow = ({
 						tabIndex={modified ? 0 : -1}
 						data-flx="soverix-social.admin.setting-row.reset"
 					>
-						<ArrowCounterClockwiseIcon size={16} weight="bold" data-flx="soverix-social.admin.setting-row.reset-icon" />
+						<ArrowCounterClockwiseIcon
+							size={remFromPx(16)}
+							weight="bold"
+							data-flx="soverix-social.admin.setting-row.reset-icon"
+						/>
 					</button>
 				</Tooltip>
 			</div>

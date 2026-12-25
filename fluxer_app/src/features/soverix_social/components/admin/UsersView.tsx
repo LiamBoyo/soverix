@@ -12,6 +12,7 @@ import {openModUserModal} from '@app/features/soverix_social/components/SocialMo
 import {formatAbsolute, SocialAvatar} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -131,7 +132,9 @@ export const UsersView = observer(() => {
 						onChange={(event) => setQuery(event.target.value)}
 						placeholder={i18n._(S.adminUsersSearch)}
 						aria-label={i18n._(S.adminUsersSearch)}
-						leftIcon={<MagnifyingGlassIcon size={16} data-flx="soverix-social.admin.users-view.search-icon" />}
+						leftIcon={
+							<MagnifyingGlassIcon size={remFromPx(16)} data-flx="soverix-social.admin.users-view.search-icon" />
+						}
 						data-flx="soverix-social.admin.users-view.search"
 					/>
 					{error !== null && <ErrorLine error={error} data-flx="soverix-social.admin.users-view.error" />}

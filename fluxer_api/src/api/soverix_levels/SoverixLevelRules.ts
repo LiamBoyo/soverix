@@ -53,7 +53,9 @@ export function isEligibleUser(user: UserGateInput, tuning: SoverixLevelTuning, 
 /** `/command …` as plain text: an old client sent a command the server does not know. Never counts. */
 const SLASH_COMMAND = /^\/[a-z]/i;
 
+// eslint-disable-next-line fluxer/no-message-syntax-scan -- only takes the ids and mentions out of the XP length, nothing is rendered
 const CUSTOM_EMOJI = /<a?:[\w~-]{1,64}:\d{1,20}>/g;
+// eslint-disable-next-line fluxer/no-message-syntax-scan -- only takes the ids and mentions out of the XP length, nothing is rendered
 const MENTION = /<(?:@[!&]?|#)\d{1,20}>|@everyone|@here/g;
 const LINK = /\b[a-z][a-z0-9+.-]{1,20}:\/\/\S+|\bwww\.\S+/gi;
 const SHORTCODE = /:[\w+-]{1,64}:/g;

@@ -17,6 +17,7 @@ import {CONTENT_SETTINGS, LIMIT_SETTINGS} from '@app/features/soverix_social/com
 import styles from '@app/features/soverix_social/components/admin/SocialAdmin.module.css';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -129,7 +130,7 @@ const LogRow = observer(({action}: {action: SocialModAction}) => {
 	return (
 		<li className={styles.logRow} data-flx="soverix-social.admin.log-row">
 			<span className={clsx(styles.logIcon, look.tone)} aria-hidden="true" data-flx="soverix-social.admin.log-row.icon">
-				<look.icon size={14} weight="bold" data-flx="soverix-social.admin.log-row.icon-svg" />
+				<look.icon size={remFromPx(14)} weight="bold" data-flx="soverix-social.admin.log-row.icon-svg" />
 			</span>
 			<div className={styles.logText} data-flx="soverix-social.admin.log-row.text">
 				<UserChip userId={action.actor_user_id} data-flx="soverix-social.admin.log-row.actor" />

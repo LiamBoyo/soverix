@@ -10,6 +10,7 @@ import {
 	SocialUserName,
 } from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -63,7 +64,7 @@ export const Tag = ({
 	children: React.ReactNode;
 }) => (
 	<span className={clsx(styles.tag, TONE_CLASS[tone])} data-flx="soverix-social.admin.tag">
-		{IconComponent && <IconComponent size={12} weight="bold" data-flx="soverix-social.admin.tag.icon" />}
+		{IconComponent && <IconComponent size={remFromPx(12)} weight="bold" data-flx="soverix-social.admin.tag.icon" />}
 		{children}
 	</span>
 );

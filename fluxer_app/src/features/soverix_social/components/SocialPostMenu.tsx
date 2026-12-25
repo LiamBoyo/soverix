@@ -8,6 +8,7 @@ import styles from '@app/features/soverix_social/components/SocialPage.module.cs
 import {describeSocialError, socialPostUrl} from '@app/features/soverix_social/components/SocialShared';
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {
 	BlockUserIcon,
 	CopyLinkIcon,
@@ -94,7 +95,12 @@ function moderatorItems(
 	if (SocialFeed.me?.is_admin !== true) return [];
 	return [
 		{
-			icon: <ShieldCheckIcon size={20} data-flx="soverix-social.social-post-menu.moderator-items.shield-check-icon" />,
+			icon: (
+				<ShieldCheckIcon
+					size={remFromPx(20)}
+					data-flx="soverix-social.social-post-menu.moderator-items.shield-check-icon"
+				/>
+			),
 			label: i18n._(S.menuModerateUser),
 			onClick: () => afterClose(onClose, () => openModUserModal(authorId)),
 		},
@@ -143,7 +149,9 @@ function postGroups(i18n: I18n, post: SocialPost, onEdit: () => void, onClose: (
 			},
 		});
 		main.push({
-			icon: <ChatCircleIcon size={20} data-flx="soverix-social.social-post-menu.post-groups.chat-circle-icon" />,
+			icon: (
+				<ChatCircleIcon size={remFromPx(20)} data-flx="soverix-social.social-post-menu.post-groups.chat-circle-icon" />
+			),
 			label: i18n._(S.menuCommentSettings),
 			items: POLICIES.map((policy) => ({
 				label: i18n._(policy.label),
@@ -170,7 +178,9 @@ function postGroups(i18n: I18n, post: SocialPost, onEdit: () => void, onClose: (
 	if (post.poll?.can_close) {
 		const pollId = post.poll.id;
 		main.push({
-			icon: <LockSimpleIcon size={20} data-flx="soverix-social.social-post-menu.post-groups.lock-simple-icon" />,
+			icon: (
+				<LockSimpleIcon size={remFromPx(20)} data-flx="soverix-social.social-post-menu.post-groups.lock-simple-icon" />
+			),
 			label: i18n._(S.menuClosePoll),
 			onClick: () =>
 				afterClose(onClose, () =>

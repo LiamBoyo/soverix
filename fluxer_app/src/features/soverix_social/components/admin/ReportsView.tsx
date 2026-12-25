@@ -22,6 +22,7 @@ import {describeSocialError, openSocialPost} from '@app/features/soverix_social/
 import {S} from '@app/features/soverix_social/i18n/SocialMessages';
 import {SocialFeed} from '@app/features/soverix_social/state/SocialFeed';
 import {SocialUsers} from '@app/features/soverix_social/state/SocialUsers';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -149,7 +150,7 @@ const ReportCard = observer(({report, onChanged}: {report: SocialReport; onChang
 			<div className={styles.preview} data-flx="soverix-social.admin.report-card.preview">
 				{report.target.deleted ? (
 					<span className={styles.row} data-flx="soverix-social.admin.report-card.deleted">
-						<ProhibitIcon size={16} data-flx="soverix-social.admin.report-card.deleted-icon" />
+						<ProhibitIcon size={remFromPx(16)} data-flx="soverix-social.admin.report-card.deleted-icon" />
 						<span className={styles.muted} data-flx="soverix-social.admin.report-card.deleted-text">
 							{i18n._(S.adminContentDeleted)}
 						</span>
@@ -204,7 +205,9 @@ const ReportCard = observer(({report, onChanged}: {report: SocialReport; onChang
 							fitContent
 							variant="danger"
 							disabled={busy}
-							leftIcon={<TrashIcon size={14} weight="bold" data-flx="soverix-social.admin.report-card.trash-icon" />}
+							leftIcon={
+								<TrashIcon size={remFromPx(14)} weight="bold" data-flx="soverix-social.admin.report-card.trash-icon" />
+							}
 							onClick={confirmDelete}
 							data-flx="soverix-social.admin.report-card.button.delete"
 						>
@@ -217,7 +220,11 @@ const ReportCard = observer(({report, onChanged}: {report: SocialReport; onChang
 							fitContent
 							variant="secondary"
 							leftIcon={
-								<ShieldCheckIcon size={14} weight="bold" data-flx="soverix-social.admin.report-card.shield-icon" />
+								<ShieldCheckIcon
+									size={remFromPx(14)}
+									weight="bold"
+									data-flx="soverix-social.admin.report-card.shield-icon"
+								/>
 							}
 							onClick={() => openModUserModal(report.target_author_id)}
 							data-flx="soverix-social.admin.report-card.button.moderate"
@@ -229,7 +236,7 @@ const ReportCard = observer(({report, onChanged}: {report: SocialReport; onChang
 							fitContent
 							variant="secondary"
 							disabled={busy}
-							leftIcon={<XIcon size={14} weight="bold" data-flx="soverix-social.admin.report-card.x-icon" />}
+							leftIcon={<XIcon size={remFromPx(14)} weight="bold" data-flx="soverix-social.admin.report-card.x-icon" />}
 							onClick={() => void run(() => SocialApi.mod.handleReport(report.id, 'dismissed'))}
 							data-flx="soverix-social.admin.report-card.button.dismiss"
 						>
@@ -239,7 +246,9 @@ const ReportCard = observer(({report, onChanged}: {report: SocialReport; onChang
 							small
 							fitContent
 							submitting={busy}
-							leftIcon={<CheckIcon size={14} weight="bold" data-flx="soverix-social.admin.report-card.check-icon" />}
+							leftIcon={
+								<CheckIcon size={remFromPx(14)} weight="bold" data-flx="soverix-social.admin.report-card.check-icon" />
+							}
 							onClick={() => void run(() => SocialApi.mod.handleReport(report.id, 'resolved'))}
 							data-flx="soverix-social.admin.report-card.button.resolve"
 						>
