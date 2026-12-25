@@ -20,6 +20,9 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 pub struct AutomationAdminState {
     pub enabled: bool,
+    /// Missing in the answer of an API without the word filter.
+    #[serde(default)]
+    pub word_filter: bool,
 }
 
 pub fn automation_page(
@@ -32,15 +35,48 @@ pub fn automation_page(
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let content = html! {
         div class="space-y-6" {
-            (soverix_page_header(config, "Automation", "Welcome and goodbye messages that communities can turn on in their settings"))
+            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages and a word filter that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
+                (word_filter_card(config, settings, can_edit, csrf_token))
             } @else {
                 (error_alert("Failed to load the automation settings"))
             }
         }
     };
     admin_layout(config, auth, "Automation", SOVERIX_KEY, None, content)
+}
+
+fn word_filter_card(
+    config: &AdminConfig,
+    settings: &AutomationAdminState,
+    can_edit: bool,
+    csrf_token: &str,
+) -> Markup {
+    card_with_header(
+        "Word filter",
+        html! {
+            p class="mb-4 text-sm text-neutral-500" {
+                @if settings.word_filter {
+                    "The word filter is on. Communities can block messages with words from their own list. Turning it off stops every filter and keeps the lists."
+                } @else {
+                    "The word filter is off. Communities do not see it, and no message is checked."
+                }
+            }
+            @if settings.word_filter && !settings.enabled {
+                p class="mb-4 text-sm text-neutral-500" {
+                    "Automation is off, so the word filter does nothing either."
+                }
+            }
+            @if can_edit {
+                form method="post" action={(config.base_path) "/soverix-automation/word-filter"} {
+                    (csrf_input(csrf_token))
+                    input type="hidden" name="enabled" value=(!settings.word_filter);
+                    @if settings.word_filter { (danger_button("Turn off")) } @else { (submit_button("Turn on")) }
+                }
+            }
+        },
+    )
 }
 
 fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: &str) -> Markup {
@@ -66,4 +102,18 @@ fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: 
             }
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_api_without_the_word_filter_counts_as_off() {
+        let old: AutomationAdminState = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
+        assert!(old.enabled && !old.word_filter);
+        let new: AutomationAdminState =
+            serde_json::from_str(r#"{"enabled": false, "word_filter": true}"#).unwrap();
+        assert!(!new.enabled && new.word_filter);
+    }
 }

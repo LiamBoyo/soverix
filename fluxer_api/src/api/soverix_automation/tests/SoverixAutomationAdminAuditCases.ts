@@ -32,4 +32,14 @@ export const SoverixAutomationAdminAuditCases: ReadonlyArray<AdminAuditCoverageC
 			};
 		},
 	},
+	{
+		method: 'PUT',
+		route: `${BASE}/word-filter`,
+		async prepare() {
+			return {
+				request: {path: `${BASE}/word-filter`, body: {enabled: true}},
+				expected: instanceEntry('soverix_set_word_filter_enabled', {enabled: 'true'}),
+			};
+		},
+	},
 ];

@@ -85,6 +85,7 @@ const LANE_CONFIG = {
 			'savedMessageIndex',
 			'soverixAutomationTick',
 			'soverixGuildTagSync',
+			'soverixWordFilterLog',
 			'recordPublicStats',
 		] as const,
 		retiredTasks: [

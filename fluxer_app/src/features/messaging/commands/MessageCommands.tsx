@@ -69,6 +69,7 @@ import {failureCode, failureMessage} from '@app/features/platform/utils/Response
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import * as SlowmodeCommands from '@app/features/slowmode/commands/SlowmodeCommands';
+import {wordFilterBlockText} from '@app/features/soverix_automation/WordFilterBlocked';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -843,6 +844,11 @@ function showEditFailureModal(error: unknown, channelId: string): void {
 	const channel = Channels.getChannel(channelId);
 	if (isMessageEditBlock(editBlock) && channel) {
 		ToastCommands.error(getMessageEditBlockText(modalI18n, channel, editBlock));
+		return;
+	}
+	const wordFilterBlock = wordFilterBlockText(error, 'edit');
+	if (wordFilterBlock) {
+		ToastCommands.error(wordFilterBlock);
 		return;
 	}
 	if (showPublishedEditLimitModal(error)) {

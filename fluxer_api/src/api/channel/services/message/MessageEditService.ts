@@ -23,6 +23,7 @@ import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Message} from '@app/api/models/Message';
+import {assertSoverixWordFilterAllowsEdit} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertMayStartConversation, oneToOneDmRecipient} from '@app/api/user/NewConversationLimit';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -120,6 +121,7 @@ export class MessageEditService {
 			attachments: data.attachments,
 			existingAttachments: message.attachments.map((att) => ({filename: att.filename})),
 		});
+		await assertSoverixWordFilterAllowsEdit({userId, user, authChannel, message, data});
 		const referencedMessage = message.reference?.messageId
 			? await this.deps.channelRepository.messages.getMessage(channelId, message.reference.messageId)
 			: null;

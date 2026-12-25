@@ -27,6 +27,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(PAGE_PATH, get(page))
         .route("/soverix-automation/enabled", post(set_enabled))
+        .route("/soverix-automation/word-filter", post(set_word_filter))
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,13 +57,25 @@ async fn set_enabled(
     auth: axum::Extension<AuthContext>,
     Form(form): Form<EnabledForm>,
 ) -> Response {
+    save_switch(&state, &auth.0, "enabled", form.enabled).await
+}
+
+async fn set_word_filter(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<EnabledForm>,
+) -> Response {
+    save_switch(&state, &auth.0, "word-filter", form.enabled).await
+}
+
+async fn save_switch(state: &AppState, auth: &AuthContext, name: &str, enabled: bool) -> Response {
     let config = state.config();
-    let client = AdminApiClient::new(state.http_client(), config, &auth.0.session);
+    let client = AdminApiClient::new(state.http_client(), config, &auth.session);
     let result: Result<Value, _> = client
         .send(
             Method::PUT,
-            &format!("{API_PATH}/enabled"),
-            Some(&json!({"enabled": form.enabled})),
+            &format!("{API_PATH}/{name}"),
+            Some(&json!({"enabled": enabled})),
             None,
         )
         .await;

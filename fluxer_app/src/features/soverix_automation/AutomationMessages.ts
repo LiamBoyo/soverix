@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {WORD_FILTER_TEXTS} from '@app/features/soverix_automation/WordFilterTexts';
 import {i18n, type MessageDescriptor} from '@lingui/core';
 
 /*
@@ -8,10 +9,11 @@ import {i18n, type MessageDescriptor} from '@lingui/core';
  * audit_ rows take values, their {name} parts are turned into compiled tokens below.
  */
 const T = {
+	...WORD_FILTER_TEXTS,
 	tabLabel: {en: 'Automation', hu: 'Automatizálás'},
 	tabDescription: {
-		en: 'Soverix can greet new members and say goodbye for you, without a bot. The messages come from the Soverix system account.',
-		hu: 'A Soverix bot nélkül is üdvözölheti az új tagokat, és elbúcsúzhat a távozóktól. Az üzeneteket a Soverix rendszerfiók küldi.',
+		en: 'Soverix can do these for you without a bot. The messages come from the Soverix system account.',
+		hu: 'A Soverix ezeket bot nélkül is elvégzi helyetted. Az üzeneteket a Soverix rendszerfiók küldi.',
 	},
 	back: {en: 'All automations', hu: 'Összes automatizálás'},
 	stateOn: {en: 'On', hu: 'Bekapcsolva'},

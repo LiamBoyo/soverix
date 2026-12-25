@@ -53,6 +53,7 @@ import type {RestResponse} from '@app/features/platform/types/TransportTypes';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as SlowmodeCommands from '@app/features/slowmode/commands/SlowmodeCommands';
 import {SlowmodeRateLimitedModal} from '@app/features/slowmode/components/alerts/SlowmodeRateLimitedModal';
+import {wordFilterBlockText} from '@app/features/soverix_automation/WordFilterBlocked';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -1111,6 +1112,11 @@ class MessageQueue extends Queue<MessageQueuePayload, RestResponse<Message> | un
 			if (conversationLimit.code === APIErrorCodes.NEW_CONVERSATIONS_LIMITED && !isChannelOnScreen(channelId)) {
 				showDmActionErrorModal(error);
 			}
+			return;
+		}
+		const wordFilterBlock = wordFilterBlockText(error, 'send');
+		if (wordFilterBlock) {
+			MessageCommands.createOptimistic(channelId, createSystemMessage(channelId, wordFilterBlock).toJSON());
 			return;
 		}
 		if (getApiErrorBody(error)?.code === APIErrorCodes.CONTENT_BLOCKED) {

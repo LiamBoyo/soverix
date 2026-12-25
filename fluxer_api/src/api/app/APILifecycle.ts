@@ -266,6 +266,9 @@ export function createInitializer(config: APIConfig, logger: LoggerInterface): (
 			const {phraseBlocklistCache} = await import('@app/api/middleware/PhraseBlocklistCache');
 			phraseBlocklistCache.setRefreshSubscriber(kvClient);
 			await initializeRefreshCache(phraseBlocklistCache, 'Phrase blocklist cache', logger);
+			const {soverixWordFilterCache} = await import('@app/api/soverix_automation/SoverixWordFilterCache');
+			soverixWordFilterCache.setRefreshSubscriber(kvClient);
+			await initializeRefreshCache(soverixWordFilterCache, 'Soverix word filter cache', logger);
 			const {bannedAvatarHashCache} = await import('@app/api/middleware/BannedAvatarHashCache');
 			bannedAvatarHashCache.setRefreshSubscriber(kvClient);
 			await initializeRefreshCache(bannedAvatarHashCache, 'Banned avatar hash cache', logger);

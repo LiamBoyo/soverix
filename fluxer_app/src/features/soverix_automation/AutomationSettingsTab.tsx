@@ -4,8 +4,9 @@ import Channels from '@app/features/channel/state/Channels';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import Guilds from '@app/features/guild/state/Guilds';
 import styles from '@app/features/soverix_automation/Automation.module.css';
+import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
-import {AutomationCard, focusOnMount} from '@app/features/soverix_automation/AutomationCard';
+import {AutomationCard, type AutomationCardId, focusOnMount} from '@app/features/soverix_automation/AutomationCard';
 import {type AutomationDraft, AutomationMessageEditor} from '@app/features/soverix_automation/AutomationMessageEditor';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {AutomationTest} from '@app/features/soverix_automation/AutomationTest';
@@ -15,6 +16,8 @@ import {
 	toEditorText,
 	toStoredText,
 } from '@app/features/soverix_automation/AutomationText';
+import {useWordFilter} from '@app/features/soverix_automation/UseWordFilter';
+import {WordFilterEditor} from '@app/features/soverix_automation/WordFilterEditor';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -77,13 +80,15 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [hidingBuiltIn, setHidingBuiltIn] = useState(false);
-	const [open, setOpen] = useState<SoverixAutomationModule | null>(null);
-	const [lastOpen, setLastOpen] = useState<SoverixAutomationModule | null>(null);
+	const [open, setOpen] = useState<AutomationCardId | null>(null);
+	const [lastOpen, setLastOpen] = useState<AutomationCardId | null>(null);
+	const words = useWordFilter(guildId, AutomationAccess.wordFilter);
+	const resetWords = words.reset;
 	const [tests, setTests] = useState<Record<SoverixAutomationModule, ReadonlyArray<string>>>({
 		welcome: [],
 		goodbye: [],
 	});
-	const show = (module: SoverixAutomationModule) => {
+	const show = (module: AutomationCardId) => {
 		setOpen(module);
 		setLastOpen(module);
 	};
@@ -99,9 +104,10 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	}, [guildId]);
 	const saved = settings && toDrafts(settings, links);
 	const shown = drafts ?? saved;
-	const changed = Boolean(
+	const messagesChanged = Boolean(
 		saved && drafts && SOVERIX_AUTOMATION_MODULES.some((module) => !sameDraft(drafts[module], saved[module])),
 	);
+	const changed = messagesChanged || words.changed;
 	const stored = shown && {
 		welcome: toStoredText(shown.welcome.text, links),
 		goodbye: toStoredText(shown.goodbye.text, links),
@@ -111,16 +117,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const reset = useCallback(() => {
 		setError(null);
 		setDrafts(null);
-	}, []);
+		resetWords();
+	}, [resetWords]);
 	const save = async () => {
 		if (!shown || !stored) return;
 		// The problem may be on another page than the open one. Its editor shows what is wrong with the text.
-		const invalid = SOVERIX_AUTOMATION_MODULES.find(isInvalid);
+		const changedModules = messagesChanged ? SOVERIX_AUTOMATION_MODULES : [];
+		const invalid = changedModules.find(isInvalid);
 		if (invalid) {
 			show(invalid);
 			return;
 		}
-		const incomplete = SOVERIX_AUTOMATION_MODULES.find(
+		const incomplete = changedModules.find(
 			(module) => shown[module].enabled && (!shown[module].channelId || !stored[module].text),
 		);
 		if (incomplete) {
@@ -128,6 +136,7 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 			setError(automationText('errorIncomplete'));
 			return;
 		}
+		let step: AutomationCardId | null = null;
 		setSaving(true);
 		setError(null);
 		try {
@@ -136,11 +145,17 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 				channel_id: shown[module].channelId,
 				text: stored[module].text,
 			});
-			setSettings(await AutomationApi.save(guildId, {welcome: body('welcome'), goodbye: body('goodbye')}));
-			setDrafts(null);
+			if (messagesChanged) {
+				setSettings(await AutomationApi.save(guildId, {welcome: body('welcome'), goodbye: body('goodbye')}));
+				setDrafts(null);
+			}
+			step = 'words';
+			if (words.changed) await words.save();
 			ToastCommands.createToast({type: 'success', children: automationText('saved')});
 		} catch (failure) {
-			setError(automationErrorText(failure));
+			// The problem may be on another page than the open one.
+			if (step === 'words') show(step);
+			setError(automationErrorText(failure, step === 'words' ? 'wordsErrorBlocked' : undefined));
 		} finally {
 			setSaving(false);
 		}
@@ -252,6 +267,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 								data-flx="soverix-automation.automation-settings-tab.card"
 							/>
 						))}
+						{AutomationAccess.wordFilter && (
+							<AutomationCard
+								module="words"
+								enabled={words.draft?.enabled ?? false}
+								channelName={links.find((channel) => channel.id === words.draft?.log_channel_id)?.name ?? null}
+								unsaved={words.changed}
+								attention={Boolean(words.saved?.enabled && words.saved.warnings.includes('log_missing'))}
+								focused={lastOpen === 'words'}
+								onOpen={() => show('words')}
+								data-flx="soverix-automation.automation-settings-tab.word-filter-card"
+							/>
+						)}
 					</div>
 				</>
 			) : (
@@ -272,7 +299,17 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 					>
 						{automationText('back')}
 					</Button>
-					{editor(open, open === 'welcome' && shown.welcome.enabled && builtInShown && builtInNotice)}
+					{open === 'words' ? (
+						<WordFilterEditor
+							guildId={guildId}
+							state={words}
+							targets={targets}
+							disabled={saving}
+							data-flx="soverix-automation.automation-settings-tab.word-filter"
+						/>
+					) : (
+						editor(open, open === 'welcome' && shown.welcome.enabled && builtInShown && builtInNotice)
+					)}
 				</>
 			)}
 			{error && (

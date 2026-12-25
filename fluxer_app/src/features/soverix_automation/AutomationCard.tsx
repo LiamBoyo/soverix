@@ -5,19 +5,26 @@ import {type AutomationTextKey, automationText} from '@app/features/soverix_auto
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
 import {useLingui} from '@lingui/react';
-import {DoorOpenIcon, HandWavingIcon, type Icon} from '@phosphor-icons/react';
+import {DoorOpenIcon, HandWavingIcon, type Icon, ShieldWarningIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
-/** A new module gets an icon here, and its Title, Card and Description texts. */
-const ICONS: Readonly<Record<SoverixAutomationModule, Icon>> = {welcome: HandWavingIcon, goodbye: DoorOpenIcon};
+/** The message modules, and the word filter with its own settings. */
+export type AutomationCardId = SoverixAutomationModule | 'words';
+
+/** A new card gets an icon here, and its Title, Card and Description texts. */
+const ICONS: Readonly<Record<AutomationCardId, Icon>> = {
+	welcome: HandWavingIcon,
+	goodbye: DoorOpenIcon,
+	words: ShieldWarningIcon,
+};
 
 /** Puts the focus on the element when it appears: where the keyboard user was, or continues. */
 export const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 interface AutomationCardProps {
-	module: SoverixAutomationModule;
+	module: AutomationCardId;
 	enabled: boolean;
 	channelName: string | null;
 	unsaved: boolean;

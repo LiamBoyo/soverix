@@ -2,6 +2,7 @@
 
 import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
 import {soverixAutomationTickTask} from '@app/api/soverix_automation/SoverixAutomationSender';
+import {soverixWordFilterLogTask} from '@app/api/soverix_automation/SoverixWordFilterLog';
 import {soverixGuildTagSyncTask} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 import {soverixLevelVoiceTickTask} from '@app/api/soverix_levels/SoverixLevelVoiceTick';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
@@ -193,6 +194,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	soverixAutomationTick: soverixAutomationTickTask,
 	soverixGuildTagSync: soverixGuildTagSyncTask,
 	soverixLevelVoiceTick: soverixLevelVoiceTickTask,
+	soverixWordFilterLog: soverixWordFilterLogTask,
 	savedMessagesBackfillSweep,
 	sendEmail,
 	removeChannelFollowers,

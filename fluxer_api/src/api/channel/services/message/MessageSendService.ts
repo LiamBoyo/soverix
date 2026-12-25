@@ -61,6 +61,7 @@ import type {Message} from '@app/api/models/Message';
 import type {MessageSnapshot} from '@app/api/models/MessageSnapshot';
 import type {User} from '@app/api/models/User';
 import type {Webhook} from '@app/api/models/Webhook';
+import {assertSoverixWordFilterAllowsMessage} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {onSoverixLevelMessage} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertMayStartConversation} from '@app/api/user/NewConversationLimit';
@@ -343,6 +344,7 @@ export class MessageSendService {
 			channelId: channel.id,
 			guildFeatures: guild?.features ?? null,
 		});
+		await assertSoverixWordFilterAllowsMessage({user, authChannel: parentAuth, data, messageId: null});
 	}
 
 	async validateWebhookForumStarter({parent, data}: {parent: Channel; data: MessageRequest}): Promise<void> {
@@ -803,6 +805,15 @@ export class MessageSendService {
 						if (!destAllowsNsfw) {
 							throw new NsfwContentAgeRestrictedError();
 						}
+					}
+					if (!forumStarter) {
+						await assertSoverixWordFilterAllowsMessage({
+							user,
+							authChannel,
+							data,
+							snapshots: messageSnapshots,
+							messageId,
+						});
 					}
 					if (data.message_reference && guild && !isForwardMessage) {
 						const hasReadHistory = await hasPermission(Permissions.READ_MESSAGE_HISTORY);

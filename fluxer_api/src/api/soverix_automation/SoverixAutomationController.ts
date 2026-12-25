@@ -13,6 +13,14 @@ import {
 	deleteSoverixAutomationTest,
 	sendSoverixAutomationTest,
 } from '@app/api/soverix_automation/SoverixAutomationTestMessage';
+import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
+import {
+	assertSoverixWordFilterEnabled,
+	getSoverixWordFilter,
+	mapSoverixWordFilter,
+	testSoverixWordFilter,
+	updateSoverixWordFilter,
+} from '@app/api/soverix_automation/SoverixWordFilterService';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -22,6 +30,10 @@ import {
 	SoverixAutomationTestRequest,
 	SoverixAutomationUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import {
+	SoverixWordFilterTestRequest,
+	SoverixWordFilterUpdateRequest,
+} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import type {Context} from 'hono';
 import {ms} from 'itty-time';
 
@@ -31,6 +43,7 @@ const rateLimit = (bucket: string, limit: number, windowMs: number): RouteRateLi
 const READ_LIMIT = rateLimit('soverix:automation:read', 60, ms('10 seconds'));
 const WRITE_LIMIT = rateLimit('soverix:automation:update::guild_id', 10, ms('1 minute'));
 const TEST_LIMIT = rateLimit('soverix:automation:test::guild_id', 6, ms('1 minute'));
+const WORD_TEST_LIMIT = rateLimit('soverix:automation:word-test::guild_id', 30, ms('1 minute'));
 const TEST_DELETE_LIMIT = rateLimit('soverix:automation:test-delete::guild_id', 20, ms('1 minute'));
 
 async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Promise<void> {
@@ -41,7 +54,7 @@ async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Prom
 /* No OpenAPI() metadata on purpose: openapi.json stays identical to upstream. */
 export function SoverixAutomationController(app: HonoApp) {
 	app.get('/soverix/automation/config', RateLimitMiddleware(READ_LIMIT), LoginRequired, async (ctx) =>
-		ctx.json({enabled: await automation.isEnabled()}),
+		ctx.json({enabled: await automation.isEnabled(), word_filter: await wordFilters.isSwitchedOn()}),
 	);
 	app.get(
 		'/guilds/:guild_id/soverix-automation',
@@ -100,6 +113,50 @@ export function SoverixAutomationController(app: HonoApp) {
 			await requireManageGuild(ctx, createGuildID(guild_id));
 			await deleteSoverixAutomationTest(ctx.get('channelService'), guild_id, message_id);
 			return ctx.body(null, 204);
+		},
+	);
+	app.get(
+		'/guilds/:guild_id/soverix-automation/word-filter',
+		RateLimitMiddleware(READ_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await mapSoverixWordFilter(guildId, await getSoverixWordFilter(guildId)));
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/soverix-automation/word-filter',
+		RateLimitMiddleware(WRITE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixWordFilterUpdateRequest),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			const settings = await ctx
+				.get('guildService')
+				.withUpdateLock(guildId, () => updateSoverixWordFilter(guildId, ctx.get('user').id, ctx.req.valid('json')));
+			return ctx.json(await mapSoverixWordFilter(guildId, settings));
+		},
+	);
+	app.post(
+		'/guilds/:guild_id/soverix-automation/word-filter/test',
+		RateLimitMiddleware(WORD_TEST_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixWordFilterTestRequest),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await testSoverixWordFilter(guildId, ctx.req.valid('json')));
 		},
 	);
 }

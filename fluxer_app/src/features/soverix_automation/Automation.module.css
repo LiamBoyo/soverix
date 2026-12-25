@@ -164,3 +164,24 @@
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 }
+
+.wordRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.wordRow > div {
+	flex: 1 1 9rem;
+	min-width: 0;
+}
+
+.word {
+	flex: 1 1 9rem;
+	min-width: 0;
+	color: var(--text-primary);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}

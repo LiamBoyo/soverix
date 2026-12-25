@@ -6,6 +6,9 @@ import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {soverixWordFilterCache} from '@app/api/soverix_automation/SoverixWordFilterCache';
+import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
+import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWordFilterService';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
@@ -20,7 +23,7 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_LOOKUP),
 		requireAdminACL(AdminACLs.INSTANCE_CONFIG_VIEW),
 		async (ctx) => {
-			const state = {enabled: await automation.isEnabled()};
+			const state = {enabled: await automation.isEnabled(), word_filter: await wordFilters.isSwitchedOn()};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
 				targetId: 0n,
@@ -38,10 +41,28 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 		async (ctx) => {
 			const {enabled} = ctx.req.valid('json');
 			await automation.setEnabled(enabled);
+			await soverixWordFilterCache.changed();
 			await recordAdminWrite(ctx, {
 				targetType: 'instance_config',
 				targetId: 0n,
 				action: 'soverix_set_automation_enabled',
+				metadata: {enabled},
+			});
+			return ctx.json({enabled});
+		},
+	);
+	app.put(
+		'/admin/soverix/automation/word-filter',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', EnabledRequest),
+		async (ctx) => {
+			const {enabled} = ctx.req.valid('json');
+			await setSoverixWordFilterSwitch(enabled);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_word_filter_enabled',
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});

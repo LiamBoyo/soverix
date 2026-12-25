@@ -5,6 +5,7 @@ import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
 
@@ -71,6 +72,7 @@ export async function onSoverixAutomationGuildDeleted(guildId: GuildID): Promise
 	try {
 		await automation.deleteGuild(guildId);
 		await automation.clearQueue(guildId);
+		await wordFilters.delete(guildId);
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'Failed to clear the automation of a deleted guild');
 	}

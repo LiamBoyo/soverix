@@ -5,17 +5,24 @@ import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import {type AutomationTextKey, automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixAutomationErrorCodes} from '@fluxer/constants/src/SoverixAutomationConstants';
+import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {
 	SoverixAutomationSettingsResponse,
 	SoverixAutomationTestBody,
 	SoverixAutomationTestResponse,
 	SoverixAutomationUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import type {
+	SoverixWordFilterResponse,
+	SoverixWordFilterTestBody,
+	SoverixWordFilterTestResponse,
+	SoverixWordFilterUpdateBody,
+} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 
 const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
 
 export const AutomationApi = {
-	config: async () => (await http.get<{enabled: boolean}>('/soverix/automation/config')).body,
+	config: async () => (await http.get<{enabled: boolean; word_filter?: boolean}>('/soverix/automation/config')).body,
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixAutomationUpdateBody) =>
 		(await http.put<SoverixAutomationSettingsResponse>(guildPath(guildId), {body})).body,
@@ -24,17 +31,41 @@ export const AutomationApi = {
 	deleteTest: async (guildId: string, messageId: string) => {
 		await http.delete(`${guildPath(guildId)}/test/${messageId}`);
 	},
+	wordFilter: async (guildId: string) =>
+		(await http.get<SoverixWordFilterResponse>(`${guildPath(guildId)}/word-filter`)).body,
+	saveWordFilter: async (guildId: string, body: SoverixWordFilterUpdateBody) =>
+		(
+			await http.put<SoverixWordFilterResponse>(`${guildPath(guildId)}/word-filter`, {
+				body,
+				suppressContentBlockedModal: true,
+			})
+		).body,
+	testWordFilter: async (guildId: string, body: SoverixWordFilterTestBody) =>
+		(
+			await http.post<SoverixWordFilterTestResponse>(`${guildPath(guildId)}/word-filter/test`, {
+				body,
+				suppressContentBlockedModal: true,
+			})
+		).body,
 };
 
 const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
-	[APIErrorCodes.CONTENT_BLOCKED]: 'errorBlocked',
 	[SoverixAutomationErrorCodes.CHANNEL_FORBIDDEN]: 'errorChannelForbidden',
 	[SoverixAutomationErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannelUnavailable',
 	[SoverixAutomationErrorCodes.FEATURE_DISABLED]: 'errorDisabled',
 	[SoverixAutomationErrorCodes.INCOMPLETE]: 'errorIncomplete',
 	[SoverixAutomationErrorCodes.LINK_UNAVAILABLE]: 'errorLinkUnavailable',
+	[SoverixWordFilterErrorCodes.CHANNEL_FORBIDDEN]: 'errorChannelForbidden',
+	[SoverixWordFilterErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannelUnavailable',
+	[SoverixWordFilterErrorCodes.ENTRY_INVALID]: 'wordsErrorEntry',
+	[SoverixWordFilterErrorCodes.EXEMPTION_INVALID]: 'wordsErrorExemption',
+	[SoverixWordFilterErrorCodes.FEATURE_DISABLED]: 'wordsErrorDisabled',
+	[SoverixWordFilterErrorCodes.LOG_CHANNEL_NEEDED]: 'wordsErrorLogChannel',
+	[SoverixWordFilterErrorCodes.TOO_MANY]: 'wordsErrorTooMany',
 };
 
-export function automationErrorText(error: unknown): string {
-	return automationText(ERROR_TEXT[failureCode(error) ?? ''] ?? 'errorGeneric');
+/** `blocked`: what to say when the phrase bans of the instance refused the request. */
+export function automationErrorText(error: unknown, blocked: AutomationTextKey = 'errorBlocked'): string {
+	const code = failureCode(error) ?? '';
+	return automationText(code === APIErrorCodes.CONTENT_BLOCKED ? blocked : (ERROR_TEXT[code] ?? 'errorGeneric'));
 }
