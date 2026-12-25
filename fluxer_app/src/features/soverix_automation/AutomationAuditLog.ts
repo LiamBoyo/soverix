@@ -57,6 +57,7 @@ function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void
 	};
 	addSwitch(WORDS.enabled, '');
 	addSwitch(WORDS.accents, 'accents_');
+	addSwitch(WORDS.log_full_words, 'full_');
 	addSwitch(WORDS.exempt_moderators, 'moderators_');
 	const action = newValueOf(WORDS.action);
 	const known = SOVERIX_WORD_FILTER_ACTIONS.find((name) => name === action);

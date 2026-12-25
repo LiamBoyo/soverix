@@ -28,6 +28,7 @@ export function toWordFilterBody(saved: WordFilterDraft, draft: WordFilterDraft)
 	return {
 		enabled: draft.enabled,
 		log_channel_id: draft.log_channel_id,
+		log_full_words: draft.log_full_words,
 		action: draft.action,
 		timeout_minutes: draft.timeout_minutes,
 		escalation: draft.escalation,
@@ -70,6 +71,7 @@ export function isWordFilterChanged(saved: WordFilterDraft, draft: WordFilterDra
 		JSON.stringify([
 			rest.enabled,
 			rest.log_channel_id,
+			rest.log_full_words,
 			rest.action,
 			rest.timeout_minutes,
 			Object.values(rest.escalation),

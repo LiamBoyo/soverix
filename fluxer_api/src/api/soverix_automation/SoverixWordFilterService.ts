@@ -95,6 +95,7 @@ function applyRequest(
 	return {
 		enabled: request.enabled,
 		log_channel_id: request.log_channel_id?.toString() ?? null,
+		log_full_words: request.log_full_words ?? current.log_full_words,
 		action: request.action,
 		timeout_minutes: request.timeout_minutes ?? current.timeout_minutes,
 		escalation: request.escalation ?? current.escalation,
@@ -198,6 +199,7 @@ function auditSnapshot(settings: SoverixWordFilterSettings): Record<string, unkn
 	return {
 		[AUDIT_KEYS.enabled]: settings.enabled,
 		[AUDIT_KEYS.log_channel_id]: settings.log_channel_id,
+		[AUDIT_KEYS.log_full_words]: settings.log_full_words,
 		[AUDIT_KEYS.action]: settings.action,
 		[AUDIT_KEYS.timeout_minutes]: settings.timeout_minutes,
 		[AUDIT_KEYS.escalation]: `${enabled ? 'on' : 'off'} ${warnings}/${hours}/${timeout_minutes}`,

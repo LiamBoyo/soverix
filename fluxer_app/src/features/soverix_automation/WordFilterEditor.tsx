@@ -93,7 +93,9 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 						role="status"
 						data-flx="soverix-automation.word-filter-editor.warning"
 					>
-						{automationText(`wordsWarn_${warning}`)}
+						{automationText(
+							warning === 'log_public' && draft.log_full_words ? 'wordsWarn_log_public_masked' : `wordsWarn_${warning}`,
+						)}
 					</div>
 				))}
 			<WordFilterList
@@ -197,6 +199,14 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 			<div className={styles.muted} data-flx="soverix-automation.word-filter-editor.log-note">
 				{automationText('wordsLogNote')}
 			</div>
+			<Switch
+				label={automationText('wordsLogFull')}
+				description={automationText('wordsLogFullNote')}
+				value={draft.log_full_words}
+				onChange={(log_full_words) => patch({log_full_words})}
+				disabled={disabled}
+				data-flx="soverix-automation.word-filter-editor.log-full"
+			/>
 		</section>
 	);
 });

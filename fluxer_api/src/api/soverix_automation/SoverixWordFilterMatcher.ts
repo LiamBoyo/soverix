@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {soverixWordFilterExcerpt} from '@app/api/soverix_automation/SoverixWordFilterExcerpt';
 import {
 	canonicalSoverixText,
 	latinSoverixWords,
@@ -44,6 +45,11 @@ export interface SoverixWordFilterMatch {
 	action: SoverixWordFilterAction;
 	timeoutMinutes: number | null;
 	form: SoverixWordFilterForm;
+}
+
+export interface SoverixWordFilterFound extends SoverixWordFilterMatch {
+	/** The whole text it was found in. */
+	text: string;
 }
 
 type MatcherSettings = Pick<SoverixWordFilterSettings, 'action' | 'accents' | 'entries' | 'allowed'> &
@@ -129,16 +135,25 @@ export class SoverixWordFilterMatcher {
 	}
 
 	/** The strictest match in any of the texts. A text without a match costs one pass over each of its forms. */
-	find(texts: ReadonlyArray<string>): SoverixWordFilterMatch | null {
-		let found: SoverixWordFilterMatch | null = null;
+	find(texts: ReadonlyArray<string>): SoverixWordFilterFound | null {
+		let found: SoverixWordFilterFound | null = null;
 		for (const text of texts) {
 			const canonical = canonicalSoverixText(text);
 			if (!this.mayMatch(soverixWordFilterForms(canonical, this.accents))) continue;
 			const forms = soverixWordFilterForms(this.withoutAllowed(canonical), this.accents);
 			const match = this.matches(forms, 1)[0];
-			if (match && (!found || compareSanctions(match, found) < 0)) found = match;
+			if (match && (!found || compareSanctions(match, found) < 0)) found = {...match, text};
 		}
 		return found;
+	}
+
+	/** The word or expression of the message that broke the rule, in its own spelling. */
+	excerpt({entry, text}: SoverixWordFilterFound): string | null {
+		const rules = this.entries.filter((compiled) => compiled.entry === entry);
+		return soverixWordFilterExcerpt(text, (part) => {
+			const forms = soverixWordFilterForms(this.withoutAllowed(canonicalSoverixText(part)), this.accents);
+			return this.matches(forms, 1, rules).length > 0;
+		});
 	}
 
 	/** Everything the settings page shows about a text. */
@@ -164,9 +179,13 @@ export class SoverixWordFilterMatcher {
 		return forms.some(({form, text}) => (form === 'raw' ? this.raw : this.words)?.test(text) === true);
 	}
 
-	private matches(forms: ReadonlyArray<SoverixWordFilterText>, limit: number): Array<SoverixWordFilterMatch> {
+	private matches(
+		forms: ReadonlyArray<SoverixWordFilterText>,
+		limit: number,
+		entries: ReadonlyArray<CompiledEntry> = this.entries,
+	): Array<SoverixWordFilterMatch> {
 		const matches: Array<SoverixWordFilterMatch> = [];
-		for (const {entry, action, timeoutMinutes, raw, patterns} of this.entries) {
+		for (const {entry, action, timeoutMinutes, raw, patterns} of entries) {
 			const hit = forms.find(({form, text}) =>
 				raw
 					? form === 'raw' && rawIncludes(text, patterns[0]!, entry.mode)

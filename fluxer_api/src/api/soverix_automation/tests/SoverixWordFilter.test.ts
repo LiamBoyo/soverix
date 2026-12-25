@@ -223,7 +223,7 @@ describe('Soverix word filter', () => {
 		expect((await send('szar')).response.status).toBe(200);
 	});
 
-	test('writes masked log messages as the system account, without the text and without a ping', async () => {
+	test('writes log messages as the system account, without the text, a ping or a word that everyone could read', async () => {
 		const log = (await createChannel(harness, owner.token, guildId, 'log')).id;
 		await save({log_channel_id: log, add: [word('szar'), word('alma', 'word', 'log')]});
 		expect(await isBlocked(send('titkos szar szöveg'))).toBe(true);
@@ -231,8 +231,8 @@ describe('Soverix word filter', () => {
 		expect(passed.response.status).toBe(200);
 		await vi.waitFor(() => expect(logJobs()).toHaveLength(2));
 		const jobs = logJobs();
-		expect(JSON.stringify(jobs)).not.toMatch(/titkos|szar|piros|alma/u);
-		expect(jobs[0]).toMatchObject({rule: 's**r', action: 'block', message_id: null});
+		expect(JSON.stringify(jobs)).not.toMatch(/titkos|szöveg|piros/u);
+		expect(jobs[0]).toMatchObject({rule: 's**r', full_rule: 'szar', found: 'szar', action: 'block', message_id: null});
 		expect(jobs[1]).toMatchObject({rule: 'a**a', action: 'log', message_id: passed.json.id});
 
 		const users = getUserRepository();
@@ -246,6 +246,8 @@ describe('Soverix word filter', () => {
 		expect(first!.content).toContain(`Csatorna: <#${channelId}>`);
 		expect(first!.content).toContain('Szabály: `s**r` (pontos szó)');
 		expect(first!.content).toContain('üzenet blokkolva');
+		// @everyone can read this channel.
+		expect(rows.map(({content}) => content).join()).not.toMatch(/szar|alma|Találat/u);
 		expect(second!.content).toContain('csak naplózva');
 		expect(second!.content).toContain(`/channels/${guildId}/${channelId}/${passed.json.id}`);
 	});

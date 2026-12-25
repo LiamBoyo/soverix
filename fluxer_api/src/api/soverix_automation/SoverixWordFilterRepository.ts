@@ -40,6 +40,7 @@ const SWITCH_KEY = 'word_filter_enabled';
 
 const DEFAULTS: Omit<SoverixWordFilterSettings, 'enabled'> = {
 	log_channel_id: null,
+	log_full_words: true,
 	action: 'block',
 	timeout_minutes: SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES,
 	escalation: SOVERIX_WORD_FILTER_DEFAULT_ESCALATION,

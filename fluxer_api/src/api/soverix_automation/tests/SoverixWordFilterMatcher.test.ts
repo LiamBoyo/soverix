@@ -230,4 +230,40 @@ describe('Soverix word filter matcher', () => {
 		expect(filter.find(['alma'])?.timeoutMinutes).toBe(30);
 		expect(filter.find(['alma', 'korte'])?.timeoutMinutes).toBe(600);
 	});
+
+	test.each<[string, SoverixWordFilterMode, string, string]>([
+		['szar', 'word', 'ez egy nagy sz4r, komolyan', 'sz4r'],
+		['szar', 'word', 'jó,sz**a**r!nem', 'sz**a**r'],
+		['szar', 'word', 'na ez s z a r volt', 's z a r'],
+		['szar', 'word', 'ez s.z.a.r volt', 's.z.a.r'],
+		['kurv', 'prefix', 'azok a KURVÁK mind', 'KURVÁK'],
+		['fasz', 'word', 'te faaasz és még egy fasz', 'faaasz'],
+		['csúnya szó', 'word', 'milyen csúnya   szó ez', 'csúnya szó'],
+		['c++', 'word', 'a c++ nyelv', 'c++'],
+		['szar', 'word', 'nézd <:szar:123456> itt', ':szar:'],
+		['szar', 'word', 'sz\u200bar ember', 'szar'],
+	])('the excerpt of %s (%s) in "%s" is "%s"', (text, mode, message, expected) => {
+		const filter = matcher([[text, mode]]);
+		expect(filter.excerpt(filter.find(['szia', message])!)).toBe(expected);
+	});
+
+	test('the excerpt is the part that broke the rule, not an allowed word', () => {
+		const filter = matcher([['szar', 'contains']], {allowed: ['szarvas']});
+		expect(filter.excerpt(filter.find(['titkos szarvas és leszarom'])!)).toBe('leszarom');
+	});
+
+	test('the excerpt is never longer than 50 characters', () => {
+		const filter = matcher([['szar', 'contains']]);
+		const found = filter.excerpt(filter.find([`eleje ${'x'.repeat(80)}szar vége`])!)!;
+		expect(Array.from(found)).toHaveLength(50);
+		expect(found.endsWith('\u2026')).toBe(true);
+	});
+
+	test('the excerpt of a long message is fast', () => {
+		const filter = matcher(Array.from({length: 500}, (_, index): Entry => [`szo${index}x`]));
+		const found = filter.find([`${'lorem ipsum '.repeat(160)}szo499x ${'dolor sit '.repeat(190)}`])!;
+		const start = performance.now();
+		expect(filter.excerpt(found)).toBe('szo499x');
+		expect(performance.now() - start).toBeLessThan(200);
+	});
 });

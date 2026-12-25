@@ -44,6 +44,7 @@ export type SoverixWordFilterEscalation = z.infer<typeof Escalation>;
 export const SoverixWordFilterUpdateRequest = z.object({
 	enabled: z.boolean(),
 	log_channel_id: SnowflakeType.nullable(),
+	log_full_words: z.boolean().optional(),
 	action: z.enum(SOVERIX_WORD_FILTER_ACTIONS),
 	timeout_minutes: TimeoutMinutes.optional(),
 	escalation: Escalation.optional(),
@@ -95,6 +96,8 @@ export interface SoverixWordFilterAllowedWord {
 export interface SoverixWordFilterSettings {
 	enabled: boolean;
 	log_channel_id: string | null;
+	/** The log shows the rule and what it found. Both stay masked where @everyone can read the log. */
+	log_full_words: boolean;
 	action: SoverixWordFilterAction;
 	/** For every timeout rule without a length of its own. */
 	timeout_minutes: number;

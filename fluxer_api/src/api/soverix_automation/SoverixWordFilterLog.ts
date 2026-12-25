@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createChannelID, createGuildID, createMessageID, createUserID} from '@app/api/BrandedTypes';
+import {
+	type ChannelID,
+	createChannelID,
+	createGuildID,
+	createMessageID,
+	createUserID,
+	type GuildID,
+} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
+import {SYSTEM_USER_ID} from '@app/api/constants/Core';
+import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import {getChannelRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
-import {findSoverixAutomationChannel} from '@app/api/soverix_automation/SoverixAutomationChannels';
+import {
+	canEveryoneViewSoverixChannel,
+	findSoverixAutomationChannel,
+	getSoverixEveryonePermissions,
+} from '@app/api/soverix_automation/SoverixAutomationChannels';
 import {sendSoverixAutomationMessage} from '@app/api/soverix_automation/SoverixAutomationSender';
 import {
 	soverixWordFilterSettings,
@@ -19,7 +32,11 @@ import {
 import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
-/* The worker writes the log. The text of the message is never in the job or in the log, and the rule is masked. */
+/*
+ * The worker writes the log. The text of the message is never in the job or in the log, only the word that broke the
+ * rule. It is masked when the community asks for that, when @everyone can read the log channel, or when the phrase bans
+ * of the instance forbid the word. System messages go through neither filter, so an entry is never lost.
+ */
 
 export interface SoverixWordFilterLogPayload {
 	guild_id: string;
@@ -29,6 +46,10 @@ export interface SoverixWordFilterLogPayload {
 	message_id: string | null;
 	/** Masked. */
 	rule: string;
+	/** Both are missing when the community wants masked words, and in a job of an older API. */
+	full_rule?: string;
+	/** The part of the message that broke the rule. */
+	found?: string | null;
 	mode: SoverixWordFilterMode;
 	action: SoverixWordFilterAction;
 	edited: boolean;
@@ -43,6 +64,7 @@ const TEXTS = {
 		title: 'Word filter',
 		channel: 'Channel',
 		rule: 'Rule',
+		found: 'Found',
 		action: 'Action',
 		message: 'Message',
 		word: 'whole word',
@@ -65,6 +87,7 @@ const TEXTS = {
 		title: 'Szófigyelő',
 		channel: 'Csatorna',
 		rule: 'Szabály',
+		found: 'Találat',
 		action: 'Intézkedés',
 		message: 'Üzenet',
 		word: 'pontos szó',
@@ -84,6 +107,28 @@ const TEXTS = {
 		last: 'A tag további találatai egy percig nem kerülnek a naplóba.',
 	},
 } as const;
+
+/** Inline code that cannot be left, with nothing in it that looks like a mention. */
+function toCode(text: string): string {
+	const plain = text.replace(/\p{C}/gu, '').replace(/\s+/gu, ' ').replaceAll('`', "'").trim();
+	return `\`${plain.replace(/[@<]/gu, '$&\u200b')}\``;
+}
+
+/** Whether the phrase bans or the link bans of the instance forbid the text. */
+function isBanned(text: string, guildId: GuildID, channelId: ChannelID): boolean {
+	try {
+		contentModerationService.scanText(text, {
+			userId: SYSTEM_USER_ID,
+			guildId,
+			channelId,
+			messageId: null,
+			surface: 'message_content',
+		});
+		return false;
+	} catch {
+		return true;
+	}
+}
 
 function describeAction(texts: (typeof TEXTS)['en' | 'hu'], payload: SoverixWordFilterLogPayload): string {
 	if (payload.action === 'log') return texts.log;
@@ -105,7 +150,7 @@ export async function sendSoverixWordFilterLog(
 ): Promise<boolean> {
 	const guildId = createGuildID(BigInt(payload.guild_id));
 	const row = await wordFilters.get(guildId);
-	const {log_channel_id: logChannelId, enabled} = soverixWordFilterSettings(row);
+	const {log_channel_id: logChannelId, log_full_words: fullWords, enabled} = soverixWordFilterSettings(row);
 	if (!row || !enabled || !logChannelId) return false;
 	const logChannel = await findSoverixAutomationChannel(guildId, createChannelID(BigInt(logChannelId)));
 	if (!logChannel) return false;
@@ -117,10 +162,18 @@ export async function sendSoverixWordFilterLog(
 	// The language of whoever set the filter up: a community has none of its own.
 	const texts = TEXTS[editor?.locale?.startsWith('hu') ? 'hu' : 'en'];
 	const name = author ? ` (${escapeSoverixAutomationName(author.username)})` : '';
+	const isPublic = canEveryoneViewSoverixChannel(logChannel, guildId, await getSoverixEveryonePermissions(guildId));
+	const full =
+		fullWords &&
+		!isPublic &&
+		payload.full_rule !== undefined &&
+		![payload.full_rule, payload.found].some((text) => text && isBanned(text, guildId, logChannel.id));
+	const rule = full ? payload.full_rule! : payload.rule;
 	const lines = [
 		`**${texts.title}** · <@${payload.user_id}>${name}`,
 		`${texts.channel}: <#${payload.channel_id}>`,
-		`${texts.rule}: \`${payload.rule.replaceAll('`', "'")}\` (${texts[payload.mode]})`,
+		`${texts.rule}: ${toCode(rule)} (${texts[payload.mode]})`,
+		...(full && payload.found ? [`${texts.found}: ${toCode(payload.found)}`] : []),
 		`${texts.action}: ${describeAction(texts, payload)}`,
 	];
 	if (payload.message_id) {

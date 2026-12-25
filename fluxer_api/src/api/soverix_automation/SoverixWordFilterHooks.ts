@@ -89,7 +89,10 @@ async function isModerator({hasPermission}: AuthorChannel): Promise<boolean> {
 	return (await hasPermission(Permissions.MANAGE_MESSAGES)) || (await hasPermission(Permissions.MANAGE_GUILD));
 }
 
-async function enqueueLog(payload: SoverixWordFilterLogPayload): Promise<void> {
+async function enqueueLog(
+	payload: SoverixWordFilterLogPayload,
+	fullWords: () => Pick<SoverixWordFilterLogPayload, 'full_rule' | 'found'>,
+): Promise<void> {
 	try {
 		const {getKVClient, getWorkerService} = await import('@app/api/middleware/ServiceRegistry');
 		const kv = getKVClient();
@@ -100,7 +103,7 @@ async function enqueueLog(payload: SoverixWordFilterLogPayload): Promise<void> {
 		if (count > LOG_PER_WINDOW && payload.outcome?.timeout !== 'applied') return;
 		await getWorkerService().addJob(
 			'soverixWordFilterLog',
-			{...payload, last: count === LOG_PER_WINDOW},
+			{...payload, ...fullWords(), last: count === LOG_PER_WINDOW},
 			{runAt: new Date(Date.now() + LOG_DELAY_MS)},
 		);
 	} catch (error) {
@@ -130,19 +133,24 @@ async function check({user, authChannel, messageId, edited, nonce, texts}: Filte
 			outcome = await sanctions.applySoverixWordFilterSanction(guildId, user.id, match, filter.settings.escalation);
 		}
 		if (filter.settings.log_channel_id) {
-			void enqueueLog({
-				guild_id: guild.id,
-				channel_id: channel.id.toString(),
-				user_id: user.id.toString(),
-				// A blocked new message never exists.
-				message_id: blocked && !edited ? null : (messageId?.toString() ?? null),
-				rule: maskSoverixWord(match.entry.text),
-				mode: match.entry.mode,
-				action: match.action,
-				edited,
-				outcome,
-				last: false,
-			});
+			const fullWords = () =>
+				filter.settings.log_full_words ? {full_rule: match.entry.text, found: filter.matcher.excerpt(match)} : {};
+			void enqueueLog(
+				{
+					guild_id: guild.id,
+					channel_id: channel.id.toString(),
+					user_id: user.id.toString(),
+					// A blocked new message never exists.
+					message_id: blocked && !edited ? null : (messageId?.toString() ?? null),
+					rule: maskSoverixWord(match.entry.text),
+					mode: match.entry.mode,
+					action: match.action,
+					edited,
+					outcome,
+					last: false,
+				},
+				fullWords,
+			);
 		}
 	} catch (error) {
 		if (error instanceof SoverixWordFilterBlockedError) throw error;

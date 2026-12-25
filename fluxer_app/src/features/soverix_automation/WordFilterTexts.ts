@@ -100,8 +100,17 @@ export const WORD_FILTER_TEXTS = {
 	wordsUnknown: {en: 'Deleted', hu: 'Törölt'},
 	wordsLog: {en: 'Log channel', hu: 'Naplócsatorna'},
 	wordsLogNote: {
-		en: 'The Soverix system account writes here who, where and which rule, with the word masked (k***a). The text of the message is not stored.',
-		hu: 'A Soverix rendszerfiók ide írja ki, hogy ki, hol és melyik szabállyal akadt fenn, a szót kitakarva (k***a). Az üzenet szövegét nem tároljuk.',
+		en: 'The Soverix system account writes here who, where, which rule and the word that broke it. The rest of the message is not stored.',
+		hu: 'A Soverix rendszerfiók ide írja ki, hogy ki, hol, melyik szabállyal és melyik szóval akadt fenn. Az üzenet többi részét nem tároljuk.',
+	},
+	wordsLogFull: {en: 'Show the full word in the log', hu: 'Teljes szó megjelenítése a naplóban'},
+	wordsLogFullNote: {
+		en: 'Turned off, the log shows only k***a. The word stays masked too when @everyone can view the log channel, or when it is forbidden on the whole instance. The audit log always masks it.',
+		hu: 'Kikapcsolva csak ennyi látszik: k***a. Akkor is kitakarva marad, ha a naplócsatornát az @everyone látja, vagy ha a szó az egész példányon tiltott. Az audit logban mindig kitakarjuk.',
+	},
+	wordsWarn_log_public_masked: {
+		en: 'The words are masked in the log, because @everyone may view the log channel. To see the full words, take the permission to view the channel away from @everyone.',
+		hu: 'A naplóban a szavak kitakarva jelennek meg, mert a naplócsatornát az @everyone láthatja. Ha a teljes szót szeretnéd látni, vedd el az @everyone rangtól a csatorna megtekintésének jogát.',
 	},
 	wordsWarn_log_missing: {
 		en: 'Nothing is logged: the log channel was deleted. Choose another one.',
@@ -195,6 +204,14 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'A szófigyelő naplócsatornája ez lett: {channel}',
 	},
 	audit_words_log_none: {en: 'Removed the word filter log channel', hu: 'Törölte a szófigyelő naplócsatornáját'},
+	audit_words_full_on: {
+		en: 'The word filter log shows the full words',
+		hu: 'A szófigyelő naplójában a teljes szó látszik',
+	},
+	audit_words_full_off: {
+		en: 'The word filter log masks the words',
+		hu: 'A szófigyelő naplójában a szavak kitakarva látszanak',
+	},
 	audit_words_action_block: {
 		en: 'The word filter blocks messages by default',
 		hu: 'A szófigyelő alapból blokkolja az üzeneteket',

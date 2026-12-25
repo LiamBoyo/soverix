@@ -42,6 +42,8 @@ export const SOVERIX_WORD_FILTER_TEST_MAX_LENGTH = 4000;
 /** A shorter prefix or part of a word would stop too many ordinary words. */
 export const SOVERIX_WORD_FILTER_PARTIAL_MIN_LENGTH = 3;
 
+/** The part of a message that the log shows. */
+export const SOVERIX_WORD_FILTER_EXCERPT_MAX_LENGTH = 50;
 /** Four weeks. */
 export const SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES = 28 * 24 * 60;
 export const SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES = 60;
@@ -81,6 +83,7 @@ export const SoverixWordFilterErrorCodes = {
 export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	enabled: 'soverix_words_enabled',
 	log_channel_id: 'soverix_words_log_channel_id',
+	log_full_words: 'soverix_words_log_full_words',
 	action: 'soverix_words_action',
 	timeout_minutes: 'soverix_words_timeout_minutes',
 	/** `on 3/24/60`: warnings, hours, minutes. */
