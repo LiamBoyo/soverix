@@ -45,8 +45,12 @@ export const actionOptions = (timeout: boolean) =>
 		value: action as string,
 		label: automationText(`wordsAction_${action}`),
 	}));
-const entryActionOptions = (timeout: boolean) => [
-	{value: DEFAULT_ACTION, label: automationText('wordsAction_default')},
+/** The default is spelled out: an action of its own is stronger than what is chosen for all words. */
+const entryActionOptions = (timeout: boolean, byDefault: SoverixWordFilterAction) => [
+	{
+		value: DEFAULT_ACTION,
+		label: `${automationText('wordsAction_default')} (${automationText(`wordsAction_${byDefault}`)})`,
+	},
 	...actionOptions(timeout),
 ];
 const entryTimeoutOptions = (value: number | null) => [
@@ -166,7 +170,7 @@ export const WordFilterList: React.FC<WordFilterListProps & {canTimeOut: boolean
 						/>
 						<Combobox
 							value={action}
-							options={entryActionOptions(canTimeOut)}
+							options={entryActionOptions(canTimeOut, draft.action)}
 							onChange={setAction}
 							aria-label={automationText('wordsDefaultAction')}
 							isSearchable={false}
@@ -227,7 +231,7 @@ export const WordFilterList: React.FC<WordFilterListProps & {canTimeOut: boolean
 						/>
 						<Combobox
 							value={(entry.action ?? DEFAULT_ACTION) as string}
-							options={entryActionOptions(canTimeOut || entry.action === 'timeout')}
+							options={entryActionOptions(canTimeOut || entry.action === 'timeout', draft.action)}
 							onChange={(value) => change(entry.id, {action: toAction(value)})}
 							aria-label={`${automationText('wordsDefaultAction')}: ${entry.text}`}
 							isSearchable={false}

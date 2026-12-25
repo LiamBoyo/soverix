@@ -18,6 +18,7 @@ import {
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import type {SoverixWordFilterMatch} from '@app/api/soverix_automation/SoverixWordFilterMatcher';
+import {rememberSoverixTimeout} from '@app/api/soverix_automation/SoverixWordFilterTimeouts';
 import {addSoverixWarning, clearSoverixWarnings} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -71,6 +72,7 @@ export async function timeOutSoverixMember(
 	});
 	if (typeof change === 'string') return change;
 	const {member, updated} = change;
+	await rememberSoverixTimeout(guildId, userId, until);
 	try {
 		// The timeout is stored. What follows only tells others about it.
 		await new GuildMemberEventService(getGatewayService(), getUserCacheService()).dispatchGuildMemberUpdate({

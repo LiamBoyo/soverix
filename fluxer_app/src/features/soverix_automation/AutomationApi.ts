@@ -17,6 +17,7 @@ import type {
 	SoverixWordFilterResponse,
 	SoverixWordFilterTestBody,
 	SoverixWordFilterTestResponse,
+	SoverixWordFilterTimeoutsPage,
 	SoverixWordFilterUpdateBody,
 	SoverixWordFilterWarningsPage,
 	SoverixWordFilterWarningsResetResponse,
@@ -52,6 +53,8 @@ export const AutomationApi = {
 		).body,
 	warnings: async (guildId: string, page: number) =>
 		(await http.get<SoverixWordFilterWarningsPage>(`${guildPath(guildId)}/word-filter/warnings?page=${page}`)).body,
+	timeouts: async (guildId: string, page: number) =>
+		(await http.get<SoverixWordFilterTimeoutsPage>(`${guildPath(guildId)}/word-filter/timeouts?page=${page}`)).body,
 	memberWarnings: async (guildId: string, userId: string) =>
 		(await http.get<SoverixWordFilterMemberWarnings>(`${guildPath(guildId)}/word-filter/warnings/${userId}`)).body,
 	resetWarnings: async (guildId: string, userId: string) =>

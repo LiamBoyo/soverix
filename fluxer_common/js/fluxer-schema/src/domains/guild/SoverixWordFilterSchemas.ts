@@ -164,6 +164,24 @@ export interface SoverixWordFilterWarningsResetResponse {
 	cleared: number;
 }
 
+/** A member whom the word filter timed out, while the timeout runs. */
+export interface SoverixWordFilterTimedOutMember {
+	user_id: string;
+	/** null: the account is gone. */
+	user: UserPartialResponse | null;
+	/** The end as it is now: a moderator may have changed it. */
+	until: string;
+	/** Whether the reader may end it. */
+	removable: boolean;
+}
+
+export interface SoverixWordFilterTimeoutsPage {
+	total: number;
+	page: number;
+	pages: number;
+	members: Array<SoverixWordFilterTimedOutMember>;
+}
+
 export interface SoverixWordFilterTestMatch {
 	text: string;
 	mode: SoverixWordFilterMode;

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/soverix_automation/Automation.module.css';
-import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
+import {AutomationApi} from '@app/features/soverix_automation/AutomationApi';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {usePages} from '@app/features/soverix_automation/UsePages';
 import {warningLines, warningsResetModal} from '@app/features/soverix_automation/WordFilterWarningsReset';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -11,18 +12,14 @@ import {Pagination} from '@app/features/ui/components/Pagination';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {formatUserTag} from '@app/features/user/utils/UserTagUtils';
-import type {
-	SoverixWordFilterWarnedMember,
-	SoverixWordFilterWarningsPage,
-} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
+import type {SoverixWordFilterWarnedMember} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useRef, useState} from 'react';
 
 const PAGE_SLOTS = 7;
 
-const nameOf = ({user, user_id}: SoverixWordFilterWarnedMember) => {
+export const nameOf = ({user, user_id}: Pick<SoverixWordFilterWarnedMember, 'user' | 'user_id'>) => {
 	if (!user) return `${automationText('wordsWarningsUnknown')} (${user_id})`;
 	const tag = NicknameUtils.formatTagForStreamerMode(formatUserTag(user));
 	return `${NicknameUtils.getDisplayName(user)} (${tag})`;
@@ -31,35 +28,7 @@ const nameOf = ({user, user_id}: SoverixWordFilterWarnedMember) => {
 /** The members whose warnings still count, with a reset for each. */
 export const WordFilterWarnings: React.FC<{guildId: string; allowed: boolean}> = observer(({guildId, allowed}) => {
 	useLingui();
-	const [shown, setShown] = useState<SoverixWordFilterWarningsPage | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
-	// Only the answer to the last question counts.
-	const question = useRef(0);
-	const load = useCallback(
-		async (page: number) => {
-			const current = ++question.current;
-			setLoading(true);
-			try {
-				const loaded = await AutomationApi.warnings(guildId, page);
-				if (question.current !== current) return;
-				setShown(loaded);
-				setError(null);
-			} catch (failure) {
-				if (question.current === current) setError(automationErrorText(failure));
-			} finally {
-				if (question.current === current) setLoading(false);
-			}
-		},
-		[guildId],
-	);
-	useEffect(() => {
-		if (allowed) void load(1);
-		return () => {
-			question.current++;
-		};
-	}, [allowed, load]);
-	const reload = () => void load(shown?.page ?? 1);
+	const {shown, error, loading, load, reload} = usePages(guildId, AutomationApi.warnings, allowed);
 	return (
 		<div className={styles.test} data-flx="soverix-automation.word-filter-warnings.section">
 			<h3 className={styles.cardTitle} data-flx="soverix-automation.word-filter-warnings.title">

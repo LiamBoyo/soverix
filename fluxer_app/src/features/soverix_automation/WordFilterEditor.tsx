@@ -17,7 +17,9 @@ import {
 } from '@app/features/soverix_automation/WordFilterList';
 import {WordFilterSanctions} from '@app/features/soverix_automation/WordFilterSanctions';
 import {WordFilterTest} from '@app/features/soverix_automation/WordFilterTest';
+import {WordFilterTimeouts} from '@app/features/soverix_automation/WordFilterTimeouts';
 import {WordFilterWarnings} from '@app/features/soverix_automation/WordFilterWarnings';
+import {Button} from '@app/features/ui/button/Button';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -51,6 +53,7 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 		);
 	}
 	const canTimeOut = Permission.can(Permissions.MODERATE_MEMBERS, {guildId});
+	const ownActions = draft.entries.filter(({action}) => action !== null).length;
 	const patch = (values: Partial<WordFilterDraft>) => change((current) => ({...current, ...values}));
 	const exemption = (key: 'exempt_role_ids' | 'exempt_channel_ids', all: ReadonlyArray<LinkableChannel>) => {
 		const ids = draft[key];
@@ -115,6 +118,28 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 				disabled={disabled}
 				data-flx="soverix-automation.word-filter-editor.action"
 			/>
+			{ownActions > 0 && (
+				<div className={styles.row} data-flx="soverix-automation.word-filter-editor.own-actions">
+					<div className={styles.notice} role="note" data-flx="soverix-automation.word-filter-editor.own-actions-note">
+						{`${automationText('wordsOwnAction')} ${ownActions}`}
+					</div>
+					<Button
+						variant="secondary"
+						small
+						fitContent
+						onClick={() =>
+							change((current) => ({
+								...current,
+								entries: current.entries.map((entry) => ({...entry, action: null, timeout_minutes: null})),
+							}))
+						}
+						disabled={disabled}
+						data-flx="soverix-automation.word-filter-editor.own-actions-reset"
+					>
+						{automationText('wordsOwnActionReset')}
+					</Button>
+				</div>
+			)}
 			<WordFilterSanctions
 				draft={draft}
 				canTimeOut={canTimeOut}
@@ -128,6 +153,11 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 				key={JSON.stringify(saved.escalation)}
 				allowed={canTimeOut}
 				data-flx="soverix-automation.word-filter-editor.warnings"
+			/>
+			<WordFilterTimeouts
+				guildId={guildId}
+				allowed={canTimeOut}
+				data-flx="soverix-automation.word-filter-editor.timeouts"
 			/>
 			<Switch
 				label={automationText('wordsAccents')}

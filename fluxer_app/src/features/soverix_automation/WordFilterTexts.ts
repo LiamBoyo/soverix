@@ -17,6 +17,11 @@ export const WORD_FILTER_TEXTS = {
 	wordsAction_warn: {en: 'Block it and warn the member', hu: 'Blokkolás és figyelmeztetés'},
 	wordsAction_timeout: {en: 'Block it and time out the member', hu: 'Blokkolás és ideiglenes korlátozás'},
 	wordsAction_log: {en: 'Only log it', hu: 'Csak naplózás'},
+	wordsOwnAction: {
+		en: 'Words with an action of their own, this does not apply to them:',
+		hu: 'Saját intézkedésű szavak, rájuk ez nem vonatkozik:',
+	},
+	wordsOwnActionReset: {en: 'Use the default action for all', hu: 'Mindegyik kövesse az alapértelmezettet'},
 	wordsAction_default: {en: 'Default action', hu: 'Alapértelmezett intézkedés'},
 	wordsSanctions: {en: 'Warnings and timeouts', hu: 'Figyelmeztetés és ideiglenes korlátozás'},
 	wordsSanctionsNote: {
@@ -61,6 +66,27 @@ export const WORD_FILTER_TEXTS = {
 	wordsWarningsEndOne: {en: 'Ends:', hu: 'Lejár:'},
 	wordsWarningsUnknown: {en: 'Deleted account', hu: 'Törölt fiók'},
 	wordsWarningsMenu: {en: 'Warnings', hu: 'Figyelmeztetések'},
+	wordsTimeouts: {en: 'Timed out right now', hu: 'Jelenleg korlátozva'},
+	wordsTimeoutsNote: {
+		en: 'Members whom the word filter timed out. Who was timed out by a moderator is not listed here.',
+		hu: 'Azok a tagok, akiket a szófigyelő korlátozott. Akit egy moderátor korlátozott, az itt nem szerepel.',
+	},
+	wordsTimeoutsLocked: {
+		en: 'You need the permission to time out members to see who is timed out.',
+		hu: 'A korlátozott tagokat csak az láthatja, akinek a tagok ideiglenes korlátozásához van joga.',
+	},
+	wordsTimeoutsEmpty: {en: 'Nobody is timed out by the word filter.', hu: 'A szófigyelő most senkit nem korlátoz.'},
+	wordsTimeoutsUntil: {en: 'Timed out until:', hu: 'Korlátozva eddig:'},
+	wordsTimeoutsRemove: {en: 'Remove timeout', hu: 'Korlátozás feloldása'},
+	wordsTimeoutsRemoveNote: {
+		en: 'The member can write, react and join voice channels again at once. The audit log records who removed the timeout.',
+		hu: 'A tag azonnal újra írhat, reagálhat és beléphet a hangcsatornákba. Az audit log rögzíti, hogy ki oldotta fel a korlátozást.',
+	},
+	wordsTimeoutsRemoved: {en: 'Timeout removed.', hu: 'A korlátozás feloldva.'},
+	wordsTimeoutsRemoveFailed: {
+		en: 'The timeout could not be removed. Refresh the list, and check that the role of the member is below yours.',
+		hu: 'A korlátozást nem sikerült feloldani. Frissítsd a listát, és nézd meg, hogy a tag rangja a tiéd alatt van-e.',
+	},
 	wordsReset: {en: 'Reset', hu: 'Nullázás'},
 	wordsResetTitle: {en: 'Reset the warnings', hu: 'Figyelmeztetések nullázása'},
 	wordsResetNote: {

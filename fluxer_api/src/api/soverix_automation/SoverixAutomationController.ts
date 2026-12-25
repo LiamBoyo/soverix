@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createGuildID, createUserID, type GuildID} from '@app/api/BrandedTypes';
+import {createGuildID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {
@@ -23,6 +24,7 @@ import {
 	testSoverixWordFilter,
 	updateSoverixWordFilter,
 } from '@app/api/soverix_automation/SoverixWordFilterService';
+import {listSoverixTimeouts} from '@app/api/soverix_automation/SoverixWordFilterTimeouts';
 import {
 	getSoverixMemberWarnings,
 	listSoverixWarnings,
@@ -193,6 +195,35 @@ export function SoverixAutomationController(app: HonoApp) {
 			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
 			const {escalation} = await getSoverixWordFilter(guildId);
 			return ctx.json(await listSoverixWarnings(guildId, ctx.req.valid('query').page, escalation));
+		},
+	);
+	// Ending a timeout is the member update of upstream. This only tells whether that would be allowed.
+	app.get(
+		'/guilds/:guild_id/soverix-automation/word-filter/timeouts',
+		RateLimitMiddleware(WARNINGS_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('query', SoverixWordFilterWarningsQuery),
+		async (ctx) => {
+			await assertSoverixWordFilterEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			const userId = ctx.get('user').id;
+			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+			await auth.checkPermission(Permissions.MODERATE_MEMBERS);
+			const canRemove = async (targetId: UserID) => {
+				if (targetId === userId) return false;
+				const permissions = await getGatewayService().getUserPermissions({guildId, userId: targetId});
+				if ((permissions & Permissions.ADMINISTRATOR) !== 0n) return false;
+				return await auth.checkTargetMember(targetId).then(
+					() => true,
+					(error) => {
+						if (error instanceof MissingPermissionsError) return false;
+						throw error;
+					},
+				);
+			};
+			return ctx.json(await listSoverixTimeouts(guildId, ctx.req.valid('query').page, canRemove));
 		},
 	);
 	app.get(
