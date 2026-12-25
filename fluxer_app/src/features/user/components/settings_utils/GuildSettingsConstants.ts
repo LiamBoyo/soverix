@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
+import {automationDescriptor} from '@app/features/soverix_automation/AutomationMessages';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
 import {GUILD_TAG_TAB_DESCRIPTOR} from '@app/features/soverix_guild_tags/GuildTagMessages';
 import {
@@ -19,6 +21,7 @@ import {
 	type IconWeight,
 	LinkIcon,
 	ProhibitIcon,
+	RobotIcon,
 	ShieldIcon,
 	SmileyIcon,
 	StickerIcon,
@@ -103,7 +106,8 @@ export type GuildSettingsTabType =
 	| 'members'
 	| 'invites'
 	| 'bans'
-	| 'soverix_tag';
+	| 'soverix_tag'
+	| 'soverix_automation';
 export type GuildSettingsTabCategories =
 	| 'guild_settings'
 	| 'expressions'
@@ -153,6 +157,13 @@ const GUILD_SETTINGS_TABS_DESCRIPTORS: Array<GuildSettingsTabDescriptor> = [
 		category: 'guild_settings',
 		label: MODERATION_DESCRIPTOR,
 		icon: HammerIcon,
+		permission: Permissions.MANAGE_GUILD,
+	},
+	{
+		type: 'soverix_automation',
+		category: 'guild_settings',
+		label: automationDescriptor('tabLabel'),
+		icon: RobotIcon,
 		permission: Permissions.MANAGE_GUILD,
 	},
 	{
@@ -268,10 +279,12 @@ export function formatGuildSettingsPath(i18n: I18n, tabType: GuildSettingsTabTyp
 }
 
 export const getGuildSettingsTabs = (i18n: I18n): Array<GuildSettingsTab> => {
-	return GUILD_SETTINGS_TABS_DESCRIPTORS.filter((tab) => tab.type !== 'soverix_tag' || GuildTagAccess.enabled).map(
-		(tab) => ({
-			...tab,
-			label: getGuildSettingsTabLabel(i18n, tab.type),
-		}),
-	);
+	return GUILD_SETTINGS_TABS_DESCRIPTORS.filter(
+		(tab) =>
+			(tab.type !== 'soverix_tag' || GuildTagAccess.enabled) &&
+			(tab.type !== 'soverix_automation' || AutomationAccess.enabled),
+	).map((tab) => ({
+		...tab,
+		label: getGuildSettingsTabLabel(i18n, tab.type),
+	}));
 };

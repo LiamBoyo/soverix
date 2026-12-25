@@ -83,6 +83,7 @@ const LANE_CONFIG = {
 			'favoritesGifMirror',
 			'favoritesSourcesGone',
 			'savedMessageIndex',
+			'soverixAutomationTick',
 			'soverixGuildTagSync',
 			'recordPublicStats',
 		] as const,

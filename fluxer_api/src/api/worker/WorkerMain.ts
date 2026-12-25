@@ -38,6 +38,7 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import {publicStatsAvailable} from '@app/api/public_stats/PublicStatsStore';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
+import {soverixAutomationRepository} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
@@ -122,6 +123,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	cron.upsert('soverixLevelVoiceTick', 'soverixLevelVoiceTick', {}, '0 * * * * *', {
 		ledger: false,
 		enabled: () => Config.voice.enabled,
+	});
+	cron.upsert('soverixAutomationTick', 'soverixAutomationTick', {}, '*/3 * * * * *', {
+		ledger: false,
+		enabled: () => soverixAutomationRepository.hasQueues(),
 	});
 	cron.upsert('syncStageRelays', 'syncStageRelays', {}, '*/5 * * * * *', {
 		ledger: false,

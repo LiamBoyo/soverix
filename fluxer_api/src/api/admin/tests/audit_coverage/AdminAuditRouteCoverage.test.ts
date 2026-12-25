@@ -30,6 +30,7 @@ import {ThreadAdminAuditCases} from '@app/api/admin/tests/audit_coverage/ThreadA
 import {UserAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserAdminAuditCases';
 import {UserWriteAdminAuditCases} from '@app/api/admin/tests/audit_coverage/UserWriteAdminAuditCases';
 import {VoiceAdminAuditCases} from '@app/api/admin/tests/audit_coverage/VoiceAdminAuditCases';
+import {SoverixAutomationAdminAuditCases} from '@app/api/soverix_automation/tests/SoverixAutomationAdminAuditCases';
 import {SoverixGuildTagAdminAuditCases} from '@app/api/soverix_guild_tags/tests/SoverixGuildTagAdminAuditCases';
 import {SoverixLevelAdminAuditCases} from '@app/api/soverix_levels/tests/SoverixLevelAdminAuditCases';
 import {SoverixTypingStyleAdminAuditCases} from '@app/api/soverix_typing_style/tests/SoverixTypingStyleAdminAuditCases';
@@ -59,6 +60,7 @@ const ALL_CASES = [
 	...PaymentDisputeAdminAuditCases,
 	...ReportAdminAuditCases,
 	...SearchAdminAuditCases,
+	...SoverixAutomationAdminAuditCases,
 	...SoverixGuildTagAdminAuditCases,
 	...SoverixLevelAdminAuditCases,
 	...SoverixTypingStyleAdminAuditCases,

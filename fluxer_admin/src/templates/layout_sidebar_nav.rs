@@ -264,6 +264,12 @@ pub const NAV_SECTIONS: &[NavSection] = &[
             ),
             item!("Badges", "/badges", "badges", [acl::BADGE_LIST]),
             item!(
+                "Automation",
+                "/soverix-automation",
+                "soverix-automation",
+                [acl::INSTANCE_CONFIG_VIEW]
+            ),
+            item!(
                 "Server Tags",
                 "/soverix-guild-tags",
                 "soverix-guild-tags",

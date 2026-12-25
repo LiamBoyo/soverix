@@ -2,6 +2,7 @@
 
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
+import {onSoverixAutomationGuildDeleted} from '@app/api/soverix_automation/SoverixAutomationHooks';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import type {SoverixGuildTagSyncPayload} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 
@@ -30,6 +31,7 @@ export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: User
 
 /** The guild is gone for good. The wearer rows stay until the job has cleared every wearer. */
 export async function onSoverixGuildDeleted(guildId: GuildID): Promise<void> {
+	await onSoverixAutomationGuildDeleted(guildId);
 	try {
 		if (!(await tags.getTag(guildId))) return;
 		await enqueueSoverixGuildTagSync({guildId: guildId.toString()});

@@ -11,6 +11,7 @@ import {GuildRoleController} from '@app/api/guild/controllers/GuildRoleControlle
 import {GuildSelfAssignableRoleController} from '@app/api/guild/controllers/GuildSelfAssignableRoleController';
 import {GuildStickerController} from '@app/api/guild/controllers/GuildStickerController';
 import {GuildVisitController} from '@app/api/guild/controllers/GuildVisitController';
+import {SoverixAutomationController} from '@app/api/soverix_automation/SoverixAutomationController';
 import {SoverixGuildTagController} from '@app/api/soverix_guild_tags/SoverixGuildTagController';
 import {SoverixLevelController} from '@app/api/soverix_levels/SoverixLevelController';
 import {SoverixTypingStyleController} from '@app/api/soverix_typing_style/SoverixTypingStyleController';
@@ -28,6 +29,7 @@ export function GuildController(app: HonoApp) {
 	GuildAuditLogController(app);
 	GuildDiscoveryController(app);
 	GuildVisitController(app);
+	SoverixAutomationController(app);
 	SoverixGuildTagController(app);
 	SoverixLevelController(app);
 	SoverixTypingStyleController(app);

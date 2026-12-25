@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	SOVERIX_AUTOMATION_TEXT_MAX_LENGTH,
+	type SoverixAutomationModule,
+} from '@fluxer/constants/src/SoverixAutomationConstants';
+import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {z} from 'zod';
+
+const MessageModuleRequest = z.object({
+	enabled: z.boolean(),
+	channel_id: SnowflakeType.nullable(),
+	text: z.string().trim().max(SOVERIX_AUTOMATION_TEXT_MAX_LENGTH),
+});
+
+/** A missing module stays as it is. */
+export const SoverixAutomationUpdateRequest = z.object({
+	welcome: MessageModuleRequest.optional(),
+	goodbye: MessageModuleRequest.optional(),
+});
+export type SoverixAutomationUpdateRequest = z.infer<typeof SoverixAutomationUpdateRequest>;
+/** What a client sends: snowflakes as strings. */
+export type SoverixAutomationUpdateBody = z.input<typeof SoverixAutomationUpdateRequest>;
+
+export interface SoverixAutomationMessageModule {
+	enabled: boolean;
+	channel_id: string | null;
+	text: string;
+}
+
+export interface SoverixAutomationWarning {
+	module: SoverixAutomationModule;
+	/**
+	 * channel_missing: the channel is gone or cannot hold messages, nothing is sent.
+	 * channel_hidden: @everyone cannot see the channel.
+	 * link_missing / link_hidden: the same for a channel the text links to.
+	 */
+	code: 'channel_missing' | 'channel_hidden' | 'link_missing' | 'link_hidden';
+	channel_id: string;
+}
+
+export interface SoverixAutomationSettingsResponse {
+	welcome: SoverixAutomationMessageModule;
+	goodbye: SoverixAutomationMessageModule;
+	warnings: Array<SoverixAutomationWarning>;
+}

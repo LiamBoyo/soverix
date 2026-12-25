@@ -104,6 +104,7 @@ import {
 	readTimestamp,
 	textPlaceholder,
 } from '@app/features/guild/utils/guild_tabs/audit_log/AuditLogValues';
+import {presentSoverixAutomation} from '@app/features/soverix_automation/AutomationAuditLog';
 import {
 	ContentWarningLevel,
 	GuildExplicitContentFilterTypes,
@@ -649,6 +650,7 @@ export function presentGuildUpdate(entry: GuildAuditLogEntryResponse): AuditLogD
 		),
 		presentOwnershipTransfer(entry, actor),
 		presentVanityUrl(entry, actor),
+		...presentSoverixAutomation(entry),
 	].filter((change): change is GuildChange => change !== null);
 	const onlySummary = changes.length === 1 ? changes[0].summary : null;
 	if (onlySummary !== null) return {summary: onlySummary, rows: [], blocks: []};

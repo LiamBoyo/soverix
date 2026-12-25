@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {createGuildID, type GuildID} from '@app/api/BrandedTypes';
+import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
+import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {
+	assertSoverixAutomationEnabled,
+	mapSoverixAutomationSettings,
+	updateSoverixAutomation,
+} from '@app/api/soverix_automation/SoverixAutomationService';
+import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
+import {Validator} from '@app/api/Validator';
+import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import {SoverixAutomationUpdateRequest} from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import type {Context} from 'hono';
+import {ms} from 'itty-time';
+
+const rateLimit = (bucket: string, limit: number, windowMs: number): RouteRateLimitConfig =>
+	({bucket, config: {limit, windowMs}}) as RouteRateLimitConfig;
+
+const READ_LIMIT = rateLimit('soverix:automation:read', 60, ms('10 seconds'));
+const WRITE_LIMIT = rateLimit('soverix:automation:update::guild_id', 10, ms('1 minute'));
+
+async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Promise<void> {
+	const {checkPermission} = await ctx.get('guildService').getGuildAuthenticated({userId: ctx.get('user').id, guildId});
+	await checkPermission(Permissions.MANAGE_GUILD);
+}
+
+/* No OpenAPI() metadata on purpose: openapi.json stays identical to upstream. */
+export function SoverixAutomationController(app: HonoApp) {
+	app.get('/soverix/automation/config', RateLimitMiddleware(READ_LIMIT), LoginRequired, async (ctx) =>
+		ctx.json({enabled: await automation.isEnabled()}),
+	);
+	app.get(
+		'/guilds/:guild_id/soverix-automation',
+		RateLimitMiddleware(READ_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixAutomationEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await mapSoverixAutomationSettings(guildId, await automation.getGuild(guildId)));
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/soverix-automation',
+		RateLimitMiddleware(WRITE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixAutomationUpdateRequest),
+		async (ctx) => {
+			await assertSoverixAutomationEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			const row = await ctx
+				.get('guildService')
+				.withUpdateLock(guildId, () => updateSoverixAutomation(guildId, ctx.get('user').id, ctx.req.valid('json')));
+			return ctx.json(await mapSoverixAutomationSettings(guildId, row));
+		},
+	);
+}

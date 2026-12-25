@@ -47,6 +47,10 @@ import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
+import {
+	onSoverixAutomationMemberJoined,
+	onSoverixAutomationMemberLeft,
+} from '@app/api/soverix_automation/SoverixAutomationHooks';
 import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
@@ -597,6 +601,7 @@ export class GuildMemberOperationsService {
 		if (sendJoinMessage && !(guild.systemChannelFlags & SystemChannelFlags.SUPPRESS_JOIN_NOTIFICATIONS)) {
 			await this.channelService.messages.system.sendJoinSystemMessage({guildId, userId});
 		}
+		if (sendJoinMessage) await onSoverixAutomationMemberJoined(guildMember, user);
 		const memberCount = syncedGuild?.memberCount ?? guild.memberCount + 1;
 		emitProductEvent('guild.member.joined', {
 			user_id: userId.toString(),
@@ -709,6 +714,7 @@ export class GuildMemberOperationsService {
 			await this.managedBotRoles.deleteManagedRolesForBot({guildId, botUserId: userId, actorId: userId});
 		}
 		emitGuildMemberRemoved({guildId, userId, actorId: null, kind: 'left'});
+		await onSoverixAutomationMemberLeft(leavingMember, user);
 	}
 
 	private async validateTimeout(params: {
