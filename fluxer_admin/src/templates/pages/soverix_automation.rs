@@ -23,6 +23,9 @@ pub struct AutomationAdminState {
     /// Missing in the answer of an API without the word filter.
     #[serde(default)]
     pub word_filter: bool,
+    /// Missing in the answer of an API without the automatic roles.
+    #[serde(default)]
+    pub auto_role: bool,
 }
 
 pub fn automation_page(
@@ -35,9 +38,10 @@ pub fn automation_page(
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let content = html! {
         div class="space-y-6" {
-            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages and a word filter that communities can turn on in their settings"))
+            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles and a word filter that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
+                (auto_role_card(config, settings, can_edit, csrf_token))
                 (word_filter_card(config, settings, can_edit, csrf_token))
             } @else {
                 (error_alert("Failed to load the automation settings"))
@@ -45,6 +49,41 @@ pub fn automation_page(
         }
     };
     admin_layout(config, auth, "Automation", SOVERIX_KEY, None, content)
+}
+
+fn auto_role_card(
+    config: &AdminConfig,
+    settings: &AutomationAdminState,
+    can_edit: bool,
+    csrf_token: &str,
+) -> Markup {
+    card_with_header(
+        "Automatic roles",
+        html! {
+            p class="mb-4 text-sm text-neutral-500" {
+                @if settings.auto_role {
+                    "Automatic roles are on. Communities can give new members a role after a wait, or after they accepted the rules. Turning it off pauses this and keeps the settings and the waiting members."
+                } @else {
+                    "Automatic roles are off. Communities do not see them, and nobody gets a role."
+                }
+            }
+            p class="mb-4 text-sm text-neutral-500" {
+                "Accepting the rules uses self-assignable roles. They have a switch of their own in the instance config."
+            }
+            @if settings.auto_role && !settings.enabled {
+                p class="mb-4 text-sm text-neutral-500" {
+                    "Automation is off, so automatic roles do nothing either."
+                }
+            }
+            @if can_edit {
+                form method="post" action={(config.base_path) "/soverix-automation/auto-role"} {
+                    (csrf_input(csrf_token))
+                    input type="hidden" name="enabled" value=(!settings.auto_role);
+                    @if settings.auto_role { (danger_button("Turn off")) } @else { (submit_button("Turn on")) }
+                }
+            }
+        },
+    )
 }
 
 fn word_filter_card(
@@ -109,11 +148,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_api_without_the_word_filter_counts_as_off() {
+    fn a_switch_the_api_does_not_know_counts_as_off() {
         let old: AutomationAdminState = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
-        assert!(old.enabled && !old.word_filter);
+        assert!(old.enabled && !old.word_filter && !old.auto_role);
         let new: AutomationAdminState =
-            serde_json::from_str(r#"{"enabled": false, "word_filter": true}"#).unwrap();
-        assert!(!new.enabled && new.word_filter);
+            serde_json::from_str(r#"{"enabled": false, "word_filter": true, "auto_role": true}"#)
+                .unwrap();
+        assert!(!new.enabled && new.word_filter && new.auto_role);
     }
 }

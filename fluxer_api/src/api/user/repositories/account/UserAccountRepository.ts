@@ -6,6 +6,7 @@ import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import {Logger} from '@app/api/Logger';
 import {User} from '@app/api/models/User';
+import {onSoverixAutoRoleEmailVerified} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
 import {
 	UserDataRepository,
 	type UserDeletionTransition,
@@ -136,7 +137,11 @@ export class UserAccountRepository {
 	}
 
 	async patchUpsert(userId: UserID, patchData: Partial<UserRow>, oldData?: UserRow | null): Promise<User> {
-		return this.patchAccount(userId, patchData, oldData);
+		const user = await this.patchAccount(userId, patchData, oldData);
+		if (patchData.email_verified === true && oldData?.email_verified !== true) {
+			await onSoverixAutoRoleEmailVerified(userId);
+		}
+		return user;
 	}
 
 	async compareAndSetFlags(user: User, flags: bigint): Promise<User | null> {

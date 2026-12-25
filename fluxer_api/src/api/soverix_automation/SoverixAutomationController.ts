@@ -15,6 +15,12 @@ import {
 	deleteSoverixAutomationTest,
 	sendSoverixAutomationTest,
 } from '@app/api/soverix_automation/SoverixAutomationTestMessage';
+import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
+import {
+	assertSoverixAutoRoleEnabled,
+	mapSoverixAutoRole,
+	updateSoverixAutoRole,
+} from '@app/api/soverix_automation/SoverixAutoRoleService';
 import {wordFilterResetForbiddenError} from '@app/api/soverix_automation/SoverixWordFilterErrors';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {
@@ -40,6 +46,7 @@ import {
 	SoverixAutomationTestRequest,
 	SoverixAutomationUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import {SoverixAutoRoleUpdateRequest} from '@fluxer/schema/src/domains/guild/SoverixAutoRoleSchemas';
 import {
 	SoverixWordFilterTestRequest,
 	SoverixWordFilterUpdateRequest,
@@ -70,7 +77,11 @@ const requireManageGuild = (ctx: Context<HonoEnv>, guildId: GuildID) =>
 /* No OpenAPI() metadata on purpose: openapi.json stays identical to upstream. */
 export function SoverixAutomationController(app: HonoApp) {
 	app.get('/soverix/automation/config', RateLimitMiddleware(READ_LIMIT), LoginRequired, async (ctx) =>
-		ctx.json({enabled: await automation.isEnabled(), word_filter: await wordFilters.isSwitchedOn()}),
+		ctx.json({
+			enabled: await automation.isEnabled(),
+			word_filter: await wordFilters.isSwitchedOn(),
+			auto_role: await autoRoles.isSwitchedOn(),
+		}),
 	);
 	app.get(
 		'/guilds/:guild_id/soverix-automation',
@@ -129,6 +140,37 @@ export function SoverixAutomationController(app: HonoApp) {
 			await requireManageGuild(ctx, createGuildID(guild_id));
 			await deleteSoverixAutomationTest(ctx.get('channelService'), guild_id, message_id);
 			return ctx.body(null, 204);
+		},
+	);
+	app.get(
+		'/guilds/:guild_id/soverix-automation/auto-role',
+		RateLimitMiddleware(READ_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixAutoRoleEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await mapSoverixAutoRole(guildId, await autoRoles.getGuild(guildId)));
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/soverix-automation/auto-role',
+		RateLimitMiddleware(WRITE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixAutoRoleUpdateRequest),
+		async (ctx) => {
+			await assertSoverixAutoRoleEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			await requirePermission(ctx, guildId, Permissions.MANAGE_ROLES);
+			const row = await ctx
+				.get('guildService')
+				.withUpdateLock(guildId, () => updateSoverixAutoRole(guildId, ctx.get('user').id, ctx.req.valid('json')));
+			return ctx.json(await mapSoverixAutoRole(guildId, row));
 		},
 	);
 	app.get(

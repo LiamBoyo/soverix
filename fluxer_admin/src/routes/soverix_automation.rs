@@ -28,6 +28,7 @@ pub fn router() -> Router<AppState> {
         .route(PAGE_PATH, get(page))
         .route("/soverix-automation/enabled", post(set_enabled))
         .route("/soverix-automation/word-filter", post(set_word_filter))
+        .route("/soverix-automation/auto-role", post(set_auto_role))
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,6 +67,14 @@ async fn set_word_filter(
     Form(form): Form<EnabledForm>,
 ) -> Response {
     save_switch(&state, &auth.0, "word-filter", form.enabled).await
+}
+
+async fn set_auto_role(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<EnabledForm>,
+) -> Response {
+    save_switch(&state, &auth.0, "auto-role", form.enabled).await
 }
 
 async fn save_switch(state: &AppState, auth: &AuthContext, name: &str, enabled: bool) -> Response {

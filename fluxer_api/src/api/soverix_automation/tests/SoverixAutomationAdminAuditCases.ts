@@ -42,4 +42,14 @@ export const SoverixAutomationAdminAuditCases: ReadonlyArray<AdminAuditCoverageC
 			};
 		},
 	},
+	{
+		method: 'PUT',
+		route: `${BASE}/auto-role`,
+		async prepare() {
+			return {
+				request: {path: `${BASE}/auto-role`, body: {enabled: true}},
+				expected: instanceEntry('soverix_set_auto_role_enabled', {enabled: 'true'}),
+			};
+		},
+	},
 ];

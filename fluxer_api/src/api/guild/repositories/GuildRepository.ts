@@ -47,6 +47,7 @@ import {GuildEmoji} from '@app/api/models/GuildEmoji';
 import {GuildMember} from '@app/api/models/GuildMember';
 import {GuildRole} from '@app/api/models/GuildRole';
 import {GuildSticker} from '@app/api/models/GuildSticker';
+import {onSoverixAutoRoleMemberChanged} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
 import {onSoverixGuildDeleted, onSoverixGuildMemberRemoved} from '@app/api/soverix_guild_tags/SoverixGuildTagHooks';
 import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {
@@ -354,6 +355,7 @@ export class GuildRepository {
 				guild_id: guildId,
 			}),
 		);
+		await onSoverixAutoRoleMemberChanged(data, oldData);
 		return new GuildMember({...data, version: result.finalVersion ?? 1});
 	}
 

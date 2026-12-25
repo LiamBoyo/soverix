@@ -6,6 +6,7 @@ import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
 import {soverixWordFilterCache} from '@app/api/soverix_automation/SoverixWordFilterCache';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWordFilterService';
@@ -23,7 +24,11 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_LOOKUP),
 		requireAdminACL(AdminACLs.INSTANCE_CONFIG_VIEW),
 		async (ctx) => {
-			const state = {enabled: await automation.isEnabled(), word_filter: await wordFilters.isSwitchedOn()};
+			const state = {
+				enabled: await automation.isEnabled(),
+				word_filter: await wordFilters.isSwitchedOn(),
+				auto_role: await autoRoles.isSwitchedOn(),
+			};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
 				targetId: 0n,
@@ -63,6 +68,23 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				targetType: 'instance_config',
 				targetId: 0n,
 				action: 'soverix_set_word_filter_enabled',
+				metadata: {enabled},
+			});
+			return ctx.json({enabled});
+		},
+	);
+	app.put(
+		'/admin/soverix/automation/auto-role',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', EnabledRequest),
+		async (ctx) => {
+			const {enabled} = ctx.req.valid('json');
+			await autoRoles.setSwitchedOn(enabled);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_auto_role_enabled',
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});

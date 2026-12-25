@@ -3,6 +3,7 @@
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
 import {onSoverixAutomationGuildDeleted} from '@app/api/soverix_automation/SoverixAutomationHooks';
+import {onSoverixAutoRoleMemberRemoved} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import type {SoverixGuildTagSyncPayload} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 
@@ -18,6 +19,7 @@ export async function enqueueSoverixGuildTagSync(payload: SoverixGuildTagSyncPay
 
 /** A member left, was kicked or was banned. Never fails the removal itself. */
 export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: UserID): Promise<void> {
+	await onSoverixAutoRoleMemberRemoved(guildId, userId);
 	try {
 		const selection = await tags.getSelection(userId);
 		if (selection?.guild_id !== guildId) return;

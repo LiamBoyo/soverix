@@ -24,6 +24,7 @@ import {
 	SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY,
 	soverixAutomationAuditKey,
 } from '@fluxer/constants/src/SoverixAutomationConstants';
+import {SOVERIX_AUTO_ROLE_AUDIT_KEYS as ROLES} from '@fluxer/constants/src/SoverixAutoRoleConstants';
 import {
 	SOVERIX_WORD_FILTER_ACTIONS,
 	SOVERIX_WORD_FILTER_AUDIT_KEYS as WORDS,
@@ -48,6 +49,26 @@ const localizeWords = (words: string) =>
 			return `(${parts.join(', ')})`;
 		},
 	);
+
+function addAutoRoleRows(entry: GuildAuditLogEntryResponse, add: AddRow): void {
+	const role = (id: string) => ({kind: 'role' as const, id, recordedName: null});
+	const enabled = readBoolean(readChange(entry, ROLES.enabled)?.newValue);
+	if (enabled !== null) add(ROLES.enabled, enabled ? 'add' : 'remove', enabled ? 'audit_roles_on' : 'audit_roles_off');
+	const ids = readStringArray(readChange(entry, ROLES.role_ids)?.newValue);
+	if (ids?.length === 0) add(ROLES.role_ids, 'remove', 'audit_roles_none');
+	for (const id of ids ?? []) add(`${ROLES.role_ids}:${id}`, 'neutral', 'audit_roles_role', {role: role(id)});
+	const delay = readNumber(readChange(entry, ROLES.delay_minutes)?.newValue);
+	if (delay === 0) add(ROLES.delay_minutes, 'remove', 'audit_roles_delay_none');
+	else if (delay !== null) {
+		add(ROLES.delay_minutes, 'neutral', 'audit_roles_delay', {length: {kind: 'text', value: durationText(delay)}});
+	}
+	const accept = readChange(entry, ROLES.accept_role_id);
+	if (accept) {
+		const id = readSnowflake(accept.newValue);
+		if (id === null) add(ROLES.accept_role_id, 'remove', 'audit_roles_accept_none');
+		else add(ROLES.accept_role_id, 'neutral', 'audit_roles_accept', {role: role(id)});
+	}
+}
 
 function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void {
 	const newValueOf = (key: string) => readChange(entry, key)?.newValue;
@@ -145,6 +166,7 @@ export function presentSoverixAutomation(entry: GuildAuditLogEntryResponse): Arr
 	}
 	const limit = readNumber(readChange(entry, SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY)?.newValue);
 	if (limit !== null) add(SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY, 'neutral', 'audit_queue', {limit});
+	addAutoRoleRows(entry, add);
 	addWordFilterRows(entry, add);
 	return changes;
 }

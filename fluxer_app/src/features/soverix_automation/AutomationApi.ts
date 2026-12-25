@@ -5,6 +5,7 @@ import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import {type AutomationTextKey, automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixAutomationErrorCodes} from '@fluxer/constants/src/SoverixAutomationConstants';
+import {SoverixAutoRoleErrorCodes} from '@fluxer/constants/src/SoverixAutoRoleConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {
 	SoverixAutomationSettingsResponse,
@@ -12,6 +13,10 @@ import type {
 	SoverixAutomationTestResponse,
 	SoverixAutomationUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import type {
+	SoverixAutoRoleResponse,
+	SoverixAutoRoleUpdateBody,
+} from '@fluxer/schema/src/domains/guild/SoverixAutoRoleSchemas';
 import type {
 	SoverixWordFilterMemberWarnings,
 	SoverixWordFilterResponse,
@@ -26,7 +31,8 @@ import type {
 const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
 
 export const AutomationApi = {
-	config: async () => (await http.get<{enabled: boolean; word_filter?: boolean}>('/soverix/automation/config')).body,
+	config: async () =>
+		(await http.get<{enabled: boolean; word_filter?: boolean; auto_role?: boolean}>('/soverix/automation/config')).body,
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixAutomationUpdateBody) =>
 		(await http.put<SoverixAutomationSettingsResponse>(guildPath(guildId), {body})).body,
@@ -35,6 +41,10 @@ export const AutomationApi = {
 	deleteTest: async (guildId: string, messageId: string) => {
 		await http.delete(`${guildPath(guildId)}/test/${messageId}`);
 	},
+	autoRole: async (guildId: string) =>
+		(await http.get<SoverixAutoRoleResponse>(`${guildPath(guildId)}/auto-role`)).body,
+	saveAutoRole: async (guildId: string, body: SoverixAutoRoleUpdateBody) =>
+		(await http.put<SoverixAutoRoleResponse>(`${guildPath(guildId)}/auto-role`, {body})).body,
 	wordFilter: async (guildId: string) =>
 		(await http.get<SoverixWordFilterResponse>(`${guildPath(guildId)}/word-filter`)).body,
 	saveWordFilter: async (guildId: string, body: SoverixWordFilterUpdateBody) =>
@@ -68,6 +78,13 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixAutomationErrorCodes.FEATURE_DISABLED]: 'errorDisabled',
 	[SoverixAutomationErrorCodes.INCOMPLETE]: 'errorIncomplete',
 	[SoverixAutomationErrorCodes.LINK_UNAVAILABLE]: 'errorLinkUnavailable',
+	[SoverixAutoRoleErrorCodes.ACCEPT_DISABLED]: 'rolesAcceptOff',
+	[SoverixAutoRoleErrorCodes.ACCEPT_UNAVAILABLE]: 'rolesErrorAccept',
+	[SoverixAutoRoleErrorCodes.FEATURE_DISABLED]: 'rolesErrorDisabled',
+	[SoverixAutoRoleErrorCodes.INCOMPLETE]: 'rolesErrorIncomplete',
+	[SoverixAutoRoleErrorCodes.ROLE_DANGEROUS]: 'rolesErrorDangerous',
+	[SoverixAutoRoleErrorCodes.ROLE_FORBIDDEN]: 'rolesErrorForbidden',
+	[SoverixAutoRoleErrorCodes.ROLE_UNAVAILABLE]: 'rolesErrorUnavailable',
 	[SoverixWordFilterErrorCodes.CHANNEL_FORBIDDEN]: 'errorChannelForbidden',
 	[SoverixWordFilterErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannelUnavailable',
 	[SoverixWordFilterErrorCodes.ENTRY_INVALID]: 'wordsErrorEntry',

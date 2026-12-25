@@ -224,12 +224,17 @@ export class GuildMemberService {
 		initiatorId: UserID;
 		requestCache: RequestCache;
 		allowManaged?: boolean;
+		keepTemporary?: boolean;
 	}): Promise<void> {
 		await this.applyRoleChange({
 			...params,
 			actorId: params.initiatorId,
 			auditLogReason: null,
-			mutate: () => this.roleService.systemAddMemberRole(params, {allowManaged: params.allowManaged}),
+			mutate: () =>
+				this.roleService.systemAddMemberRole(params, {
+					allowManaged: params.allowManaged,
+					keepTemporary: params.keepTemporary,
+				}),
 		});
 	}
 

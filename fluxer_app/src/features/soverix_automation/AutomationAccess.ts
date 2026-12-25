@@ -14,6 +14,8 @@ class AutomationAccessStore {
 	enabled = false;
 	/** The word filter has a switch of its own. */
 	wordFilter = false;
+	/** So do the automatic roles. */
+	autoRole = false;
 	private checkedAt = 0;
 	private checkedUserId: string | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -39,11 +41,12 @@ class AutomationAccessStore {
 
 	private async load(userId: string): Promise<void> {
 		try {
-			const {enabled, word_filter: wordFilter} = await AutomationApi.config();
+			const {enabled, word_filter: wordFilter, auto_role: autoRole} = await AutomationApi.config();
 			if (this.checkedUserId !== userId) return;
 			runInAction(() => {
 				this.enabled = enabled;
 				this.wordFilter = wordFilter === true;
+				this.autoRole = autoRole === true;
 			});
 			this.retryDelayMs = RETRY_MIN_MS;
 		} catch (error) {

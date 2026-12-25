@@ -16,6 +16,8 @@ import {
 	toEditorText,
 	toStoredText,
 } from '@app/features/soverix_automation/AutomationText';
+import {AutoRoleEditor} from '@app/features/soverix_automation/AutoRoleEditor';
+import {useAutoRole} from '@app/features/soverix_automation/UseAutoRole';
 import {useWordFilter} from '@app/features/soverix_automation/UseWordFilter';
 import {WordFilterEditor} from '@app/features/soverix_automation/WordFilterEditor';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -84,6 +86,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const [lastOpen, setLastOpen] = useState<AutomationCardId | null>(null);
 	const words = useWordFilter(guildId, AutomationAccess.wordFilter);
 	const resetWords = words.reset;
+	const roles = useAutoRole(guildId, AutomationAccess.autoRole);
+	const resetRoles = roles.reset;
 	const [tests, setTests] = useState<Record<SoverixAutomationModule, ReadonlyArray<string>>>({
 		welcome: [],
 		goodbye: [],
@@ -107,7 +111,7 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const messagesChanged = Boolean(
 		saved && drafts && SOVERIX_AUTOMATION_MODULES.some((module) => !sameDraft(drafts[module], saved[module])),
 	);
-	const changed = messagesChanged || words.changed;
+	const changed = messagesChanged || roles.changed || words.changed;
 	const stored = shown && {
 		welcome: toStoredText(shown.welcome.text, links),
 		goodbye: toStoredText(shown.goodbye.text, links),
@@ -117,8 +121,9 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const reset = useCallback(() => {
 		setError(null);
 		setDrafts(null);
+		resetRoles();
 		resetWords();
-	}, [resetWords]);
+	}, [resetRoles, resetWords]);
 	const save = async () => {
 		if (!shown || !stored) return;
 		// The problem may be on another page than the open one. Its editor shows what is wrong with the text.
@@ -149,12 +154,14 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 				setSettings(await AutomationApi.save(guildId, {welcome: body('welcome'), goodbye: body('goodbye')}));
 				setDrafts(null);
 			}
+			step = 'roles';
+			if (roles.changed) await roles.save();
 			step = 'words';
 			if (words.changed) await words.save();
 			ToastCommands.createToast({type: 'success', children: automationText('saved')});
 		} catch (failure) {
 			// The problem may be on another page than the open one.
-			if (step === 'words') show(step);
+			if (step !== null) show(step);
 			setError(automationErrorText(failure, step === 'words' ? 'wordsErrorBlocked' : undefined));
 		} finally {
 			setSaving(false);
@@ -267,6 +274,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 								data-flx="soverix-automation.automation-settings-tab.card"
 							/>
 						))}
+						{AutomationAccess.autoRole && (
+							<AutomationCard
+								module="roles"
+								enabled={roles.draft?.enabled ?? false}
+								channelName={null}
+								unsaved={roles.changed}
+								attention={Boolean(roles.saved?.enabled && roles.saved.problems.length > 0)}
+								focused={lastOpen === 'roles'}
+								onOpen={() => show('roles')}
+								data-flx="soverix-automation.automation-settings-tab.auto-role-card"
+							/>
+						)}
 						{AutomationAccess.wordFilter && (
 							<AutomationCard
 								module="words"
@@ -299,7 +318,15 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 					>
 						{automationText('back')}
 					</Button>
-					{open === 'words' ? (
+					{open === 'roles' && (
+						<AutoRoleEditor
+							guildId={guildId}
+							state={roles}
+							disabled={saving}
+							data-flx="soverix-automation.automation-settings-tab.auto-role"
+						/>
+					)}
+					{open === 'words' && (
 						<WordFilterEditor
 							guildId={guildId}
 							state={words}
@@ -307,9 +334,9 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							disabled={saving}
 							data-flx="soverix-automation.automation-settings-tab.word-filter"
 						/>
-					) : (
-						editor(open, open === 'welcome' && shown.welcome.enabled && builtInShown && builtInNotice)
 					)}
+					{(open === 'welcome' || open === 'goodbye') &&
+						editor(open, open === 'welcome' && shown.welcome.enabled && builtInShown && builtInNotice)}
 				</>
 			)}
 			{error && (

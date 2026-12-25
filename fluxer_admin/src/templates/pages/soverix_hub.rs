@@ -31,7 +31,7 @@ pub struct Feature {
 pub const FEATURES: [Feature; 4] = [
     Feature {
         title: "Automation",
-        description: "Welcome and goodbye messages and a word filter that communities turn on in their settings.",
+        description: "Welcome and goodbye messages, automatic roles and a word filter that communities turn on in their settings.",
         path: "/soverix-automation",
         api_path: "/admin/soverix/automation",
         required_acls: &[acl::INSTANCE_CONFIG_VIEW],

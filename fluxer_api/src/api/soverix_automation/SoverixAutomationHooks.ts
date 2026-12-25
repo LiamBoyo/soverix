@@ -5,6 +5,8 @@ import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {onSoverixAutoRoleMemberJoined} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
+import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
@@ -37,6 +39,7 @@ function logFailure(error: unknown, guildId: GuildID, userId: UserID, message: s
 
 /** A user or a bot became a member, and upstream would announce it too (not a bulk add by staff). */
 export async function onSoverixAutomationMemberJoined(member: GuildMember, user: User): Promise<void> {
+	if (!user.isBot) await onSoverixAutoRoleMemberJoined(member);
 	try {
 		if (user.isBot || !(await isModuleOn(member.guildId, 'welcome'))) return;
 		await enqueue('welcome', member);
@@ -73,6 +76,7 @@ export async function onSoverixAutomationGuildDeleted(guildId: GuildID): Promise
 		await automation.deleteGuild(guildId);
 		await automation.clearQueue(guildId);
 		await wordFilters.delete(guildId);
+		await autoRoles.deleteGuild(guildId);
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'Failed to clear the automation of a deleted guild');
 	}

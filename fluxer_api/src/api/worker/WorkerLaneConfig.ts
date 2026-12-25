@@ -84,6 +84,7 @@ const LANE_CONFIG = {
 			'favoritesSourcesGone',
 			'savedMessageIndex',
 			'soverixAutomationTick',
+			'soverixAutoRoleTick',
 			'soverixGuildTagSync',
 			'soverixWordFilterLog',
 			'recordPublicStats',
