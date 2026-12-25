@@ -73,6 +73,17 @@ describe('Soverix word filter matcher', () => {
 		['szar', 'word', 'ez egy s.z.a.r!', 'spaced'],
 		['szar', 'word', 'ez a s z a r', 'spaced'],
 		['szar', 'word', 's z 4 r', 'spaced'],
+		// The Hungarian letters of two or three characters count as one.
+		['szar', 'word', 'sz a r', 'spaced'],
+		['szar', 'word', 'SZ.A.R', 'spaced'],
+		['szar', 'word', 'ez a sz a r', 'spaced'],
+		['szar', 'word', '5z 4 r', 'spaced'],
+		['fasz', 'word', 'f a sz', 'spaced'],
+		['picsa', 'word', 'p i cs a', 'spaced'],
+		['dzsuva', 'word', 'dzs u v a', 'spaced'],
+		['szar', 'word', 'sz a rizs', null],
+		['szar', 'word', 'mesz a r', null],
+		['szar', 'contains', 'az asz a rend', null],
 		['szar', 'word', 'sz**a**r', 'lookalike'],
 		['szar', 'word', '||szar||', 'plain'],
 		// Look-alike letters.
@@ -187,6 +198,7 @@ describe('Soverix word filter matcher', () => {
 		expect(samples.sort((a, b) => a - b)[100]!).toBeLessThan(25);
 		for (const hostile of [
 			'a '.repeat(2000),
+			'sz '.repeat(1333),
 			'*a'.repeat(2000),
 			'<'.repeat(4000),
 			'á'.repeat(4000),
@@ -236,6 +248,7 @@ describe('Soverix word filter matcher', () => {
 		['szar', 'word', 'jó,sz**a**r!nem', 'sz**a**r'],
 		['szar', 'word', 'na ez s z a r volt', 's z a r'],
 		['szar', 'word', 'ez s.z.a.r volt', 's.z.a.r'],
+		['szar', 'word', 'na ez sz a r volt', 'sz a r'],
 		['kurv', 'prefix', 'azok a KURVÁK mind', 'KURVÁK'],
 		['fasz', 'word', 'te faaasz és még egy fasz', 'faaasz'],
 		['csúnya szó', 'word', 'milyen csúnya   szó ez', 'csúnya szó'],

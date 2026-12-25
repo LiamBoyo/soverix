@@ -18,8 +18,12 @@ const NOT_ASCII = /[^\p{ASCII}]/u;
 const HUNGARIAN = /([\u00e1\u00e9\u00ed\u00f3\u00f6\u0151\u00fa\u00fc\u0171])/u;
 /** Formatting between two letters, like sz**a**r. */
 const INNER_MARKUP = /(?<=[\p{L}\p{N}])[*_~|`\\]+(?=[\p{L}\p{N}])/gu;
-/** Three or more letters written apart. */
-const SPACED_LETTERS = /(?<= )[\p{L}\p{N}](?: [\p{L}\p{N}]){2,}(?= )/gu;
+/**
+ * Three or more letters written apart. The Hungarian letters of two or three characters (sz, cs, gy, dzs) are one
+ * letter here, so `sz a r` is read like `s z a r`.
+ */
+const SPACED_LETTERS =
+	/(?<= )(?:dzs|[cz][s5]|[sd5]z|[glnt]y|[\p{L}\p{N}])(?: (?:dzs|[cz][s5]|[sd5]z|[glnt]y|[\p{L}\p{N}])){2,}(?= )/gu;
 const REPEATED_LETTER = /(\p{L})\1{2,}/gu;
 const LEET_WORD = /[\p{L}\p{N}]+/gu;
 /** 455ft is a quantity, not a word. */
@@ -65,8 +69,9 @@ function foldLeet(words: string): string {
 /** Also without the first letter: in `ez a s z ó` the article is not a part of the word. */
 function joinSpacedLetters(words: string): string {
 	return words.replace(SPACED_LETTERS, (run) => {
-		const joined = run.replaceAll(' ', '');
-		return joined.length > 3 ? `${joined} ${joined.slice(1)}` : joined;
+		const letters = run.split(' ');
+		const joined = letters.join('');
+		return letters.length > 3 ? `${joined} ${letters.slice(1).join('')}` : joined;
 	});
 }
 
