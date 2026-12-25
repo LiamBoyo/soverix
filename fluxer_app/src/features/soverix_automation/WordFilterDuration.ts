@@ -9,7 +9,7 @@ export function durationText(minutes: number): string {
 	return `${count} ${automationText(count === 1 ? `wordsUnit_${unit}` : `wordsUnit_${unit}s`)}`;
 }
 
-const TIMEOUT_MINUTES = [5, 10, 30, 60, 360, 720, 1440, 4320, 10080, 40320];
+const TIMEOUT_MINUTES = [1, 5, 10, 30, 60, 360, 720, 1440, 4320, 10080, 40320];
 const WARNINGS = [2, 3, 4, 5, 10];
 const HOURS = [1, 6, 12, 24, 72, 168];
 
