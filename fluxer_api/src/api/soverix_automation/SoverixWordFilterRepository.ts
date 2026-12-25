@@ -7,6 +7,11 @@ import {
 	SoverixAutomationConfig,
 	type SoverixAutomationConfigRow,
 } from '@app/api/soverix_automation/SoverixAutomationTables';
+import {
+	SOVERIX_WORD_FILTER_DEFAULT_ESCALATION,
+	SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES,
+	type SoverixWordFilterAction,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {SoverixWordFilterSettings} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 
 /*
@@ -36,6 +41,8 @@ const SWITCH_KEY = 'word_filter_enabled';
 const DEFAULTS: Omit<SoverixWordFilterSettings, 'enabled'> = {
 	log_channel_id: null,
 	action: 'block',
+	timeout_minutes: SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES,
+	escalation: SOVERIX_WORD_FILTER_DEFAULT_ESCALATION,
 	accents: true,
 	exempt_moderators: true,
 	exempt_role_ids: [],
@@ -44,8 +51,30 @@ const DEFAULTS: Omit<SoverixWordFilterSettings, 'enabled'> = {
 	allowed: [],
 };
 
+/**
+ * A warning or a timeout is stored as a block with a penalty. The first version of the filter knows only block and log:
+ * after a rollback it still blocks these messages, it would let an unknown action through.
+ */
+interface Stored {
+	action: SoverixWordFilterAction | null;
+	penalty?: 'warn' | 'timeout';
+}
+
+const toStored = <T extends {action: SoverixWordFilterAction | null}>(value: T): T & Stored =>
+	value.action === 'warn' || value.action === 'timeout' ? {...value, action: 'block', penalty: value.action} : value;
+
+function fromStored<T extends {action: SoverixWordFilterAction | null}>({penalty, ...value}: T & Stored) {
+	return {...value, action: value.action === 'block' && penalty ? penalty : value.action};
+}
+
 export function soverixWordFilterSettings(row: SoverixWordFilterRow | null): SoverixWordFilterSettings {
-	return {...DEFAULTS, ...(row ? JSON.parse(row.settings) : {}), enabled: row?.enabled ?? false};
+	const stored = fromStored({...DEFAULTS, ...(row ? JSON.parse(row.settings) : {})}) as typeof DEFAULTS;
+	const entries = stored.entries.map((entry) => ({
+		...fromStored(entry),
+		// Missing in what the first version saved.
+		timeout_minutes: entry.timeout_minutes ?? null,
+	}));
+	return {...stored, entries, enabled: row?.enabled ?? false};
 }
 
 export class SoverixWordFilterRepository {
@@ -62,7 +91,7 @@ export class SoverixWordFilterRepository {
 			WordFilters.upsertAll({
 				guild_id: guildId,
 				enabled,
-				settings: JSON.stringify(settings),
+				settings: JSON.stringify(toStored({...settings, entries: settings.entries.map(toStored)})),
 				updated_by: userId,
 				updated_at: new Date(),
 			}),

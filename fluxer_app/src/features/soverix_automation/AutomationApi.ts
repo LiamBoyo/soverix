@@ -61,6 +61,7 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixWordFilterErrorCodes.EXEMPTION_INVALID]: 'wordsErrorExemption',
 	[SoverixWordFilterErrorCodes.FEATURE_DISABLED]: 'wordsErrorDisabled',
 	[SoverixWordFilterErrorCodes.LOG_CHANNEL_NEEDED]: 'wordsErrorLogChannel',
+	[SoverixWordFilterErrorCodes.TIMEOUT_FORBIDDEN]: 'wordsErrorTimeout',
 	[SoverixWordFilterErrorCodes.TOO_MANY]: 'wordsErrorTooMany',
 };
 

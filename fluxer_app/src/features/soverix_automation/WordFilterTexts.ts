@@ -14,8 +14,35 @@ export const WORD_FILTER_TEXTS = {
 	wordsEnable: {en: 'Turn on the word filter', hu: 'Szófigyelő bekapcsolása'},
 	wordsDefaultAction: {en: 'What happens to a message with such a word', hu: 'Mi történjen az ilyen üzenettel'},
 	wordsAction_block: {en: 'Block it', hu: 'Blokkolás'},
+	wordsAction_warn: {en: 'Block it and warn the member', hu: 'Blokkolás és figyelmeztetés'},
+	wordsAction_timeout: {en: 'Block it and time out the member', hu: 'Blokkolás és ideiglenes korlátozás'},
 	wordsAction_log: {en: 'Only log it', hu: 'Csak naplózás'},
 	wordsAction_default: {en: 'Default action', hu: 'Alapértelmezett intézkedés'},
+	wordsSanctions: {en: 'Warnings and timeouts', hu: 'Figyelmeztetés és ideiglenes korlátozás'},
+	wordsSanctionsNote: {
+		en: 'Used by the words whose action is a warning or a timeout. The owner and administrators are never timed out, and a longer timeout is never shortened.',
+		hu: 'Azokra a szavakra érvényes, amelyek intézkedése figyelmeztetés vagy ideiglenes korlátozás. A tulajdonost és az adminisztrátorokat a szűrő soha nem korlátozza, a már futó, hosszabb korlátozást pedig nem rövidíti le.',
+	},
+	wordsTimeoutLocked: {
+		en: 'You need the permission to time out members to set timeouts here.',
+		hu: 'Ideiglenes korlátozást csak az állíthat be, akinek a tagok ideiglenes korlátozásához is van joga.',
+	},
+	wordsTimeoutLength: {en: 'Length of a timeout', hu: 'Az ideiglenes korlátozás hossza'},
+	wordsTimeoutDefault: {en: 'Default length', hu: 'Alapértelmezett hossz'},
+	wordsEscalation: {en: 'Time out after several warnings', hu: 'Korlátozás több figyelmeztetés után'},
+	wordsEscalationNote: {
+		en: 'Whoever collects this many warnings within the time below is timed out. Then the counting starts again.',
+		hu: 'Aki a megadott időn belül összegyűjt ennyi figyelmeztetést, ideiglenes korlátozást kap. Utána a számolás újraindul.',
+	},
+	wordsEscalationWarnings: {en: 'Number of warnings', hu: 'Figyelmeztetések száma'},
+	wordsEscalationHours: {en: 'Within', hu: 'Ennyi időn belül'},
+	wordsEscalationTimeout: {en: 'Then the timeout is', hu: 'Ekkor a korlátozás hossza'},
+	wordsUnit_minute: {en: 'minute', hu: 'perc'},
+	wordsUnit_minutes: {en: 'minutes', hu: 'perc'},
+	wordsUnit_hour: {en: 'hour', hu: 'óra'},
+	wordsUnit_hours: {en: 'hours', hu: 'óra'},
+	wordsUnit_day: {en: 'day', hu: 'nap'},
+	wordsUnit_days: {en: 'days', hu: 'nap'},
 	wordsMode: {en: 'Match', hu: 'Egyezés'},
 	wordsMode_word: {en: 'Whole word', hu: 'Pontos szó'},
 	wordsMode_prefix: {en: 'Start of a word', hu: 'Szó eleje'},
@@ -91,6 +118,14 @@ export const WORD_FILTER_TEXTS = {
 	wordsTestText: {en: 'Text to check', hu: 'Ellenőrizendő szöveg'},
 	wordsTestButton: {en: 'Check', hu: 'Ellenőrzés'},
 	wordsTestResult_block: {en: 'This message would be blocked.', hu: 'Ez az üzenet fennakadna.'},
+	wordsTestResult_warn: {
+		en: 'This message would be blocked, and the member would get a warning.',
+		hu: 'Ez az üzenet fennakadna, és a tag figyelmeztetést kapna.',
+	},
+	wordsTestResult_timeout: {
+		en: 'This message would be blocked, and the member would be timed out.',
+		hu: 'Ez az üzenet fennakadna, és a tag ideiglenes korlátozást kapna.',
+	},
 	wordsTestResult_log: {
 		en: 'This message would go out, and the log would mention it.',
 		hu: 'Ez az üzenet kimenne, és bekerülne a naplóba.',
@@ -121,6 +156,12 @@ export const WORD_FILTER_TEXTS = {
 	wordsBlockedEdit: {
 		en: 'Your message contains a forbidden expression, so the change was not saved.',
 		hu: 'Az üzeneted tiltott kifejezést tartalmaz, ezért a módosítás nem lett elmentve.',
+	},
+	wordsGotWarning: {en: 'You got a warning', hu: 'Figyelmeztetést kaptál'},
+	wordsGotTimeout: {en: 'You are timed out. Length:', hu: 'Ideiglenes korlátozást kaptál. Hossza:'},
+	wordsErrorTimeout: {
+		en: 'You need the permission to time out members for this change, because the filter would time out members in more cases.',
+		hu: 'Ehhez a módosításhoz a tagok ideiglenes korlátozásának joga is kell, mert a szűrő több esetben korlátozna tagokat.',
 	},
 	wordsErrorDisabled: {
 		en: 'The word filter is turned off on this instance.',
@@ -161,6 +202,26 @@ export const WORD_FILTER_TEXTS = {
 	audit_words_action_log: {
 		en: 'The word filter only logs messages by default',
 		hu: 'A szófigyelő alapból csak naplózza az üzeneteket',
+	},
+	audit_words_action_warn: {
+		en: 'The word filter blocks messages and warns the member by default',
+		hu: 'A szófigyelő alapból blokkolja az üzeneteket, és figyelmezteti a tagot',
+	},
+	audit_words_action_timeout: {
+		en: 'The word filter blocks messages and times out the member by default',
+		hu: 'A szófigyelő alapból blokkolja az üzeneteket, és ideiglenesen korlátozza a tagot',
+	},
+	audit_words_timeout: {
+		en: 'Set the timeout of the word filter to {length}',
+		hu: 'A szófigyelő ideiglenes korlátozásának hossza ez lett: {length}',
+	},
+	audit_words_escalation_on: {
+		en: 'The word filter times out members for {length} after {warnings} warnings within {window}',
+		hu: 'A szófigyelő korlátozza a tagot: {warnings} figyelmeztetés, ennyi időn belül: {window}, a korlátozás hossza: {length}',
+	},
+	audit_words_escalation_off: {
+		en: 'Turned off the timeout after several warnings in the word filter',
+		hu: 'Kikapcsolta a szófigyelőben a több figyelmeztetés utáni korlátozást',
 	},
 	audit_words_accents_on: {en: 'Accents matter in the word filter', hu: 'A szófigyelőben számítanak az ékezetek'},
 	audit_words_accents_off: {

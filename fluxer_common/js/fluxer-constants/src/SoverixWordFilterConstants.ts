@@ -9,8 +9,11 @@
 export const SOVERIX_WORD_FILTER_MODES = ['word', 'prefix', 'contains'] as const;
 export type SoverixWordFilterMode = (typeof SOVERIX_WORD_FILTER_MODES)[number];
 
-/** block: the message is not created. log: it goes out, and only the log channel hears about it. */
-export const SOVERIX_WORD_FILTER_ACTIONS = ['block', 'log'] as const;
+/**
+ * block: the message is not created. warn: blocked, and the member gets a warning. timeout: blocked, and the member is
+ * timed out. log: it goes out, and only the log channel hears about it.
+ */
+export const SOVERIX_WORD_FILTER_ACTIONS = ['block', 'warn', 'timeout', 'log'] as const;
 export type SoverixWordFilterAction = (typeof SOVERIX_WORD_FILTER_ACTIONS)[number];
 
 /**
@@ -39,6 +42,27 @@ export const SOVERIX_WORD_FILTER_TEST_MAX_LENGTH = 4000;
 /** A shorter prefix or part of a word would stop too many ordinary words. */
 export const SOVERIX_WORD_FILTER_PARTIAL_MIN_LENGTH = 3;
 
+/** Four weeks. */
+export const SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES = 28 * 24 * 60;
+export const SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES = 60;
+export const SOVERIX_WORD_FILTER_WARNINGS_MIN = 2;
+export const SOVERIX_WORD_FILTER_WARNINGS_MAX = 20;
+export const SOVERIX_WORD_FILTER_WARNING_HOURS_MAX = 7 * 24;
+/** So many warnings within so many hours are a timeout. */
+export const SOVERIX_WORD_FILTER_DEFAULT_ESCALATION = {
+	enabled: false,
+	warnings: 3,
+	hours: 24,
+	timeout_minutes: 60,
+} as const;
+
+/** The largest unit that needs no fraction. An hour stays 60 minutes. */
+export function splitSoverixMinutes(minutes: number): {count: number; unit: 'minute' | 'hour' | 'day'} {
+	if (minutes % 1440 === 0) return {count: minutes / 1440, unit: 'day'};
+	if (minutes % 60 === 0 && minutes > 60) return {count: minutes / 60, unit: 'hour'};
+	return {count: minutes, unit: 'minute'};
+}
+
 export const SoverixWordFilterErrorCodes = {
 	/** The message was not sent or edited. */
 	BLOCKED: 'SOVERIX_WORD_FILTER_BLOCKED',
@@ -49,6 +73,8 @@ export const SoverixWordFilterErrorCodes = {
 	ENTRY_INVALID: 'SOVERIX_WORD_FILTER_ENTRY_INVALID',
 	TOO_MANY: 'SOVERIX_WORD_FILTER_TOO_MANY',
 	EXEMPTION_INVALID: 'SOVERIX_WORD_FILTER_EXEMPTION_INVALID',
+	/** Only who may time out members can let the filter do it. */
+	TIMEOUT_FORBIDDEN: 'SOVERIX_WORD_FILTER_TIMEOUT_FORBIDDEN',
 } as const;
 
 /** Audit log change keys (action GUILD_UPDATE). The words themselves are always masked there. */
@@ -56,6 +82,9 @@ export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	enabled: 'soverix_words_enabled',
 	log_channel_id: 'soverix_words_log_channel_id',
 	action: 'soverix_words_action',
+	timeout_minutes: 'soverix_words_timeout_minutes',
+	/** `on 3/24/60`: warnings, hours, minutes. */
+	escalation: 'soverix_words_escalation',
 	accents: 'soverix_words_accents',
 	exempt_moderators: 'soverix_words_exempt_moderators',
 	exempt_role_ids: 'soverix_words_exempt_role_ids',

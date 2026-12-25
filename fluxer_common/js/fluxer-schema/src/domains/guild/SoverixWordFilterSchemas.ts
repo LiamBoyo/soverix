@@ -8,6 +8,10 @@ import {
 	SOVERIX_WORD_FILTER_MODES,
 	SOVERIX_WORD_FILTER_TEST_MAX_LENGTH,
 	SOVERIX_WORD_FILTER_TEXT_MAX_LENGTH,
+	SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES,
+	SOVERIX_WORD_FILTER_WARNING_HOURS_MAX,
+	SOVERIX_WORD_FILTER_WARNINGS_MAX,
+	SOVERIX_WORD_FILTER_WARNINGS_MIN,
 	type SoverixWordFilterAction,
 	type SoverixWordFilterForm,
 	type SoverixWordFilterMode,
@@ -20,15 +24,29 @@ const EntryText = z.string().trim().min(1).max(SOVERIX_WORD_FILTER_TEXT_MAX_LENG
 /** null: the default action of the community. */
 const EntryAction = z.enum(SOVERIX_WORD_FILTER_ACTIONS).nullable();
 const EntryMode = z.enum(SOVERIX_WORD_FILTER_MODES);
+const TimeoutMinutes = z.number().int().min(1).max(SOVERIX_WORD_FILTER_TIMEOUT_MAX_MINUTES);
+/** null: the timeout length of the community. Missing: as it was. */
+const EntryTimeout = TimeoutMinutes.nullable().optional();
+
+const Escalation = z.object({
+	enabled: z.boolean(),
+	warnings: z.number().int().min(SOVERIX_WORD_FILTER_WARNINGS_MIN).max(SOVERIX_WORD_FILTER_WARNINGS_MAX),
+	hours: z.number().int().min(1).max(SOVERIX_WORD_FILTER_WARNING_HOURS_MAX),
+	timeout_minutes: TimeoutMinutes,
+});
+export type SoverixWordFilterEscalation = z.infer<typeof Escalation>;
 
 /**
  * Only the differences are sent. The instance checks every request body against its own phrase bans, so a stored
- * word that was banned there later must never be needed to save something else.
+ * word that was banned there later must never be needed to save something else. An optional field keeps its value when
+ * it is missing: older clients do not know it.
  */
 export const SoverixWordFilterUpdateRequest = z.object({
 	enabled: z.boolean(),
 	log_channel_id: SnowflakeType.nullable(),
 	action: z.enum(SOVERIX_WORD_FILTER_ACTIONS),
+	timeout_minutes: TimeoutMinutes.optional(),
+	escalation: Escalation.optional(),
 	/** The accented letters of Hungarian are letters of their own. */
 	accents: z.boolean(),
 	exempt_moderators: z.boolean(),
@@ -36,9 +54,11 @@ export const SoverixWordFilterUpdateRequest = z.object({
 	exempt_channel_ids: z.array(SnowflakeType).max(SOVERIX_WORD_FILTER_MAX_EXEMPT),
 	entries: z.object({
 		add: z
-			.array(z.object({text: EntryText, mode: EntryMode, action: EntryAction}))
+			.array(z.object({text: EntryText, mode: EntryMode, action: EntryAction, timeout_minutes: EntryTimeout}))
 			.max(SOVERIX_WORD_FILTER_MAX_ENTRIES),
-		change: z.array(z.object({id: EntryId, mode: EntryMode, action: EntryAction})).max(SOVERIX_WORD_FILTER_MAX_ENTRIES),
+		change: z
+			.array(z.object({id: EntryId, mode: EntryMode, action: EntryAction, timeout_minutes: EntryTimeout}))
+			.max(SOVERIX_WORD_FILTER_MAX_ENTRIES),
 		remove: z.array(EntryId).max(SOVERIX_WORD_FILTER_MAX_ENTRIES),
 	}),
 	allowed: z.object({
@@ -63,6 +83,8 @@ export interface SoverixWordFilterEntry {
 	text: string;
 	mode: SoverixWordFilterMode;
 	action: SoverixWordFilterAction | null;
+	/** For the timeout action. null: the timeout length of the community. */
+	timeout_minutes: number | null;
 }
 
 export interface SoverixWordFilterAllowedWord {
@@ -74,6 +96,9 @@ export interface SoverixWordFilterSettings {
 	enabled: boolean;
 	log_channel_id: string | null;
 	action: SoverixWordFilterAction;
+	/** For every timeout rule without a length of its own. */
+	timeout_minutes: number;
+	escalation: SoverixWordFilterEscalation;
 	accents: boolean;
 	exempt_moderators: boolean;
 	exempt_role_ids: Array<string>;
@@ -87,11 +112,27 @@ export interface SoverixWordFilterResponse extends SoverixWordFilterSettings {
 	warnings: Array<'log_missing' | 'log_public'>;
 }
 
+/** What happened to the member besides the blocked message. */
+export interface SoverixWordFilterOutcome {
+	/** Warnings in the window, this one included. null: this match was no warning. */
+	warnings: number | null;
+	/** The warning that brings a timeout. null: the escalation is off. */
+	warning_limit: number | null;
+	/**
+	 * kept: a longer timeout was already running. protected: the owner and administrators are never timed out.
+	 * failed: something went wrong, see the log of the API.
+	 */
+	timeout: 'applied' | 'kept' | 'protected' | 'failed' | null;
+	timeout_minutes: number | null;
+}
+
 export interface SoverixWordFilterTestMatch {
 	text: string;
 	mode: SoverixWordFilterMode;
 	/** The action that would be taken, with the default filled in. */
 	action: SoverixWordFilterAction;
+	/** null: not a timeout. */
+	timeout_minutes: number | null;
 	form: SoverixWordFilterForm;
 }
 

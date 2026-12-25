@@ -18,12 +18,16 @@ import {
 	automationDescriptor,
 	automationText,
 } from '@app/features/soverix_automation/AutomationMessages';
+import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
 import {
 	SOVERIX_AUTOMATION_MODULES,
 	SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY,
 	soverixAutomationAuditKey,
 } from '@fluxer/constants/src/SoverixAutomationConstants';
-import {SOVERIX_WORD_FILTER_AUDIT_KEYS as WORDS} from '@fluxer/constants/src/SoverixWordFilterConstants';
+import {
+	SOVERIX_WORD_FILTER_ACTIONS,
+	SOVERIX_WORD_FILTER_AUDIT_KEYS as WORDS,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {GuildAuditLogEntryResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
 
 interface AutomationChange {
@@ -33,12 +37,17 @@ interface AutomationChange {
 
 type AddRow = (id: string, tone: AuditLogTone, key: AutomationTextKey, values?: AuditLogSentence['values']) => void;
 
-/** The API writes `k***a (prefix, log)`. */
+/** The API writes `k***a (prefix, log)` or `k***a (word, timeout 60)`. */
 const localizeWords = (words: string) =>
-	words.replace(/\((word|prefix|contains)(?:, (block|log))?\)/gu, (_match, mode: string, action?: string) => {
-		const names = [`wordsMode_${mode}`, ...(action ? [`wordsAction_${action}`] : [])];
-		return `(${names.map((name) => automationText(name as AutomationTextKey).toLowerCase()).join(', ')})`;
-	});
+	words.replace(
+		/\((word|prefix|contains)(?:, (block|warn|timeout|log)(?: (\d+))?)?\)/gu,
+		(_match, mode, action, minutes) => {
+			const names = [`wordsMode_${mode}`, ...(action ? [`wordsAction_${action}`] : [])];
+			const parts = names.map((name) => automationText(name as AutomationTextKey).toLowerCase());
+			if (minutes) parts.push(durationText(Number(minutes)));
+			return `(${parts.join(', ')})`;
+		},
+	);
 
 function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void {
 	const newValueOf = (key: string) => readChange(entry, key)?.newValue;
@@ -50,7 +59,21 @@ function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void
 	addSwitch(WORDS.accents, 'accents_');
 	addSwitch(WORDS.exempt_moderators, 'moderators_');
 	const action = newValueOf(WORDS.action);
-	if (action === 'block' || action === 'log') add(WORDS.action, 'neutral', `audit_words_action_${action}`);
+	const known = SOVERIX_WORD_FILTER_ACTIONS.find((name) => name === action);
+	if (known) add(WORDS.action, 'neutral', `audit_words_action_${known}`);
+	const text = (value: string) => ({kind: 'text' as const, value});
+	const length = readNumber(newValueOf(WORDS.timeout_minutes));
+	if (length !== null)
+		add(WORDS.timeout_minutes, 'neutral', 'audit_words_timeout', {length: text(durationText(length))});
+	const escalation = /^(on|off) (\d+)\/(\d+)\/(\d+)$/u.exec(readString(newValueOf(WORDS.escalation)) ?? '');
+	if (escalation?.[1] === 'off') add(WORDS.escalation, 'remove', 'audit_words_escalation_off');
+	else if (escalation) {
+		add(WORDS.escalation, 'add', 'audit_words_escalation_on', {
+			warnings: Number(escalation[2]),
+			window: text(durationText(Number(escalation[3]) * 60)),
+			length: text(durationText(Number(escalation[4]))),
+		});
+	}
 	if (readChange(entry, WORDS.log_channel_id)) {
 		const id = readSnowflake(newValueOf(WORDS.log_channel_id));
 		if (id === null) add(WORDS.log_channel_id, 'remove', 'audit_words_log_none');

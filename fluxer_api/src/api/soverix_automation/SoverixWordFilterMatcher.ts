@@ -10,6 +10,7 @@ import {
 import {SubstringMatcher} from '@app/api/utils/SubstringMatcher';
 import {
 	SOVERIX_WORD_FILTER_PARTIAL_MIN_LENGTH,
+	SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES,
 	type SoverixWordFilterAction,
 	type SoverixWordFilterForm,
 	type SoverixWordFilterMode,
@@ -25,9 +26,14 @@ const INNER_PUNCTUATION = /(?<=[\p{L}\p{N}])[-'\u2019._/]+(?=[\p{L}\p{N}])/gu;
 const SYMBOL = /[^\p{L}\p{N}\p{M}\s]/u;
 const WORD_CHARACTER = /[\p{L}\p{N}\p{M}]/u;
 
+/** Higher is stricter. */
+const SEVERITY: Readonly<Record<SoverixWordFilterAction, number>> = {log: 0, block: 1, warn: 2, timeout: 3};
+
 interface CompiledEntry {
 	entry: SoverixWordFilterEntry;
 	action: SoverixWordFilterAction;
+	/** null: not a timeout. */
+	timeoutMinutes: number | null;
 	raw: boolean;
 	/** What to look for in the forms. Empty when the entry has nothing to compare. */
 	patterns: Array<string>;
@@ -36,10 +42,18 @@ interface CompiledEntry {
 export interface SoverixWordFilterMatch {
 	entry: SoverixWordFilterEntry;
 	action: SoverixWordFilterAction;
+	timeoutMinutes: number | null;
 	form: SoverixWordFilterForm;
 }
 
-type MatcherSettings = Pick<SoverixWordFilterSettings, 'action' | 'accents' | 'entries' | 'allowed'>;
+type MatcherSettings = Pick<SoverixWordFilterSettings, 'action' | 'accents' | 'entries' | 'allowed'> &
+	Partial<Pick<SoverixWordFilterSettings, 'timeout_minutes'>>;
+
+type Sanction = Pick<CompiledEntry, 'action' | 'timeoutMinutes'>;
+
+/** Strictest first. */
+const compareSanctions = (a: Sanction, b: Sanction) =>
+	SEVERITY[b.action] - SEVERITY[a.action] || (b.timeoutMinutes ?? 0) - (a.timeoutMinutes ?? 0);
 
 function bounded(words: string, mode: SoverixWordFilterMode): string {
 	if (mode === 'word') return words;
@@ -93,15 +107,20 @@ export class SoverixWordFilterMatcher {
 
 	constructor(settings: MatcherSettings) {
 		this.accents = settings.accents;
-		// Blocking entries first, so the first match is the strictest one.
+		const defaultMinutes = settings.timeout_minutes ?? SOVERIX_WORD_FILTER_TIMEOUT_DEFAULT_MINUTES;
+		// In this order the first match is the strictest one.
 		this.entries = settings.entries
-			.map((entry) => ({
-				entry,
-				action: entry.action ?? settings.action,
-				...entryPatterns(entry.text, entry.mode, settings.accents),
-			}))
+			.map((entry) => {
+				const action = entry.action ?? settings.action;
+				return {
+					entry,
+					action,
+					timeoutMinutes: action === 'timeout' ? (entry.timeout_minutes ?? defaultMinutes) : null,
+					...entryPatterns(entry.text, entry.mode, settings.accents),
+				};
+			})
 			.filter(({patterns}) => patterns.every((pattern) => pattern.trim() !== ''))
-			.sort((a, b) => Number(a.action === 'log') - Number(b.action === 'log'));
+			.sort(compareSanctions);
 		this.allowed = settings.allowed.map(({text}) => canonicalSoverixText(text)).filter((text) => text !== '');
 		const patterns = (raw: boolean) =>
 			this.entries.filter((entry) => entry.raw === raw).flatMap((entry) => entry.patterns);
@@ -117,8 +136,7 @@ export class SoverixWordFilterMatcher {
 			if (!this.mayMatch(soverixWordFilterForms(canonical, this.accents))) continue;
 			const forms = soverixWordFilterForms(this.withoutAllowed(canonical), this.accents);
 			const match = this.matches(forms, 1)[0];
-			if (match?.action === 'block') return match;
-			found ??= match ?? null;
+			if (match && (!found || compareSanctions(match, found) < 0)) found = match;
 		}
 		return found;
 	}
@@ -130,7 +148,13 @@ export class SoverixWordFilterMatcher {
 		const matches = this.matches(soverixWordFilterForms(this.withoutAllowed(canonical), this.accents), limit);
 		return {
 			action: matches[0]?.action ?? null,
-			matches: matches.map(({entry, action, form}) => ({text: entry.text, mode: entry.mode, action, form})),
+			matches: matches.map(({entry, action, timeoutMinutes, form}) => ({
+				text: entry.text,
+				mode: entry.mode,
+				action,
+				timeout_minutes: timeoutMinutes,
+				form,
+			})),
 			forms: all.map(({form, text: value}) => ({form, text: value.trim()})),
 			allowed: matches.length === 0 && this.matches(all, 1).length > 0,
 		};
@@ -142,13 +166,13 @@ export class SoverixWordFilterMatcher {
 
 	private matches(forms: ReadonlyArray<SoverixWordFilterText>, limit: number): Array<SoverixWordFilterMatch> {
 		const matches: Array<SoverixWordFilterMatch> = [];
-		for (const {entry, action, raw, patterns} of this.entries) {
+		for (const {entry, action, timeoutMinutes, raw, patterns} of this.entries) {
 			const hit = forms.find(({form, text}) =>
 				raw
 					? form === 'raw' && rawIncludes(text, patterns[0]!, entry.mode)
 					: form !== 'raw' && patterns.some((pattern) => text.includes(pattern)),
 			);
-			if (hit) matches.push({entry, action, form: hit.form});
+			if (hit) matches.push({entry, action, timeoutMinutes, form: hit.form});
 			if (matches.length >= limit) break;
 		}
 		return matches;

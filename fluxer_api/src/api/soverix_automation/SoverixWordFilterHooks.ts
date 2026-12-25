@@ -13,7 +13,10 @@ import {SoverixWordFilterBlockedError} from '@app/api/soverix_automation/Soverix
 import type {SoverixWordFilterLogPayload} from '@app/api/soverix_automation/SoverixWordFilterLog';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {maskSoverixWord} from '@fluxer/constants/src/SoverixWordFilterConstants';
-import type {SoverixWordFilterSettings} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
+import type {
+	SoverixWordFilterOutcome,
+	SoverixWordFilterSettings,
+} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import {ms} from 'itty-time';
 
 /*
@@ -34,6 +37,8 @@ interface FilterInput {
 	authChannel: AuthorChannel;
 	messageId: MessageID | null;
 	edited: boolean;
+	/** The nonce of the client. */
+	nonce?: string | null;
 	texts: () => Array<string | null | undefined>;
 }
 
@@ -91,7 +96,8 @@ async function enqueueLog(payload: SoverixWordFilterLogPayload): Promise<void> {
 		const key = `svx:wf:log:${payload.guild_id}:${payload.user_id}`;
 		const count = await kv.incr(key);
 		if (count === 1) await kv.expire(key, LOG_WINDOW_SECONDS);
-		if (count > LOG_PER_WINDOW) return;
+		// A timeout is always worth a line.
+		if (count > LOG_PER_WINDOW && payload.outcome?.timeout !== 'applied') return;
 		await getWorkerService().addJob(
 			'soverixWordFilterLog',
 			{...payload, last: count === LOG_PER_WINDOW},
@@ -103,16 +109,26 @@ async function enqueueLog(payload: SoverixWordFilterLogPayload): Promise<void> {
 }
 
 /** Throws only SoverixWordFilterBlockedError. */
-async function check({user, authChannel, messageId, edited, texts}: FilterInput): Promise<void> {
+async function check({user, authChannel, messageId, edited, nonce, texts}: FilterInput): Promise<void> {
 	const {channel, guild} = authChannel;
 	if (!guild || user.isBot || user.id === SYSTEM_USER_ID) return;
 	let blocked = false;
+	let outcome: SoverixWordFilterOutcome | null = null;
 	try {
-		const filter = soverixWordFilterCache.get(createGuildID(BigInt(guild.id)));
+		const guildId = createGuildID(BigInt(guild.id));
+		const filter = soverixWordFilterCache.get(guildId);
 		if (!filter || isPlaceExempt(authChannel, filter.settings)) return;
-		const match = filter.matcher.find(texts().filter((text): text is string => Boolean(text)));
+		const checked = texts().filter((text): text is string => Boolean(text));
+		const match = filter.matcher.find(checked);
 		if (!match || (filter.settings.exempt_moderators && (await isModerator(authChannel)))) return;
-		blocked = match.action === 'block';
+		blocked = match.action !== 'log';
+		if (blocked) {
+			const sanctions = await import('@app/api/soverix_automation/SoverixWordFilterSanctions');
+			const attempt = edited ? `edit:${messageId}` : nonce;
+			const isNew = !attempt || (await sanctions.claimSoverixWordFilterMessage(guildId, user.id, attempt, checked));
+			if (!isNew) throw new SoverixWordFilterBlockedError();
+			outcome = await sanctions.applySoverixWordFilterSanction(guildId, user.id, match, filter.settings.escalation);
+		}
 		if (filter.settings.log_channel_id) {
 			void enqueueLog({
 				guild_id: guild.id,
@@ -124,13 +140,15 @@ async function check({user, authChannel, messageId, edited, texts}: FilterInput)
 				mode: match.entry.mode,
 				action: match.action,
 				edited,
+				outcome,
 				last: false,
 			});
 		}
 	} catch (error) {
-		Logger.error({error, guildId: guild.id}, 'The word filter failed, the message goes through');
+		if (error instanceof SoverixWordFilterBlockedError) throw error;
+		Logger.error({error, guildId: guild.id, blocked}, 'The word filter failed');
 	}
-	if (blocked) throw new SoverixWordFilterBlockedError();
+	if (blocked) throw new SoverixWordFilterBlockedError(outcome);
 }
 
 export async function assertSoverixWordFilterAllowsMessage(params: {
@@ -148,6 +166,7 @@ export async function assertSoverixWordFilterAllowsMessage(params: {
 		authChannel,
 		messageId,
 		edited: false,
+		nonce: data.nonce,
 		texts: () => [...requestTexts(data), ...snapshotTexts(snapshots ?? [])],
 	});
 }

@@ -2,6 +2,7 @@
 
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import {FluxerError, type FluxerErrorStatus} from '@fluxer/errors/src/FluxerError';
+import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 
 /* The web client translates these by code. The English message is for API users. */
 
@@ -10,13 +11,20 @@ const define =
 	(data?: Record<string, unknown>): FluxerError =>
 		new FluxerError({status, code, message, data});
 
-/** Never says which word it was: the settings belong to the community. */
+/** Never says which word it was: the settings belong to the community. Tells the member about a warning or a timeout. */
 export class SoverixWordFilterBlockedError extends FluxerError {
-	constructor() {
+	constructor(outcome: SoverixWordFilterOutcome | null = null) {
 		super({
 			status: 403,
 			code: SoverixWordFilterErrorCodes.BLOCKED,
 			message: 'Your message contains an expression that this community does not allow.',
+			data: outcome
+				? {
+						warnings: outcome.warnings,
+						warning_limit: outcome.warning_limit,
+						timeout_minutes: outcome.timeout === 'applied' ? outcome.timeout_minutes : null,
+					}
+				: undefined,
 		});
 	}
 }
@@ -51,4 +59,9 @@ export const wordFilterExemptionInvalidError = define(
 	400,
 	SoverixWordFilterErrorCodes.EXEMPTION_INVALID,
 	'An exempt role or channel is not in this community. The @everyone role cannot be exempt.',
+);
+export const wordFilterTimeoutForbiddenError = define(
+	403,
+	SoverixWordFilterErrorCodes.TIMEOUT_FORBIDDEN,
+	'You need the permission to time out members for a word filter that does it.',
 );

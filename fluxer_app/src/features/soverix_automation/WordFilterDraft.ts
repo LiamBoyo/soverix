@@ -25,25 +25,29 @@ export function toWordFilterBody(saved: WordFilterDraft, draft: WordFilterDraft)
 	const kept = new Set(draft.entries.map(({id}) => id));
 	const allowedBefore = new Set(saved.allowed.map(({id}) => id));
 	const allowedKept = new Set(draft.allowed.map(({id}) => id));
-	const {enabled, log_channel_id, action, accents, exempt_moderators, exempt_role_ids, exempt_channel_ids} = draft;
 	return {
-		enabled,
-		log_channel_id,
-		action,
-		accents,
-		exempt_moderators,
-		exempt_role_ids,
-		exempt_channel_ids,
+		enabled: draft.enabled,
+		log_channel_id: draft.log_channel_id,
+		action: draft.action,
+		timeout_minutes: draft.timeout_minutes,
+		escalation: draft.escalation,
+		accents: draft.accents,
+		exempt_moderators: draft.exempt_moderators,
+		exempt_role_ids: draft.exempt_role_ids,
+		exempt_channel_ids: draft.exempt_channel_ids,
 		entries: {
 			add: draft.entries
 				.filter(({id}) => !before.has(id))
-				.map(({text, mode, action: own}) => ({text, mode, action: own})),
+				.map(({text, mode, action, timeout_minutes}) => ({text, mode, action, timeout_minutes})),
 			change: draft.entries
 				.filter((entry) => {
 					const old = before.get(entry.id);
-					return old !== undefined && (old.mode !== entry.mode || old.action !== entry.action);
+					return (
+						old !== undefined &&
+						(old.mode !== entry.mode || old.action !== entry.action || old.timeout_minutes !== entry.timeout_minutes)
+					);
 				})
-				.map(({id, mode, action: own}) => ({id, mode, action: own})),
+				.map(({id, mode, action, timeout_minutes}) => ({id, mode, action, timeout_minutes})),
 			remove: saved.entries.filter(({id}) => !kept.has(id)).map(({id}) => id),
 		},
 		allowed: {
@@ -67,6 +71,8 @@ export function isWordFilterChanged(saved: WordFilterDraft, draft: WordFilterDra
 			rest.enabled,
 			rest.log_channel_id,
 			rest.action,
+			rest.timeout_minutes,
+			Object.values(rest.escalation),
 			rest.accents,
 			rest.exempt_moderators,
 			[...exempt_role_ids].sort(),

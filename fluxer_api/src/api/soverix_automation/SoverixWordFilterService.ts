@@ -19,6 +19,7 @@ import {
 	wordFilterEntryInvalidError,
 	wordFilterExemptionInvalidError,
 	wordFilterLogChannelNeededError,
+	wordFilterTimeoutForbiddenError,
 	wordFilterTooManyError,
 } from '@app/api/soverix_automation/SoverixWordFilterErrors';
 import {
@@ -66,16 +67,22 @@ function applyRequest(
 ): SoverixWordFilterSettings {
 	const entries = new Map(current.entries.map((entry) => [entry.id, entry]));
 	for (const id of request.entries.remove) entries.delete(id);
-	for (const {id, mode, action} of request.entries.change) {
+	for (const {id, mode, action, timeout_minutes} of request.entries.change) {
 		const entry = entries.get(id);
-		if (entry) entries.set(id, {...entry, mode, action});
+		if (entry)
+			entries.set(id, {
+				...entry,
+				mode,
+				action,
+				timeout_minutes: timeout_minutes === undefined ? entry.timeout_minutes : timeout_minutes,
+			});
 	}
 	const byKey = new Map([...entries.values()].map((entry) => [soverixWordFilterKey(entry.text), entry.id]));
-	for (const {text, mode, action} of request.entries.add) {
+	for (const {text, mode, action, timeout_minutes} of request.entries.add) {
 		const key = soverixWordFilterKey(text);
 		const id = byKey.get(key) ?? newId();
 		byKey.set(key, id);
-		entries.set(id, {id, text: entries.get(id)?.text ?? text, mode, action});
+		entries.set(id, {id, text: entries.get(id)?.text ?? text, mode, action, timeout_minutes: timeout_minutes ?? null});
 	}
 	const removed = new Set(request.allowed.remove);
 	const allowed = new Map(
@@ -89,6 +96,8 @@ function applyRequest(
 		enabled: request.enabled,
 		log_channel_id: request.log_channel_id?.toString() ?? null,
 		action: request.action,
+		timeout_minutes: request.timeout_minutes ?? current.timeout_minutes,
+		escalation: request.escalation ?? current.escalation,
 		accents: request.accents,
 		exempt_moderators: request.exempt_moderators,
 		exempt_role_ids: uniqueIds(request.exempt_role_ids),
@@ -100,6 +109,44 @@ function applyRequest(
 
 const usesLog = ({action, entries}: SoverixWordFilterSettings) =>
 	entries.some((entry) => (entry.action ?? action) === 'log');
+
+/** Every rule that can end in a timeout, in a form that can be compared. */
+function timeoutRules(settings: SoverixWordFilterSettings): Set<string> {
+	const rules = new Set<string>();
+	for (const {text, mode, action: own, timeout_minutes} of settings.entries) {
+		const action = own ?? settings.action;
+		if (action === 'timeout') rules.add(JSON.stringify([text, mode, timeout_minutes ?? settings.timeout_minutes]));
+		if (action === 'warn' && settings.escalation.enabled) rules.add(JSON.stringify([text, mode, 'escalation']));
+	}
+	return rules;
+}
+
+/**
+ * Whether the change makes the filter time out members in more cases, or for another length. Without this check
+ * "manage the community" would be a way around "time out members". Taking a timeout away needs nothing more.
+ */
+function widensTimeouts(previous: SoverixWordFilterSettings, next: SoverixWordFilterSettings): boolean {
+	const before = timeoutRules(previous);
+	const after = timeoutRules(next);
+	const lost = (old: ReadonlyArray<string>, now: ReadonlyArray<string>) => old.some((id) => !now.includes(id));
+	const reachesMore =
+		(next.enabled && !previous.enabled) ||
+		next.accents !== previous.accents ||
+		(previous.exempt_moderators && !next.exempt_moderators) ||
+		lost(previous.exempt_role_ids, next.exempt_role_ids) ||
+		lost(previous.exempt_channel_ids, next.exempt_channel_ids) ||
+		lost(
+			previous.allowed.map(({id}) => id),
+			next.allowed.map(({id}) => id),
+		);
+	return (
+		next.timeout_minutes !== previous.timeout_minutes ||
+		(next.action === 'timeout' && previous.action !== 'timeout') ||
+		(next.escalation.enabled && JSON.stringify(next.escalation) !== JSON.stringify(previous.escalation)) ||
+		[...after].some((rule) => !before.has(rule)) ||
+		(after.size > 0 && reachesMore)
+	);
+}
 
 async function assertExemptions(
 	guildId: GuildID,
@@ -147,10 +194,13 @@ async function assertAllowed(
 }
 
 function auditSnapshot(settings: SoverixWordFilterSettings): Record<string, unknown> {
+	const {enabled, warnings, hours, timeout_minutes} = settings.escalation;
 	return {
 		[AUDIT_KEYS.enabled]: settings.enabled,
 		[AUDIT_KEYS.log_channel_id]: settings.log_channel_id,
 		[AUDIT_KEYS.action]: settings.action,
+		[AUDIT_KEYS.timeout_minutes]: settings.timeout_minutes,
+		[AUDIT_KEYS.escalation]: `${enabled ? 'on' : 'off'} ${warnings}/${hours}/${timeout_minutes}`,
 		[AUDIT_KEYS.accents]: settings.accents,
 		[AUDIT_KEYS.exempt_moderators]: settings.exempt_moderators,
 		[AUDIT_KEYS.exempt_role_ids]: settings.exempt_role_ids,
@@ -166,8 +216,10 @@ function auditWords(words: ReadonlyArray<string>): string {
 function wordChanges(previous: SoverixWordFilterSettings, next: SoverixWordFilterSettings) {
 	const before = new Map(previous.entries.map((entry) => [entry.id, entry]));
 	const after = new Set(next.entries.map(({id}) => id));
-	const describe = ({text, mode, action}: SoverixWordFilterEntry) =>
-		`${maskSoverixWord(text)} (${action ? `${mode}, ${action}` : mode})`;
+	const describe = ({text, mode, action, timeout_minutes}: SoverixWordFilterEntry) => {
+		const length = action === 'timeout' && timeout_minutes ? ` ${timeout_minutes}` : '';
+		return `${maskSoverixWord(text)} (${action ? `${mode}, ${action}${length}` : mode})`;
+	};
 	const list = (words: Array<string>, key: string) => (words.length > 0 ? [{key, new_value: auditWords(words)}] : []);
 	const allowedOf = (settings: SoverixWordFilterSettings) => auditWords(settings.allowed.map(({text}) => text));
 	return [
@@ -176,7 +228,10 @@ function wordChanges(previous: SoverixWordFilterSettings, next: SoverixWordFilte
 			next.entries
 				.filter((entry) => {
 					const old = before.get(entry.id);
-					return old && (old.mode !== entry.mode || old.action !== entry.action);
+					return (
+						old &&
+						(old.mode !== entry.mode || old.action !== entry.action || old.timeout_minutes !== entry.timeout_minutes)
+					);
 				})
 				.map(describe),
 			AUDIT_KEYS.changed,
@@ -188,15 +243,17 @@ function wordChanges(previous: SoverixWordFilterSettings, next: SoverixWordFilte
 	];
 }
 
-/** Call it under the update lock of the guild. */
+/** Call it under the update lock of the guild. `mayTimeOut`: whether the user can time out members here. */
 export async function updateSoverixWordFilter(
 	guildId: GuildID,
 	userId: UserID,
 	request: SoverixWordFilterUpdateRequest,
+	mayTimeOut: () => Promise<boolean>,
 ): Promise<SoverixWordFilterSettings> {
 	const previous = soverixWordFilterSettings(await wordFilters.get(guildId));
 	const next = applyRequest(previous, request);
 	await assertAllowed(guildId, userId, previous, next);
+	if (widensTimeouts(previous, next) && !(await mayTimeOut())) throw wordFilterTimeoutForbiddenError();
 	const auditLog = getGuildAuditLogService();
 	const changes = [
 		...auditLog.computeChanges(auditSnapshot(previous), auditSnapshot(next)),

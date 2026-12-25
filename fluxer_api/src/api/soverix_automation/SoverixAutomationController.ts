@@ -138,10 +138,16 @@ export function SoverixAutomationController(app: HonoApp) {
 		async (ctx) => {
 			await assertSoverixWordFilterEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
-			await requireManageGuild(ctx, guildId);
+			const userId = ctx.get('user').id;
+			const {checkPermission, hasPermission} = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+			await checkPermission(Permissions.MANAGE_GUILD);
 			const settings = await ctx
 				.get('guildService')
-				.withUpdateLock(guildId, () => updateSoverixWordFilter(guildId, ctx.get('user').id, ctx.req.valid('json')));
+				.withUpdateLock(guildId, () =>
+					updateSoverixWordFilter(guildId, userId, ctx.req.valid('json'), () =>
+						hasPermission(Permissions.MODERATE_MEMBERS),
+					),
+				);
 			return ctx.json(await mapSoverixWordFilter(guildId, settings));
 		},
 	);

@@ -27,6 +27,7 @@ const matcher = (entries: Array<Entry>, {accents = true, allowed = []}: Options 
 			text,
 			mode,
 			action: action ?? null,
+			timeout_minutes: null,
 		})),
 		allowed: allowed.map((text, index) => ({id: String(index), text})),
 	});
@@ -141,7 +142,7 @@ describe('Soverix word filter matcher', () => {
 		const filter = matcher([['fasz'], ['cunt', 'contains', 'log']], {allowed: ['Scunthorpe']});
 		expect(filter.explain('F4aaSZ Scunthorpe', 10)).toEqual({
 			action: 'block',
-			matches: [{text: 'fasz', mode: 'word', action: 'block', form: 'repeat'}],
+			matches: [{text: 'fasz', mode: 'word', action: 'block', timeout_minutes: null, form: 'repeat'}],
 			forms: [
 				{form: 'raw', text: 'f4aasz scunthorpe'},
 				{form: 'plain', text: 'f4aasz scunthorpe'},
@@ -195,5 +196,38 @@ describe('Soverix word filter matcher', () => {
 			filter.find([hostile]);
 			expect(performance.now() - start).toBeLessThan(250);
 		}
+	});
+
+	test('the strictest rule wins, wherever it is in the message', () => {
+		const strict = matcher([
+			['alma', 'word', 'log'],
+			['korte', 'word', 'block'],
+			['barack', 'word', 'warn'],
+			['dinnye', 'word', 'timeout'],
+		]);
+		const action = (...texts: Array<string>) => strict.find(texts)?.action;
+		expect(action('alma', 'korte')).toBe('block');
+		expect(action('korte barack alma')).toBe('warn');
+		expect(action('barack', 'dinnye', 'korte')).toBe('timeout');
+		expect(action('alma')).toBe('log');
+	});
+
+	test('a timeout rule has its own length or the common one, and the longer one wins', () => {
+		const entry = (text: string, timeout_minutes: number | null) => ({
+			id: text,
+			text,
+			mode: 'word' as const,
+			action: 'timeout' as const,
+			timeout_minutes,
+		});
+		const filter = new SoverixWordFilterMatcher({
+			action: 'block',
+			timeout_minutes: 30,
+			accents: true,
+			entries: [entry('alma', null), entry('korte', 600)],
+			allowed: [],
+		});
+		expect(filter.find(['alma'])?.timeoutMinutes).toBe(30);
+		expect(filter.find(['alma', 'korte'])?.timeoutMinutes).toBe(600);
 	});
 });

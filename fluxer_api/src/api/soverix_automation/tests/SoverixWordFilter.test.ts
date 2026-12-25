@@ -353,8 +353,8 @@ describe('Soverix word filter', () => {
 		const result = await tryOut('faaasz és alma', {add: [word('fasz', 'word', 'log')]});
 		expect(result.action).toBe('block');
 		expect(result.matches).toEqual([
-			{text: 'alma', mode: 'word', action: 'block', form: 'plain'},
-			{text: 'fasz', mode: 'word', action: 'log', form: 'repeat'},
+			{text: 'alma', mode: 'word', action: 'block', timeout_minutes: null, form: 'plain'},
+			{text: 'fasz', mode: 'word', action: 'log', timeout_minutes: null, form: 'repeat'},
 		]);
 		expect(result.forms).toContainEqual({form: 'repeat', text: 'fasz és alma'});
 		expect(await tryOut('szár', {add: [word('szar')]})).toMatchObject({action: null, matches: []});

@@ -11,7 +11,12 @@ import {
 	soverixWordFilterRepository as wordFilters,
 } from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {escapeSoverixAutomationName} from '@fluxer/constants/src/SoverixAutomationConstants';
-import type {SoverixWordFilterAction, SoverixWordFilterMode} from '@fluxer/constants/src/SoverixWordFilterConstants';
+import {
+	type SoverixWordFilterAction,
+	type SoverixWordFilterMode,
+	splitSoverixMinutes,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
+import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
 /* The worker writes the log. The text of the message is never in the job or in the log, and the rule is masked. */
@@ -27,6 +32,8 @@ export interface SoverixWordFilterLogPayload {
 	mode: SoverixWordFilterMode;
 	action: SoverixWordFilterAction;
 	edited: boolean;
+	/** Missing in a job of an older API. */
+	outcome?: SoverixWordFilterOutcome | null;
 	/** More matches of this user are left out for a minute. */
 	last: boolean;
 }
@@ -44,6 +51,14 @@ const TEXTS = {
 		block: 'message blocked',
 		blockEdit: 'edit blocked',
 		log: 'only logged',
+		warning: 'warning',
+		timeout: 'timeout',
+		kept: 'timeout not needed, a longer one is running',
+		protected: 'no timeout, the owner and administrators are never timed out',
+		failed: 'the timeout failed',
+		minute: 'min',
+		hour: 'h',
+		day: 'd',
 		last: 'More matches of this member are not logged for a minute.',
 	},
 	hu: {
@@ -58,9 +73,31 @@ const TEXTS = {
 		block: 'üzenet blokkolva',
 		blockEdit: 'szerkesztés blokkolva',
 		log: 'csak naplózva',
+		warning: 'figyelmeztetés',
+		timeout: 'ideiglenes korlátozás',
+		kept: 'már hosszabb ideiglenes korlátozás alatt áll',
+		protected: 'nincs korlátozás, mert tulajdonosra és adminisztrátorra nem alkalmazható',
+		failed: 'az ideiglenes korlátozás nem sikerült',
+		minute: 'perc',
+		hour: 'óra',
+		day: 'nap',
 		last: 'A tag további találatai egy percig nem kerülnek a naplóba.',
 	},
 } as const;
+
+function describeAction(texts: (typeof TEXTS)['en' | 'hu'], payload: SoverixWordFilterLogPayload): string {
+	if (payload.action === 'log') return texts.log;
+	const parts: Array<string> = [payload.edited ? texts.blockEdit : texts.block];
+	const {warnings, warning_limit, timeout, timeout_minutes} = payload.outcome ?? {};
+	if (warnings) parts.push(`${texts.warning} (${warning_limit ? `${warnings}/${warning_limit}` : warnings})`);
+	if (timeout === 'applied' && timeout_minutes) {
+		const {count, unit} = splitSoverixMinutes(timeout_minutes);
+		parts.push(`${texts.timeout} (${count} ${texts[unit]})`);
+	} else if (timeout && timeout !== 'applied') {
+		parts.push(texts[timeout]);
+	}
+	return parts.join(', ');
+}
 
 export async function sendSoverixWordFilterLog(
 	channelService: ChannelService,
@@ -84,7 +121,7 @@ export async function sendSoverixWordFilterLog(
 		`**${texts.title}** · <@${payload.user_id}>${name}`,
 		`${texts.channel}: <#${payload.channel_id}>`,
 		`${texts.rule}: \`${payload.rule.replaceAll('`', "'")}\` (${texts[payload.mode]})`,
-		`${texts.action}: ${payload.action === 'block' && payload.edited ? texts.blockEdit : texts[payload.action]}`,
+		`${texts.action}: ${describeAction(texts, payload)}`,
 	];
 	if (payload.message_id) {
 		const channelId = createChannelID(BigInt(payload.channel_id));

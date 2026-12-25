@@ -4,6 +4,7 @@ import styles from '@app/features/soverix_automation/Automation.module.css';
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {toWordFilterBody, type WordFilterDraft} from '@app/features/soverix_automation/WordFilterDraft';
+import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
 import {Button} from '@app/features/ui/button/Button';
 import {Textarea} from '@app/features/ui/components/form/FormInput';
 import {SOVERIX_WORD_FILTER_TEST_MAX_LENGTH} from '@fluxer/constants/src/SoverixWordFilterConstants';
@@ -80,7 +81,7 @@ export const WordFilterTest: React.FC<WordFilterTestProps> = observer(({guildId,
 			{result && (
 				<div className={styles.preview} role="status" data-flx="soverix-automation.word-filter-test.result">
 					<div
-						className={result.action === 'block' ? styles.error : styles.content}
+						className={result.action !== null && result.action !== 'log' ? styles.error : styles.content}
 						data-flx="soverix-automation.word-filter-test.verdict"
 					>
 						{[
@@ -94,7 +95,7 @@ export const WordFilterTest: React.FC<WordFilterTestProps> = observer(({guildId,
 							className={styles.content}
 							data-flx="soverix-automation.word-filter-test.match"
 						>
-							{`${automationText('wordsTestRule')} ${match.text} (${automationText(`wordsMode_${match.mode}`)}, ${automationText(`wordsAction_${match.action}`)}). ${automationText('wordsTestForm')} ${automationText(`wordsForm_${match.form}`)}.`}
+							{`${automationText('wordsTestRule')} ${match.text} (${automationText(`wordsMode_${match.mode}`)}, ${automationText(`wordsAction_${match.action}`)}${match.timeout_minutes ? `, ${durationText(match.timeout_minutes)}` : ''}). ${automationText('wordsTestForm')} ${automationText(`wordsForm_${match.form}`)}.`}
 						</div>
 					))}
 					{result.forms.length > 0 && (
