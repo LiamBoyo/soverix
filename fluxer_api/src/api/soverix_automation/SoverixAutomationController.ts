@@ -9,11 +9,19 @@ import {
 	mapSoverixAutomationSettings,
 	updateSoverixAutomation,
 } from '@app/api/soverix_automation/SoverixAutomationService';
+import {
+	deleteSoverixAutomationTest,
+	sendSoverixAutomationTest,
+} from '@app/api/soverix_automation/SoverixAutomationTestMessage';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
-import {SoverixAutomationUpdateRequest} from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
+import {
+	SoverixAutomationTestParam,
+	SoverixAutomationTestRequest,
+	SoverixAutomationUpdateRequest,
+} from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 import type {Context} from 'hono';
 import {ms} from 'itty-time';
 
@@ -22,6 +30,8 @@ const rateLimit = (bucket: string, limit: number, windowMs: number): RouteRateLi
 
 const READ_LIMIT = rateLimit('soverix:automation:read', 60, ms('10 seconds'));
 const WRITE_LIMIT = rateLimit('soverix:automation:update::guild_id', 10, ms('1 minute'));
+const TEST_LIMIT = rateLimit('soverix:automation:test::guild_id', 6, ms('1 minute'));
+const TEST_DELETE_LIMIT = rateLimit('soverix:automation:test-delete::guild_id', 20, ms('1 minute'));
 
 async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Promise<void> {
 	const {checkPermission} = await ctx.get('guildService').getGuildAuthenticated({userId: ctx.get('user').id, guildId});
@@ -61,6 +71,35 @@ export function SoverixAutomationController(app: HonoApp) {
 				.get('guildService')
 				.withUpdateLock(guildId, () => updateSoverixAutomation(guildId, ctx.get('user').id, ctx.req.valid('json')));
 			return ctx.json(await mapSoverixAutomationSettings(guildId, row));
+		},
+	);
+	app.post(
+		'/guilds/:guild_id/soverix-automation/test',
+		RateLimitMiddleware(TEST_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixAutomationTestRequest),
+		async (ctx) => {
+			await assertSoverixAutomationEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(
+				await sendSoverixAutomationTest(ctx.get('channelService'), guildId, ctx.get('user'), ctx.req.valid('json')),
+			);
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/soverix-automation/test/:message_id',
+		RateLimitMiddleware(TEST_DELETE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', SoverixAutomationTestParam),
+		async (ctx) => {
+			const {guild_id, message_id} = ctx.req.valid('param');
+			await requireManageGuild(ctx, createGuildID(guild_id));
+			await deleteSoverixAutomationTest(ctx.get('channelService'), guild_id, message_id);
+			return ctx.body(null, 204);
 		},
 	);
 }

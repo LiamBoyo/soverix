@@ -348,6 +348,68 @@ describe('Soverix automation', () => {
 		]);
 	});
 
+	test('sends a test message for whoever asks, before anything is saved, and takes it back', async () => {
+		const role = await createRole(harness, owner.token, guildId, {
+			name: 'manager',
+			permissions: Permissions.MANAGE_GUILD.toString(),
+		});
+		const path = `/guilds/${guildId}/soverix-automation/test`;
+		const send = (body: Record<string, unknown>, token = member.token) =>
+			createBuilder(harness, token)
+				.post(path)
+				.body({module: 'welcome', channel_id: channelId, text: 'Hi {user}', ...body})
+				.executeRaw();
+		const remove = (id: string, status: number, token = member.token) =>
+			createBuilder(harness, token).delete(`${path}/${id}`).expect(status).execute();
+		expect((await send({})).response.status).toBe(403);
+		await addMemberRole(harness, owner.token, guildId, member.userId, role.id);
+		expect((await send({channel_id: null})).response.status).toBe(400);
+		expect((await send({text: ' '})).response.status).toBe(400);
+		const sent = await send({});
+		expect(sent.response.status).toBe(200);
+		const {message_id: id} = JSON.parse(sent.text) as {message_id: string};
+		expect((await send({module: 'goodbye', text: 'Bye {user}'})).response.status).toBe(200);
+		const [welcome, goodbye] = await messages();
+		expect(welcome!.content).toBe(`Hi <@${member.userId}>`);
+		expect([...welcome!.mentionedUserIds]).toEqual([createUserID(BigInt(member.userId))]);
+		expect(goodbye!.content).toMatch(/^Bye [^<]+$/u);
+		expect((await settings()).welcome.enabled).toBe(false);
+		expect(await queue()).toEqual([]);
+		const keys = (await auditLogs()).flatMap((log) => log.changes?.map((change) => change.key) ?? []);
+		expect(keys.sort()).toEqual(['soverix_goodbye_test', 'soverix_welcome_test']);
+		const outsider = await createTestAccount(harness);
+		await createBuilder(harness, outsider.token).delete(`${path}/${id}`).expect(404).execute();
+		await remove(id, 204);
+		await remove(id, 404);
+		expect(await contents()).toEqual([goodbye!.content]);
+	});
+
+	test('takes back only test messages', async () => {
+		await save({welcome: module()});
+		await join();
+		await tick();
+		const [message] = await messages();
+		await createBuilder(harness, owner.token)
+			.delete(`/guilds/${guildId}/soverix-automation/test/${message!.id}`)
+			.expect(404)
+			.execute();
+		expect(await contents()).toHaveLength(1);
+	});
+
+	test('checks a test message like a saved one', async () => {
+		phraseBlocklistCache.add('forbidden words');
+		const send = (body: Record<string, unknown>) =>
+			createBuilder(harness, owner.token)
+				.post(`/guilds/${guildId}/soverix-automation/test`)
+				.body({module: 'welcome', channel_id: channelId, text: 'Hi', ...body})
+				.executeRaw();
+		expect((await send({text: 'Some forbidden words'})).response.status).toBe(403);
+		expect((await send({text: '<#1>'})).response.status).toBe(400);
+		await automation.setEnabled(false);
+		expect((await send({})).response.status).toBe(403);
+		expect(await contents()).toEqual([]);
+	});
+
 	test('forgets a deleted community', async () => {
 		await save({welcome: module()});
 		await join();

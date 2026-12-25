@@ -13,10 +13,11 @@ use crate::{
                 FORM_INPUT_CLASS, FORM_LABEL_CLASS, csrf_input, danger_button, secondary_button,
                 submit_button,
             },
-            page_container::{card_with_header, page_header},
+            page_container::card_with_header,
             table::{data_table, table_cell, table_row},
         },
         layout::admin_layout,
+        pages::soverix_hub::{SOVERIX_KEY, soverix_page_header},
     },
 };
 use maud::{Markup, html};
@@ -186,7 +187,7 @@ pub fn levels_page(
     let can_adjust = acl::has_permission(acls, acl::USER_UPDATE_FLAGS);
     let content = html! {
         div class="space-y-6" {
-            (page_header("Levels", Some("Soverix LevelUP: one global XP total per user, earned in community channels and voice")))
+            (soverix_page_header(config, "Levels", "Soverix LevelUP: one global XP total per user, earned in community channels and voice"))
             @match data.state {
                 None => { (error_alert("Failed to load the LevelUP settings")) }
                 Some(state) => {
@@ -199,7 +200,7 @@ pub fn levels_page(
             }
         }
     };
-    admin_layout(config, auth, "Levels", "soverix-levels", None, content)
+    admin_layout(config, auth, "Levels", SOVERIX_KEY, None, content)
 }
 
 fn mode_card(

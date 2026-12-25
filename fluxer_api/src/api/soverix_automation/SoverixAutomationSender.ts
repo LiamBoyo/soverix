@@ -49,10 +49,51 @@ export interface SoverixAutomationSenderDeps {
 	logger: LoggerInterface;
 }
 
-interface ReadyMessage {
-	channel: Channel;
+interface RenderedMessage {
 	content: string;
 	mentionUserIds: Array<UserID>;
+}
+
+interface ReadyMessage extends RenderedMessage {
+	channel: Channel;
+}
+
+/** Fills in the text for this user. Throws when the result is blocked by the phrase bans. */
+export function renderSoverixAutomationMessage(
+	guild: Guild,
+	user: User,
+	module: SoverixAutomationModule,
+	channelId: ChannelID,
+	template: string,
+): RenderedMessage {
+	const name = escapeSoverixAutomationName(user.globalName ?? user.username);
+	// Someone who left cannot be mentioned, so a goodbye shows the plain name.
+	const mentions = module === 'welcome' && template.includes('{user}');
+	const content = renderSoverixAutomationText(template, {
+		user: mentions ? `<@${user.id}>` : name,
+		username: name,
+		server: escapeSoverixAutomationName(guild.name),
+		membercount: String(guild.memberCount),
+	});
+	contentModerationService.scanText(content, {
+		userId: user.id,
+		guildId: guild.id,
+		channelId,
+		messageId: null,
+		surface: 'message_content',
+	});
+	return {content, mentionUserIds: mentions ? [user.id] : []};
+}
+
+export async function sendSoverixAutomationMessage(channelService: ChannelService, message: ReadyMessage) {
+	return await channelService.messages.send.sendSystemMessage({
+		channel: message.channel,
+		messageId: createMessageID(await getSnowflakeService().generateForChannel(message.channel.id)),
+		authorId: SYSTEM_USER_ID,
+		type: MessageTypes.DEFAULT,
+		content: message.content,
+		mentionUserIds: message.mentionUserIds,
+	});
 }
 
 const lockKey = (guildId: GuildID) => `svx:auto:lock:${guildId}`;
@@ -86,27 +127,11 @@ async function prepareMessage(
 	if (!channel) return null;
 	const user = await resolveUser(entry);
 	if (!user) return null;
-	const name = escapeSoverixAutomationName(user.globalName ?? user.username);
-	// Someone who left cannot be mentioned, so a goodbye shows the plain name.
-	const mentions = module === 'welcome' && template.includes('{user}');
-	const content = renderSoverixAutomationText(template, {
-		user: mentions ? `<@${user.id}>` : name,
-		username: name,
-		server: escapeSoverixAutomationName(guild.name),
-		membercount: String(guild.memberCount),
-	});
 	try {
-		contentModerationService.scanText(content, {
-			userId: user.id,
-			guildId: guild.id,
-			channelId,
-			messageId: null,
-			surface: 'message_content',
-		});
+		return {channel, ...renderSoverixAutomationMessage(guild, user, module, channelId, template)};
 	} catch {
 		return null;
 	}
-	return {channel, content, mentionUserIds: mentions ? [user.id] : []};
 }
 
 async function warnLongQueue(guildId: GuildID, logger: LoggerInterface): Promise<void> {
@@ -142,14 +167,7 @@ async function sendNext(deps: SoverixAutomationSenderDeps, queue: SoverixAutomat
 		if (message && !(await getKVClient().setnx(paceKey(guildId), '1', PACE_TTL_SECONDS))) return false;
 		await automation.removeFromQueue(entry);
 		if (!message) continue;
-		await deps.channelService.messages.send.sendSystemMessage({
-			channel: message.channel,
-			messageId: createMessageID(await getSnowflakeService().generateForChannel(message.channel.id)),
-			authorId: SYSTEM_USER_ID,
-			type: MessageTypes.DEFAULT,
-			content: message.content,
-			mentionUserIds: message.mentionUserIds,
-		});
+		await sendSoverixAutomationMessage(deps.channelService, message);
 		return true;
 	}
 	if (entries.length <= SOVERIX_AUTOMATION_QUEUE_WARNING) await automation.deactivateQueue(guildId);

@@ -7,6 +7,8 @@ import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixAutomationErrorCodes} from '@fluxer/constants/src/SoverixAutomationConstants';
 import type {
 	SoverixAutomationSettingsResponse,
+	SoverixAutomationTestBody,
+	SoverixAutomationTestResponse,
 	SoverixAutomationUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 
@@ -17,6 +19,11 @@ export const AutomationApi = {
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixAutomationUpdateBody) =>
 		(await http.put<SoverixAutomationSettingsResponse>(guildPath(guildId), {body})).body,
+	sendTest: async (guildId: string, body: SoverixAutomationTestBody) =>
+		(await http.post<SoverixAutomationTestResponse>(`${guildPath(guildId)}/test`, {body})).body.message_id,
+	deleteTest: async (guildId: string, messageId: string) => {
+		await http.delete(`${guildPath(guildId)}/test/${messageId}`);
+	},
 };
 
 const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {

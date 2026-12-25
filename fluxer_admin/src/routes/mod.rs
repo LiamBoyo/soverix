@@ -21,6 +21,7 @@ mod report_queue;
 pub mod reports;
 pub mod soverix_automation;
 pub mod soverix_guild_tags;
+pub mod soverix_hub;
 pub mod soverix_levels;
 pub mod soverix_typing_styles;
 pub mod system;
@@ -82,6 +83,7 @@ pub fn build_router(config: AdminConfig) -> anyhow::Result<Router> {
         .merge(system::router())
         .merge(voice::router())
         .merge(badges::router())
+        .merge(soverix_hub::router())
         .merge(soverix_automation::router())
         .merge(soverix_guild_tags::router())
         .merge(soverix_typing_styles::router())

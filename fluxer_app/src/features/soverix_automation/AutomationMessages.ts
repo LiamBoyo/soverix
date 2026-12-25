@@ -13,6 +13,32 @@ const T = {
 		en: 'Soverix can greet new members and say goodbye for you, without a bot. The messages come from the Soverix system account.',
 		hu: 'A Soverix bot nélkül is üdvözölheti az új tagokat, és elbúcsúzhat a távozóktól. Az üzeneteket a Soverix rendszerfiók küldi.',
 	},
+	back: {en: 'All automations', hu: 'Összes automatizálás'},
+	stateOn: {en: 'On', hu: 'Bekapcsolva'},
+	stateOff: {en: 'Off', hu: 'Kikapcsolva'},
+	stateUnsaved: {en: 'Not saved yet', hu: 'Még nincs mentve'},
+	stateAttention: {en: 'Needs attention', hu: 'Figyelmet igényel'},
+	welcomeCard: {
+		en: 'Greets every new member in a channel you choose.',
+		hu: 'Minden új tagot üdvözöl a választott csatornában.',
+	},
+	goodbyeCard: {
+		en: 'Says goodbye to members who leave on their own.',
+		hu: 'Elbúcsúzik azoktól, akik maguktól lépnek ki.',
+	},
+	testTitle: {en: 'Try it out', hu: 'Próbáld ki'},
+	welcomeTestNote: {
+		en: 'Sends the text above to the chosen channel, as if you had just joined. Everyone who sees the channel sees it. It works before saving too.',
+		hu: 'Elküldi a fenti szöveget a választott csatornába, mintha most léptél volna be. Mindenki látja, aki a csatornát látja. Mentés előtt is működik.',
+	},
+	goodbyeTestNote: {
+		en: 'Sends the text above to the chosen channel, as if you had just left. Everyone who sees the channel sees it. It works before saving too.',
+		hu: 'Elküldi a fenti szöveget a választott csatornába, mintha most léptél volna ki. Mindenki látja, aki a csatornát látja. Mentés előtt is működik.',
+	},
+	testSend: {en: 'Send a test message', hu: 'Teszt üzenet küldése'},
+	testDelete: {en: 'Delete the test message', hu: 'Teszt üzenet törlése'},
+	testSent: {en: 'Test message sent.', hu: 'A teszt üzenet elküldve.'},
+	testDeleted: {en: 'Test message deleted.', hu: 'A teszt üzenet törölve.'},
 	welcomeTitle: {en: 'Welcome message', hu: 'Üdvözlő üzenet'},
 	welcomeDescription: {
 		en: 'Every new member gets their own message. When many people join at once, the messages go out one after another. They wait during a detected raid. Bots are not greeted.',
@@ -99,8 +125,8 @@ const T = {
 		hu: 'Az automatizálás ki van kapcsolva ezen a példányon.',
 	},
 	errorIncomplete: {
-		en: 'Choose a channel and write a text before turning this on.',
-		hu: 'A bekapcsoláshoz válassz csatornát, és írj szöveget.',
+		en: 'Choose a channel and write a text first.',
+		hu: 'Előbb válassz csatornát, és írj szöveget.',
 	},
 	errorLinkUnavailable: {
 		en: 'The text links to a channel that is not in this community.',
@@ -111,6 +137,8 @@ const T = {
 		hu: 'Nincs ilyen nevű csatorna, vagy több is van. Használd a csatornaválasztót:',
 	},
 	errorTooLong: {en: 'The text is too long.', hu: 'A szöveg túl hosszú.'},
+	audit_welcome_test: {en: 'Sent a test welcome message', hu: 'Teszt üdvözlő üzenetet küldött'},
+	audit_goodbye_test: {en: 'Sent a test goodbye message', hu: 'Teszt búcsúüzenetet küldött'},
 	audit_welcome_on: {en: 'Turned on the welcome message', hu: 'Bekapcsolta az üdvözlő üzenetet'},
 	audit_welcome_off: {en: 'Turned off the welcome message', hu: 'Kikapcsolta az üdvözlő üzenetet'},
 	audit_welcome_channel: {

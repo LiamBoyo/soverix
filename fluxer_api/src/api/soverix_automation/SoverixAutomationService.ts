@@ -52,7 +52,7 @@ export function soverixAutomationModule(
 const sameModule = (a: SoverixAutomationMessageModule, b: SoverixAutomationMessageModule) =>
 	a.enabled === b.enabled && a.channel_id === b.channel_id && a.text === b.text;
 
-async function assertModuleAllowed(
+export async function assertSoverixAutomationModuleAllowed(
 	guildId: GuildID,
 	userId: UserID,
 	module: SoverixAutomationModule,
@@ -114,7 +114,7 @@ export async function updateSoverixAutomation(
 		if (!wanted) continue;
 		const next = {enabled: wanted.enabled, channel_id: wanted.channel_id?.toString() ?? null, text: wanted.text};
 		if (sameModule(modules[module], next)) continue;
-		await assertModuleAllowed(guildId, userId, module, modules[module], next);
+		await assertSoverixAutomationModuleAllowed(guildId, userId, module, modules[module], next);
 		modules[module] = next;
 		changed = true;
 	}

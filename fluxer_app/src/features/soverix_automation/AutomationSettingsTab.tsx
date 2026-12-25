@@ -5,18 +5,22 @@ import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
 import Guilds from '@app/features/guild/state/Guilds';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
+import {AutomationCard, focusOnMount} from '@app/features/soverix_automation/AutomationCard';
 import {type AutomationDraft, AutomationMessageEditor} from '@app/features/soverix_automation/AutomationMessageEditor';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {AutomationTest} from '@app/features/soverix_automation/AutomationTest';
 import {
 	channelLinkText,
 	type LinkableChannel,
 	toEditorText,
 	toStoredText,
 } from '@app/features/soverix_automation/AutomationText';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {SystemChannelFlags} from '@fluxer/constants/src/GuildConstants';
 import {
@@ -73,6 +77,16 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [hidingBuiltIn, setHidingBuiltIn] = useState(false);
+	const [open, setOpen] = useState<SoverixAutomationModule | null>(null);
+	const [lastOpen, setLastOpen] = useState<SoverixAutomationModule | null>(null);
+	const [tests, setTests] = useState<Record<SoverixAutomationModule, ReadonlyArray<string>>>({
+		welcome: [],
+		goodbye: [],
+	});
+	const show = (module: SoverixAutomationModule) => {
+		setOpen(module);
+		setLastOpen(module);
+	};
 	useEffect(() => {
 		let active = true;
 		AutomationApi.settings(guildId).then(
@@ -92,19 +106,25 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 		welcome: toStoredText(shown.welcome.text, links),
 		goodbye: toStoredText(shown.goodbye.text, links),
 	};
-	const invalid = Boolean(
-		stored &&
-			SOVERIX_AUTOMATION_MODULES.some(
-				(module) => stored[module].unknown || stored[module].text.length > SOVERIX_AUTOMATION_TEXT_MAX_LENGTH,
-			),
-	);
+	const isInvalid = (module: SoverixAutomationModule) =>
+		Boolean(stored?.[module].unknown) || (stored?.[module].text.length ?? 0) > SOVERIX_AUTOMATION_TEXT_MAX_LENGTH;
 	const reset = useCallback(() => {
 		setError(null);
 		setDrafts(null);
 	}, []);
 	const save = async () => {
-		if (!shown || !stored || invalid) return;
-		if (SOVERIX_AUTOMATION_MODULES.some((m) => shown[m].enabled && (!shown[m].channelId || !stored[m].text))) {
+		if (!shown || !stored) return;
+		// The problem may be on another page than the open one. Its editor shows what is wrong with the text.
+		const invalid = SOVERIX_AUTOMATION_MODULES.find(isInvalid);
+		if (invalid) {
+			show(invalid);
+			return;
+		}
+		const incomplete = SOVERIX_AUTOMATION_MODULES.find(
+			(module) => shown[module].enabled && (!shown[module].channelId || !stored[module].text),
+		);
+		if (incomplete) {
+			show(incomplete);
 			setError(automationText('errorIncomplete'));
 			return;
 		}
@@ -170,6 +190,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 					: []
 			}
 			disabled={saving}
+			footer={
+				<AutomationTest
+					guildId={guildId}
+					module={module}
+					channelId={shown[module].channelId}
+					text={toStoredText(shown[module].text, links).text}
+					disabled={saving || isInvalid(module)}
+					sent={tests[module]}
+					onSentChange={(update) => setTests((current) => ({...current, [module]: update(current[module])}))}
+					data-flx="soverix-automation.automation-settings-tab.test"
+				/>
+			}
 			onChange={(patch) =>
 				setDrafts((current) => {
 					const base = current ?? shown;
@@ -181,57 +213,97 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 			{children}
 		</AutomationMessageEditor>
 	);
+	const builtInNotice = (
+		<div className={styles.notice} role="status" data-flx="soverix-automation.automation-settings-tab.built-in">
+			{automationText('builtInNotice')}
+			<Button
+				variant="secondary"
+				small
+				fitContent
+				onClick={() => void hideBuiltIn()}
+				submitting={hidingBuiltIn}
+				data-flx="soverix-automation.automation-settings-tab.hide-built-in"
+			>
+				{automationText('builtInHide')}
+			</Button>
+		</div>
+	);
 	return (
 		<div className={styles.form} data-flx="soverix-automation.automation-settings-tab.form">
-			<div className={styles.muted} data-flx="soverix-automation.automation-settings-tab.description">
-				{automationText('tabDescription')}
-			</div>
-			{editor(
-				'welcome',
-				shown.welcome.enabled && builtInShown && (
-					<div className={styles.notice} role="status" data-flx="soverix-automation.automation-settings-tab.built-in">
-						{automationText('builtInNotice')}
-						<Button
-							variant="secondary"
-							small
-							fitContent
-							onClick={() => void hideBuiltIn()}
-							submitting={hidingBuiltIn}
-							data-flx="soverix-automation.automation-settings-tab.hide-built-in"
-						>
-							{automationText('builtInHide')}
-						</Button>
+			{open === null ? (
+				<>
+					<div className={styles.muted} data-flx="soverix-automation.automation-settings-tab.description">
+						{automationText('tabDescription')}
 					</div>
-				),
+					<div className={styles.grid} data-flx="soverix-automation.automation-settings-tab.cards">
+						{SOVERIX_AUTOMATION_MODULES.map((module) => (
+							<AutomationCard
+								key={module}
+								module={module}
+								enabled={shown[module].enabled}
+								channelName={links.find((channel) => channel.id === shown[module].channelId)?.name ?? null}
+								unsaved={Boolean(saved && !sameDraft(shown[module], saved[module]))}
+								attention={
+									isInvalid(module) ||
+									(shown[module].enabled && settings.warnings.some((warning) => warning.module === module))
+								}
+								focused={module === lastOpen}
+								onOpen={() => show(module)}
+								data-flx="soverix-automation.automation-settings-tab.card"
+							/>
+						))}
+					</div>
+				</>
+			) : (
+				<>
+					<Button
+						ref={focusOnMount}
+						variant="secondary"
+						small
+						fitContent
+						leftIcon={
+							<ArrowLeftIcon size={remFromPx(16)} data-flx="soverix-automation.automation-settings-tab.back-icon" />
+						}
+						onClick={() => {
+							setError(null);
+							setOpen(null);
+						}}
+						data-flx="soverix-automation.automation-settings-tab.back"
+					>
+						{automationText('back')}
+					</Button>
+					{editor(open, open === 'welcome' && shown.welcome.enabled && builtInShown && builtInNotice)}
+				</>
 			)}
-			{editor('goodbye')}
 			{error && (
 				<div className={styles.error} role="alert" data-flx="soverix-automation.automation-settings-tab.error">
 					{error}
 				</div>
 			)}
-			<div className={styles.row} data-flx="soverix-automation.automation-settings-tab.actions">
-				<Button
-					fitContent
-					onClick={() => void save()}
-					disabled={!changed || invalid}
-					submitting={saving}
-					data-flx="soverix-automation.automation-settings-tab.save"
-				>
-					{automationText('save')}
-				</Button>
-				{changed && (
+			{(open !== null || changed) && (
+				<div className={styles.row} data-flx="soverix-automation.automation-settings-tab.actions">
 					<Button
-						variant="secondary"
 						fitContent
-						onClick={reset}
-						disabled={saving}
-						data-flx="soverix-automation.automation-settings-tab.reset"
+						onClick={() => void save()}
+						disabled={!changed}
+						submitting={saving}
+						data-flx="soverix-automation.automation-settings-tab.save"
 					>
-						{automationText('reset')}
+						{automationText('save')}
 					</Button>
-				)}
-			</div>
+					{changed && (
+						<Button
+							variant="secondary"
+							fitContent
+							onClick={reset}
+							disabled={saving}
+							data-flx="soverix-automation.automation-settings-tab.reset"
+						>
+							{automationText('reset')}
+						</Button>
+					)}
+				</div>
+			)}
 		</div>
 	);
 });

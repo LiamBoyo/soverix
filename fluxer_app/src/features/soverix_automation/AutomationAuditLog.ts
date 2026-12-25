@@ -44,6 +44,8 @@ export function presentSoverixAutomation(entry: GuildAuditLogEntryResponse): Arr
 		}
 		const textKey = soverixAutomationAuditKey(module, 'text');
 		if (readChange(entry, textKey) !== null) add(textKey, 'neutral', `audit_${module}_text`);
+		const testKey = soverixAutomationAuditKey(module, 'test');
+		if (readChange(entry, testKey) !== null) add(testKey, 'neutral', `audit_${module}_test`);
 	}
 	const limit = readNumber(readChange(entry, SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY)?.newValue);
 	if (limit !== null) add(SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY, 'neutral', 'audit_queue', {limit});

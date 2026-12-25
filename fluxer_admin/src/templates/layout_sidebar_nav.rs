@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::{acl, templates::pages::updates::UPDATES_KEY};
+use crate::{
+    acl,
+    templates::pages::{soverix_hub::SOVERIX_KEY, updates::UPDATES_KEY},
+};
 
 pub struct NavItem {
     pub title: &'static str,
@@ -254,6 +257,12 @@ pub const NAV_SECTIONS: &[NavSection] = &[
                 [acl::INSTANCE_CONFIG_VIEW, acl::INSTANCE_CONFIG_UPDATE]
             ),
             item!(
+                "Soverix Features",
+                "/soverix",
+                SOVERIX_KEY,
+                [acl::INSTANCE_CONFIG_VIEW, acl::GUILD_UPDATE_SETTINGS]
+            ),
+            item!(
                 "Limit Config",
                 "/limit-config",
                 "limit-config",
@@ -263,30 +272,6 @@ pub const NAV_SECTIONS: &[NavSection] = &[
                 ]
             ),
             item!("Badges", "/badges", "badges", [acl::BADGE_LIST]),
-            item!(
-                "Automation",
-                "/soverix-automation",
-                "soverix-automation",
-                [acl::INSTANCE_CONFIG_VIEW]
-            ),
-            item!(
-                "Server Tags",
-                "/soverix-guild-tags",
-                "soverix-guild-tags",
-                [acl::INSTANCE_CONFIG_VIEW, acl::GUILD_UPDATE_SETTINGS]
-            ),
-            item!(
-                "Typing Indicators",
-                "/soverix-typing-styles",
-                "soverix-typing-styles",
-                [acl::INSTANCE_CONFIG_VIEW]
-            ),
-            item!(
-                "Levels",
-                "/soverix-levels",
-                "soverix-levels",
-                [acl::INSTANCE_CONFIG_VIEW]
-            ),
             item!(
                 "Admin API Keys",
                 "/admin-api-keys",

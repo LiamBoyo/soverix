@@ -19,7 +19,10 @@ export type SoverixAutomationPlaceholder = (typeof SOVERIX_AUTOMATION_PLACEHOLDE
 /** Audit log change keys (action GUILD_UPDATE). */
 export const SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY = 'soverix_automation_queue_length';
 
-export function soverixAutomationAuditKey(module: SoverixAutomationModule, field: 'enabled' | 'channel_id' | 'text') {
+export function soverixAutomationAuditKey(
+	module: SoverixAutomationModule,
+	field: 'enabled' | 'channel_id' | 'text' | 'test',
+) {
 	return `soverix_${module}_${field}`;
 }
 

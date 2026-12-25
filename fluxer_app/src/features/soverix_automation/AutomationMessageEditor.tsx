@@ -41,12 +41,14 @@ interface AutomationMessageEditorProps {
 	disabled: boolean;
 	onChange: (patch: Partial<AutomationDraft>) => void;
 	children?: React.ReactNode;
+	/** Shown last, under the preview. */
+	footer?: React.ReactNode;
 }
 
 const option = (channel: LinkableChannel) => ({value: channel.id as string | null, label: channel.name});
 
 export const AutomationMessageEditor: React.FC<AutomationMessageEditorProps> = observer(
-	({guildId, module, draft, defaultText, targets, links, warnings, disabled, onChange, children}) => {
+	({guildId, module, draft, defaultText, targets, links, warnings, disabled, onChange, children, footer}) => {
 		useLingui();
 		const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 		const stored = toStoredText(draft.text, links);
@@ -166,6 +168,7 @@ export const AutomationMessageEditor: React.FC<AutomationMessageEditorProps> = o
 					text={stored.text}
 					data-flx="soverix-automation.automation-message-editor.preview"
 				/>
+				{footer}
 			</section>
 		);
 	},

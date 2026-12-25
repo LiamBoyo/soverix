@@ -8,9 +8,10 @@ use crate::{
         components::{
             error_display::error_alert,
             form::{csrf_input, danger_button, submit_button},
-            page_container::{card_with_header, page_header},
+            page_container::card_with_header,
         },
         layout::admin_layout,
+        pages::soverix_hub::{SOVERIX_KEY, soverix_page_header},
     },
 };
 use maud::{Markup, html};
@@ -31,7 +32,7 @@ pub fn automation_page(
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let content = html! {
         div class="space-y-6" {
-            (page_header("Automation", Some("Welcome and goodbye messages that communities can turn on in their settings")))
+            (soverix_page_header(config, "Automation", "Welcome and goodbye messages that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
             } @else {
@@ -39,14 +40,7 @@ pub fn automation_page(
             }
         }
     };
-    admin_layout(
-        config,
-        auth,
-        "Automation",
-        "soverix-automation",
-        None,
-        content,
-    )
+    admin_layout(config, auth, "Automation", SOVERIX_KEY, None, content)
 }
 
 fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: &str) -> Markup {

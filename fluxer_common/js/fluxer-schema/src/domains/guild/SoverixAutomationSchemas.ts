@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	SOVERIX_AUTOMATION_MODULES,
 	SOVERIX_AUTOMATION_TEXT_MAX_LENGTH,
 	type SoverixAutomationModule,
 } from '@fluxer/constants/src/SoverixAutomationConstants';
@@ -21,6 +22,21 @@ export const SoverixAutomationUpdateRequest = z.object({
 export type SoverixAutomationUpdateRequest = z.infer<typeof SoverixAutomationUpdateRequest>;
 /** What a client sends: snowflakes as strings. */
 export type SoverixAutomationUpdateBody = z.input<typeof SoverixAutomationUpdateRequest>;
+
+/** Sends the text once, as if the caller had just joined or left. Works before it is saved or turned on. */
+export const SoverixAutomationTestRequest = z.object({
+	module: z.enum(SOVERIX_AUTOMATION_MODULES),
+	channel_id: SnowflakeType.nullable(),
+	text: MessageModuleRequest.shape.text,
+});
+export type SoverixAutomationTestRequest = z.infer<typeof SoverixAutomationTestRequest>;
+export type SoverixAutomationTestBody = z.input<typeof SoverixAutomationTestRequest>;
+
+export const SoverixAutomationTestParam = z.object({guild_id: SnowflakeType, message_id: SnowflakeType});
+
+export interface SoverixAutomationTestResponse {
+	message_id: string;
+}
 
 export interface SoverixAutomationMessageModule {
 	enabled: boolean;

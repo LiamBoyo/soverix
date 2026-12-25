@@ -14,9 +14,10 @@ use crate::{
                 FORM_INPUT_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS, csrf_input, danger_button,
                 secondary_button, secondary_button_for, submit_button,
             },
-            page_container::{card_with_header, page_header},
+            page_container::card_with_header,
         },
         layout::admin_layout,
+        pages::soverix_hub::{SOVERIX_KEY, soverix_page_header},
     },
 };
 use maud::{Markup, html};
@@ -72,7 +73,7 @@ pub fn guild_tags_page(
     });
     let content = html! {
         div class="space-y-6" {
-            (page_header("Server Tags", Some("Short tags that members of a guild can wear next to their name")))
+            (soverix_page_header(config, "Server Tags", "Short tags that members of a guild can wear next to their name"))
             @if let (Some(page), Some(icon_id), true) = (&icon_page, icon_id, can_edit) {
                 (page.editor_card(icon_id))
             }
@@ -88,14 +89,7 @@ pub fn guild_tags_page(
             }
         }
     };
-    admin_layout(
-        config,
-        auth,
-        "Server Tags",
-        "soverix-guild-tags",
-        None,
-        content,
-    )
+    admin_layout(config, auth, "Server Tags", SOVERIX_KEY, None, content)
 }
 
 fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: &str) -> Markup {
