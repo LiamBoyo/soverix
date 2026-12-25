@@ -9,8 +9,11 @@ import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import type {Message as WireMessage} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {SoverixLevelUpEvent} from '@fluxer/schema/src/domains/user/SoverixLevelSchemas';
 
+/** Long enough to read and to take a screenshot; a click closes it sooner. */
+const LEVEL_UP_TOAST_MS = 8000;
+
 /**
- * SOVERIX_LEVEL_UP: only the user's own sessions get it, only in "on" mode and only when they asked for it. A short
+ * SOVERIX_LEVEL_UP: only the user's own sessions get it, only in "on" mode and only when they asked for it. A
  * toast; nothing is posted to a channel.
  */
 export function handleSoverixLevelUp(data: unknown): void {
@@ -21,7 +24,11 @@ export function handleSoverixLevelUp(data: unknown): void {
 		ProfileLevels.forget(userId);
 		RankCards.forget(userId);
 	}
-	ToastCommands.createToast({type: 'success', children: `${levelText('levelUp')} ${levelLabel(event.level)}`});
+	ToastCommands.createToast({
+		type: 'success',
+		children: `${levelText('levelUp')} ${levelLabel(event.level)}`,
+		timeout: LEVEL_UP_TOAST_MS,
+	});
 }
 
 /**
