@@ -11,6 +11,7 @@
 		"fluxer_app_proxy/src/routes/saturation_preboot.js",
 		"fluxer_app/src/features/voice/utils/camera-effects/models/selfie_segmentation_256x256.d.onnx.ts",
 		"fluxer_app/src/media/images/*.d.svg.ts",
+		"fluxer_voice/client/wasm/libdave/libdave.d.ts",
 		"fluxer_voice/third-party/**"
 	],
 	"ignoreIssues": {
@@ -63,6 +64,8 @@
 				"src/preload/strip.ts",
 				"src/preload/overlay.ts",
 				"src/engine/AccountEngineMain.ts",
+				"src/voice-host/FluxerVoiceHost.ts",
+				"src/loopback-host/FluxerLoopbackHost.ts",
 				"native/*/index.{js,d.ts}",
 				"native/*/loader-diagnostics.cjs",
 				"scripts/generate-windows-badges.mjs"
@@ -79,6 +82,9 @@
 		},
 		"fluxer_common/js/fluxer-schema": {
 			"project": ["src/**/*.ts", "!src/gen/**"]
+		},
+		"fluxer_voice/client": {
+			"entry": ["src/media/worklets/*.worklet.js"]
 		},
 		"fluxer_common/js/fluxer-voice-engine-v2": {
 			"entry": ["src/**/*.bench.ts"]

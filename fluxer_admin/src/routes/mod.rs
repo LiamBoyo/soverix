@@ -32,6 +32,8 @@ mod user_tabs;
 pub mod users;
 pub mod voice;
 mod voice_actions;
+pub mod voice_ops;
+pub mod voice_qos;
 
 use crate::{config::AdminConfig, middleware, state::AppState};
 use serde::Deserialize;
@@ -82,6 +84,8 @@ pub fn build_router(config: AdminConfig) -> anyhow::Result<Router> {
         .merge(messages::router())
         .merge(system::router())
         .merge(voice::router())
+        .merge(voice_qos::router())
+        .merge(voice_ops::router())
         .merge(badges::router())
         .merge(soverix_hub::router())
         .merge(soverix_automation::router())

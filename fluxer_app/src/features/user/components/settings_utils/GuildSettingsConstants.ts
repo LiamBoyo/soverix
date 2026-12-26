@@ -8,6 +8,7 @@ import {
 	EXPRESSIONS_DESCRIPTOR as EXPRESSIONS_CATEGORY_DESCRIPTOR,
 	INTEGRATIONS_DESCRIPTOR as INTEGRATIONS_CATEGORY_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
+import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {I18n, MessageDescriptor} from '@lingui/core';
@@ -28,6 +29,7 @@ import {
 	TagIcon,
 	TicketIcon,
 	UserIcon,
+	WaveformIcon,
 	WebhooksLogoIcon,
 } from '@phosphor-icons/react';
 
@@ -87,6 +89,11 @@ const INVITES_DESCRIPTOR = msg({
 	context: 'community-settings-tab',
 	comment: 'Community settings tab for invite link management.',
 });
+const SOUNDBOARD_DESCRIPTOR = msg({
+	message: 'Soundboard',
+	context: 'community-settings-tab',
+	comment: 'Community settings tab for soundboard sounds that members can play in voice channels.',
+});
 const BANS_DESCRIPTOR = msg({
 	message: 'Bans',
 	context: 'community-settings-tab',
@@ -98,6 +105,7 @@ export type GuildSettingsTabType =
 	| 'roles'
 	| 'emoji'
 	| 'stickers'
+	| 'soundboard'
 	| 'moderation'
 	| 'audit_log'
 	| 'webhooks'
@@ -195,6 +203,14 @@ const GUILD_SETTINGS_TABS_DESCRIPTORS: Array<GuildSettingsTabDescriptor> = [
 		permission: [Permissions.CREATE_EXPRESSIONS, Permissions.MANAGE_EXPRESSIONS],
 	},
 	{
+		type: 'soundboard',
+		category: 'expressions',
+		label: SOUNDBOARD_DESCRIPTOR,
+		icon: WaveformIcon,
+		iconWeight: 'bold',
+		permission: [Permissions.CREATE_EXPRESSIONS, Permissions.MANAGE_EXPRESSIONS],
+	},
+	{
 		type: 'discovery',
 		category: 'community',
 		label: DISCOVERY_DESCRIPTOR,
@@ -279,8 +295,10 @@ export function formatGuildSettingsPath(i18n: I18n, tabType: GuildSettingsTabTyp
 }
 
 export const getGuildSettingsTabs = (i18n: I18n): Array<GuildSettingsTab> => {
+	const soundboardEnabled = isSoundboardEnabled();
 	return GUILD_SETTINGS_TABS_DESCRIPTORS.filter(
 		(tab) =>
+			(soundboardEnabled || tab.type !== 'soundboard') &&
 			(tab.type !== 'soverix_tag' || GuildTagAccess.enabled) &&
 			(tab.type !== 'soverix_automation' || AutomationAccess.enabled),
 	).map((tab) => ({
