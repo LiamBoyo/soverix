@@ -58,8 +58,8 @@ export async function assertSoverixWordFilterEnabled(): Promise<void> {
 	if (!(await wordFilters.isSwitchedOn())) throw wordFilterDisabledError();
 }
 
-const newId = () => randomBytes(6).toString('hex');
-const uniqueIds = (ids: ReadonlyArray<bigint>) => [...new Set(ids.map(String))].sort();
+export const newSoverixEntryId = () => randomBytes(6).toString('hex');
+export const uniqueSoverixIds = (ids: ReadonlyArray<bigint>) => [...new Set(ids.map(String))].sort();
 
 /** The settings after the request. A word that is in the list already takes the new mode and action. */
 function applyRequest(
@@ -81,7 +81,7 @@ function applyRequest(
 	const byKey = new Map([...entries.values()].map((entry) => [soverixWordFilterKey(entry.text), entry.id]));
 	for (const {text, mode, action, timeout_minutes} of request.entries.add) {
 		const key = soverixWordFilterKey(text);
-		const id = byKey.get(key) ?? newId();
+		const id = byKey.get(key) ?? newSoverixEntryId();
 		byKey.set(key, id);
 		entries.set(id, {id, text: entries.get(id)?.text ?? text, mode, action, timeout_minutes: timeout_minutes ?? null});
 	}
@@ -91,7 +91,7 @@ function applyRequest(
 	);
 	for (const text of request.allowed.add) {
 		const key = soverixWordFilterKey(text);
-		if (key !== '' && !allowed.has(key)) allowed.set(key, {id: newId(), text});
+		if (key !== '' && !allowed.has(key)) allowed.set(key, {id: newSoverixEntryId(), text});
 	}
 	return {
 		enabled: request.enabled,
@@ -102,8 +102,8 @@ function applyRequest(
 		escalation: request.escalation ?? current.escalation,
 		accents: request.accents,
 		exempt_moderators: request.exempt_moderators,
-		exempt_role_ids: uniqueIds(request.exempt_role_ids),
-		exempt_channel_ids: uniqueIds(request.exempt_channel_ids),
+		exempt_role_ids: uniqueSoverixIds(request.exempt_role_ids),
+		exempt_channel_ids: uniqueSoverixIds(request.exempt_channel_ids),
 		entries: [...entries.values()],
 		allowed: [...allowed.values()],
 	};
@@ -152,11 +152,10 @@ function widensTimeouts(previous: SoverixWordFilterSettings, next: SoverixWordFi
 	);
 }
 
-async function assertExemptions(
-	guildId: GuildID,
-	previous: SoverixWordFilterSettings,
-	next: SoverixWordFilterSettings,
-): Promise<void> {
+type Exemptions = Pick<SoverixWordFilterSettings, 'exempt_role_ids' | 'exempt_channel_ids'>;
+type LogChoice = Pick<SoverixWordFilterSettings, 'enabled' | 'log_channel_id'>;
+
+export async function assertSoverixExemptions(guildId: GuildID, previous: Exemptions, next: Exemptions): Promise<void> {
 	// One that was deleted since it was saved is harmless, and must not block the next save.
 	const added = (key: 'exempt_role_ids' | 'exempt_channel_ids') =>
 		next[key].filter((id) => !previous[key].includes(id));
@@ -172,6 +171,36 @@ async function assertExemptions(
 	}
 }
 
+export async function assertSoverixLogChannel(
+	guildId: GuildID,
+	userId: UserID,
+	previous: LogChoice,
+	next: LogChoice,
+): Promise<void> {
+	if (!next.log_channel_id) return;
+	if (next.log_channel_id === previous.log_channel_id && (previous.enabled || !next.enabled)) return;
+	const channelId = createChannelID(BigInt(next.log_channel_id));
+	if (!(await findSoverixAutomationChannel(guildId, channelId))) throw wordFilterChannelUnavailableError();
+	// Nobody may write through the system account where they cannot write themselves.
+	const permissions = await getGatewayService().getUserPermissions({guildId, userId, channelId});
+	const needed = Permissions.VIEW_CHANNEL | Permissions.SEND_MESSAGES;
+	if ((permissions & Permissions.ADMINISTRATOR) === 0n && (permissions & needed) !== needed) {
+		throw wordFilterChannelForbiddenError();
+	}
+}
+
+/** log_missing: the log channel is gone. log_public: @everyone can read it. */
+export async function findSoverixLogProblems(
+	guildId: GuildID,
+	logChannelId: string | null,
+): Promise<Array<'log_missing' | 'log_public'>> {
+	if (!logChannelId) return [];
+	const channel = await findSoverixAutomationChannel(guildId, createChannelID(BigInt(logChannelId)));
+	if (!channel) return ['log_missing'];
+	const everyone = await getSoverixEveryonePermissions(guildId);
+	return canEveryoneViewSoverixChannel(channel, guildId, everyone) ? ['log_public'] : [];
+}
+
 async function assertAllowed(
 	guildId: GuildID,
 	userId: UserID,
@@ -184,17 +213,8 @@ async function assertAllowed(
 	const invalid = next.entries.find((entry) => !isSoverixWordFilterEntryValid(entry.text, entry.mode));
 	if (invalid) throw wordFilterEntryInvalidError({text: invalid.text});
 	if (next.enabled && !next.log_channel_id && usesLog(next)) throw wordFilterLogChannelNeededError();
-	if (next.log_channel_id && (next.log_channel_id !== previous.log_channel_id || (next.enabled && !previous.enabled))) {
-		const channelId = createChannelID(BigInt(next.log_channel_id));
-		if (!(await findSoverixAutomationChannel(guildId, channelId))) throw wordFilterChannelUnavailableError();
-		// Nobody may write through the system account where they cannot write themselves.
-		const permissions = await getGatewayService().getUserPermissions({guildId, userId, channelId});
-		const needed = Permissions.VIEW_CHANNEL | Permissions.SEND_MESSAGES;
-		if ((permissions & Permissions.ADMINISTRATOR) === 0n && (permissions & needed) !== needed) {
-			throw wordFilterChannelForbiddenError();
-		}
-	}
-	await assertExemptions(guildId, previous, next);
+	await assertSoverixLogChannel(guildId, userId, previous, next);
+	await assertSoverixExemptions(guildId, previous, next);
 }
 
 function auditSnapshot(settings: SoverixWordFilterSettings): Record<string, unknown> {
@@ -280,15 +300,7 @@ export async function mapSoverixWordFilter(
 	guildId: GuildID,
 	settings: SoverixWordFilterSettings,
 ): Promise<SoverixWordFilterResponse> {
-	const warnings: SoverixWordFilterResponse['warnings'] = [];
-	if (settings.log_channel_id) {
-		const channel = await findSoverixAutomationChannel(guildId, createChannelID(BigInt(settings.log_channel_id)));
-		if (!channel) warnings.push('log_missing');
-		else if (canEveryoneViewSoverixChannel(channel, guildId, await getSoverixEveryonePermissions(guildId))) {
-			warnings.push('log_public');
-		}
-	}
-	return {...settings, warnings};
+	return {...settings, warnings: await findSoverixLogProblems(guildId, settings.log_channel_id)};
 }
 
 export async function testSoverixWordFilter(

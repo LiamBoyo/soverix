@@ -18,6 +18,7 @@ import {
 	automationDescriptor,
 	automationText,
 } from '@app/features/soverix_automation/AutomationMessages';
+import {addProtectionRows} from '@app/features/soverix_automation/ProtectionAuditLog';
 import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
 import {
 	SOVERIX_AUTOMATION_MODULES,
@@ -36,7 +37,12 @@ interface AutomationChange {
 	summary: null;
 }
 
-type AddRow = (id: string, tone: AuditLogTone, key: AutomationTextKey, values?: AuditLogSentence['values']) => void;
+export type AddRow = (
+	id: string,
+	tone: AuditLogTone,
+	key: AutomationTextKey,
+	values?: AuditLogSentence['values'],
+) => void;
 
 /** The API writes `k***a (prefix, log)` or `k***a (word, timeout 60)`. */
 const localizeWords = (words: string) =>
@@ -168,5 +174,6 @@ export function presentSoverixAutomation(entry: GuildAuditLogEntryResponse): Arr
 	if (limit !== null) add(SOVERIX_AUTOMATION_QUEUE_AUDIT_KEY, 'neutral', 'audit_queue', {limit});
 	addAutoRoleRows(entry, add);
 	addWordFilterRows(entry, add);
+	addProtectionRows(entry, add);
 	return changes;
 }

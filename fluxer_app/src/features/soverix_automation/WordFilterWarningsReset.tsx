@@ -98,7 +98,10 @@ export function useWordFilterMemberWarnings(
 ): {label: string; open: (onClose: () => void) => void} | null {
 	const [warnings, setWarnings] = useState<SoverixWordFilterMemberWarnings | null>(null);
 	const visible =
-		AutomationAccess.wordFilter && !user.bot && !user.system && Permission.can(Permissions.MODERATE_MEMBERS, {guildId});
+		(AutomationAccess.wordFilter || AutomationAccess.protection) &&
+		!user.bot &&
+		!user.system &&
+		Permission.can(Permissions.MODERATE_MEMBERS, {guildId});
 	useEffect(() => AutomationAccess.ensure(), []);
 	useEffect(() => {
 		setWarnings(null);

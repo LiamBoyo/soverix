@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/soverix_automation/Automation.module.css';
-import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {type AutomationTextKey, automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {
 	newWordId,
 	type ParsedWords,
@@ -65,60 +65,65 @@ interface AddWordsProps {
 	disabled: boolean;
 	/** Returns what was done with the text. */
 	onAdd: (text: string) => ParsedWords;
+	placeholder?: string;
+	/** Why a text can be refused. */
+	refused?: AutomationTextKey;
 	children?: React.ReactNode;
 }
 
-const AddWords: React.FC<AddWordsProps> = observer(({label, disabled, onAdd, children}) => {
-	useLingui();
-	const [text, setText] = useState('');
-	const [result, setResult] = useState<ParsedWords | null>(null);
-	const add = () => {
-		const parsed = onAdd(text);
-		setResult(parsed);
-		// What was refused stays, so it can be corrected.
-		setText(parsed.refused.join('\n'));
-	};
-	return (
-		<>
-			<Textarea
-				label={label}
-				value={text}
-				onChange={(event) => setText(event.target.value)}
-				placeholder={automationText('wordsAddPlaceholder')}
-				minRows={2}
-				maxRows={8}
-				disabled={disabled}
-				data-flx="soverix-automation.word-filter-list.add-text"
-			/>
-			{children}
-			<div className={styles.row} data-flx="soverix-automation.word-filter-list.add-row">
-				<Button
-					variant="secondary"
-					small
-					fitContent
-					onClick={add}
-					disabled={disabled || text.trim() === ''}
-					data-flx="soverix-automation.word-filter-list.add"
-				>
-					{automationText('wordsAddButton')}
-				</Button>
-				{result && (
-					<span className={styles.muted} role="status" data-flx="soverix-automation.word-filter-list.add-result">
-						{[
-							`${automationText('wordsAdded')} ${result.words.length}`,
-							...(result.skipped > 0 ? [`${automationText('wordsSkipped')} ${result.skipped}`] : []),
-						].join(' · ')}
-					</span>
-				)}
-			</div>
-			{result && result.refused.length > 0 && (
-				<div className={styles.error} role="alert" data-flx="soverix-automation.word-filter-list.add-refused">
-					{`${automationText('wordsRefused')} ${result.refused.length}`}
+export const AddWords: React.FC<AddWordsProps> = observer(
+	({label, disabled, onAdd, placeholder, refused = 'wordsRefused', children}) => {
+		useLingui();
+		const [text, setText] = useState('');
+		const [result, setResult] = useState<ParsedWords | null>(null);
+		const add = () => {
+			const parsed = onAdd(text);
+			setResult(parsed);
+			// What was refused stays, so it can be corrected.
+			setText(parsed.refused.join('\n'));
+		};
+		return (
+			<>
+				<Textarea
+					label={label}
+					value={text}
+					onChange={(event) => setText(event.target.value)}
+					placeholder={placeholder ?? automationText('wordsAddPlaceholder')}
+					minRows={2}
+					maxRows={8}
+					disabled={disabled}
+					data-flx="soverix-automation.word-filter-list.add-text"
+				/>
+				{children}
+				<div className={styles.row} data-flx="soverix-automation.word-filter-list.add-row">
+					<Button
+						variant="secondary"
+						small
+						fitContent
+						onClick={add}
+						disabled={disabled || text.trim() === ''}
+						data-flx="soverix-automation.word-filter-list.add"
+					>
+						{automationText('wordsAddButton')}
+					</Button>
+					{result && (
+						<span className={styles.muted} role="status" data-flx="soverix-automation.word-filter-list.add-result">
+							{[
+								`${automationText('wordsAdded')} ${result.words.length}`,
+								...(result.skipped > 0 ? [`${automationText('wordsSkipped')} ${result.skipped}`] : []),
+							].join(' · ')}
+						</span>
+					)}
 				</div>
-			)}
-		</>
-	);
-});
+				{result && result.refused.length > 0 && (
+					<div className={styles.error} role="alert" data-flx="soverix-automation.word-filter-list.add-refused">
+						{`${automationText(refused)} ${result.refused.length}`}
+					</div>
+				)}
+			</>
+		);
+	},
+);
 
 export const WordFilterList: React.FC<WordFilterListProps & {canTimeOut: boolean}> = observer(
 	({draft, canTimeOut, disabled, onChange}) => {

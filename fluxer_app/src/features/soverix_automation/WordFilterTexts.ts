@@ -36,8 +36,8 @@ export const WORD_FILTER_TEXTS = {
 	wordsTimeoutDefault: {en: 'Default length', hu: 'Alapértelmezett hossz'},
 	wordsEscalation: {en: 'Time out after several warnings', hu: 'Korlátozás több figyelmeztetés után'},
 	wordsEscalationNote: {
-		en: 'Whoever collects this many warnings within the time below is timed out. Then the counting starts again. Every warning counts for this long from the moment it was given.',
-		hu: 'Aki a megadott időn belül összegyűjt ennyi figyelmeztetést, ideiglenes korlátozást kap. Utána a számolás újraindul. Minden figyelmeztetés a saját kiosztásától számítva ennyi ideig él.',
+		en: 'The warnings of the word filter and of the message protection count together. Whoever collects this many within the time below is timed out. Then the counting starts again. Every warning counts for this long from the moment it was given.',
+		hu: 'A szófigyelő és az üzenetvédelem figyelmeztetései együtt számítanak. Aki a megadott időn belül összegyűjt ennyit, ideiglenes korlátozást kap. Utána a számolás újraindul. Minden figyelmeztetés a saját kiosztásától számítva ennyi ideig él.',
 	},
 	wordsEscalationWarnings: {en: 'Number of warnings', hu: 'Figyelmeztetések száma'},
 	wordsEscalationHours: {en: 'Within', hu: 'Ennyi időn belül'},
@@ -68,14 +68,14 @@ export const WORD_FILTER_TEXTS = {
 	wordsWarningsMenu: {en: 'Warnings', hu: 'Figyelmeztetések'},
 	wordsTimeouts: {en: 'Timed out right now', hu: 'Jelenleg korlátozva'},
 	wordsTimeoutsNote: {
-		en: 'Members whom the word filter timed out. Who was timed out by a moderator is not listed here.',
-		hu: 'Azok a tagok, akiket a szófigyelő korlátozott. Akit egy moderátor korlátozott, az itt nem szerepel.',
+		en: 'Members whom the word filter or the message protection timed out. Who was timed out by a moderator is not listed here.',
+		hu: 'Azok a tagok, akiket a szófigyelő vagy az üzenetvédelem korlátozott. Akit egy moderátor korlátozott, az itt nem szerepel.',
 	},
 	wordsTimeoutsLocked: {
 		en: 'You need the permission to time out members to see who is timed out.',
 		hu: 'A korlátozott tagokat csak az láthatja, akinek a tagok ideiglenes korlátozásához van joga.',
 	},
-	wordsTimeoutsEmpty: {en: 'Nobody is timed out by the word filter.', hu: 'A szófigyelő most senkit nem korlátoz.'},
+	wordsTimeoutsEmpty: {en: 'Nobody is timed out by the filters.', hu: 'A szűrők most senkit nem korlátoznak.'},
 	wordsTimeoutsUntil: {en: 'Timed out until:', hu: 'Korlátozva eddig:'},
 	wordsTimeoutsRemove: {en: 'Remove timeout', hu: 'Korlátozás feloldása'},
 	wordsTimeoutsRemoveNote: {
@@ -258,8 +258,8 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'Az egyik kivétel rang vagy csatorna már nem létezik.',
 	},
 	wordsErrorLogChannel: {
-		en: 'Choose a log channel: without one, a word that is only logged does nothing.',
-		hu: 'Válassz naplócsatornát: nélküle a csak naplózott szavaknak nincs hatása.',
+		en: 'Choose a log channel: without one, "Only log it" does nothing.',
+		hu: 'Válassz naplócsatornát: nélküle a „Csak naplózás” intézkedésnek nincs hatása.',
 	},
 	wordsErrorTooMany: {en: 'There are too many words in the list.', hu: 'Túl sok szó van a listában.'},
 	audit_words_on: {en: 'Turned on the word filter', hu: 'Bekapcsolta a szófigyelőt'},
@@ -306,12 +306,12 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'Kikapcsolta a szófigyelőben a több figyelmeztetés utáni korlátozást',
 	},
 	audit_words_warnings_reset: {
-		en: '{actor} reset the word filter warnings of {target} ({count})',
-		hu: '{actor} nullázta {target} szófigyelős figyelmeztetéseit ({count} db)',
+		en: '{actor} reset the warnings of {target} ({count})',
+		hu: '{actor} nullázta {target} figyelmeztetéseit ({count} db)',
 	},
 	audit_words_warnings_reset_row: {
-		en: 'Word filter warnings reset: {count}',
-		hu: 'Nullázott szófigyelős figyelmeztetések: {count}',
+		en: 'Warnings reset: {count}',
+		hu: 'Nullázott figyelmeztetések: {count}',
 	},
 	audit_words_accents_on: {en: 'Accents matter in the word filter', hu: 'A szófigyelőben számítanak az ékezetek'},
 	audit_words_accents_off: {

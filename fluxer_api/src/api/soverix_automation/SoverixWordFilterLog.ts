@@ -7,6 +7,7 @@ import {
 	createMessageID,
 	createUserID,
 	type GuildID,
+	type UserID,
 } from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
@@ -59,7 +60,7 @@ export interface SoverixWordFilterLogPayload {
 	last: boolean;
 }
 
-const TEXTS = {
+export const SOVERIX_LOG_TEXTS = {
 	en: {
 		title: 'Word filter',
 		channel: 'Channel',
@@ -109,13 +110,13 @@ const TEXTS = {
 } as const;
 
 /** Inline code that cannot be left, with nothing in it that looks like a mention. */
-function toCode(text: string): string {
+export function toSoverixLogCode(text: string): string {
 	const plain = text.replace(/\p{C}/gu, '').replace(/\s+/gu, ' ').replaceAll('`', "'").trim();
 	return `\`${plain.replace(/[@<]/gu, '$&\u200b')}\``;
 }
 
 /** Whether the phrase bans or the link bans of the instance forbid the text. */
-function isBanned(text: string, guildId: GuildID, channelId: ChannelID): boolean {
+export function isSoverixTextBanned(text: string, guildId: GuildID, channelId: ChannelID): boolean {
 	try {
 		contentModerationService.scanText(text, {
 			userId: SYSTEM_USER_ID,
@@ -130,10 +131,16 @@ function isBanned(text: string, guildId: GuildID, channelId: ChannelID): boolean
 	}
 }
 
-function describeAction(texts: (typeof TEXTS)['en' | 'hu'], payload: SoverixWordFilterLogPayload): string {
-	if (payload.action === 'log') return texts.log;
-	const parts: Array<string> = [payload.edited ? texts.blockEdit : texts.block];
-	const {timeout, timeout_minutes} = payload.outcome ?? {};
+type LogTexts = (typeof SOVERIX_LOG_TEXTS)['en' | 'hu'];
+
+/** `done`: what happened to the message. The sanction follows it. */
+export function describeSoverixSanction(
+	texts: LogTexts,
+	done: string,
+	outcome: SoverixWordFilterOutcome | null | undefined,
+): string {
+	const parts = [done];
+	const {timeout, timeout_minutes} = outcome ?? {};
 	if (timeout === 'applied' && timeout_minutes) {
 		const {count, unit} = splitSoverixMinutes(timeout_minutes);
 		parts.push(`${texts.timeout} (${count} ${texts[unit]})`);
@@ -141,6 +148,53 @@ function describeAction(texts: (typeof TEXTS)['en' | 'hu'], payload: SoverixWord
 		parts.push(texts[timeout]);
 	}
 	return parts.join(', ');
+}
+
+/** `Warning: 2/3`. */
+export function describeSoverixWarnings(
+	texts: LogTexts,
+	outcome: SoverixWordFilterOutcome | null | undefined,
+): Array<string> {
+	const {warnings, warning_limit: limit} = outcome ?? {};
+	return warnings ? [`${texts.warning}: ${limit ? `${warnings}/${limit}` : warnings}`] : [];
+}
+
+/** Where a log entry goes, in which language, and how it names the member. Null when the log channel is gone. */
+export async function openSoverixLog(
+	guildId: GuildID,
+	{user_id: userId}: {user_id: string},
+	logChannelId: string,
+	updatedBy: UserID | null,
+) {
+	const logChannel = await findSoverixAutomationChannel(guildId, createChannelID(BigInt(logChannelId)));
+	if (!logChannel) return null;
+	const users = getUserRepository();
+	const [author, editor] = await Promise.all([
+		users.findUnique(createUserID(BigInt(userId))),
+		updatedBy ? users.findUnique(updatedBy) : null,
+	]);
+	return {
+		logChannel,
+		// The language of whoever set the filter up: a community has none of its own.
+		language: editor?.locale?.startsWith('hu') ? ('hu' as const) : ('en' as const),
+		member: `<@${userId}>${author ? ` (${escapeSoverixAutomationName(author.username)})` : ''}`,
+		isPublic: canEveryoneViewSoverixChannel(logChannel, guildId, await getSoverixEveryonePermissions(guildId)),
+	};
+}
+
+/** A line with the link to the message, when it exists. */
+export async function describeSoverixMessageLink(
+	texts: LogTexts,
+	payload: {guild_id: string; channel_id: string; message_id: string | null},
+): Promise<Array<string>> {
+	if (!payload.message_id) return [];
+	const message = await getChannelRepository().messages.getMessage(
+		createChannelID(BigInt(payload.channel_id)),
+		createMessageID(BigInt(payload.message_id)),
+	);
+	if (!message) return [];
+	const base = Config.endpoints.webApp.replace(/\/$/u, '');
+	return [`${texts.message}: ${base}/channels/${payload.guild_id}/${payload.channel_id}/${payload.message_id}`];
 }
 
 export async function sendSoverixWordFilterLog(
@@ -151,43 +205,26 @@ export async function sendSoverixWordFilterLog(
 	const row = await wordFilters.get(guildId);
 	const {log_channel_id: logChannelId, log_full_words: fullWords, enabled} = soverixWordFilterSettings(row);
 	if (!row || !enabled || !logChannelId) return false;
-	const logChannel = await findSoverixAutomationChannel(guildId, createChannelID(BigInt(logChannelId)));
-	if (!logChannel) return false;
-	const users = getUserRepository();
-	const [author, editor] = await Promise.all([
-		users.findUnique(createUserID(BigInt(payload.user_id))),
-		row.updated_by ? users.findUnique(row.updated_by) : null,
-	]);
-	// The language of whoever set the filter up: a community has none of its own.
-	const texts = TEXTS[editor?.locale?.startsWith('hu') ? 'hu' : 'en'];
-	const name = author ? ` (${escapeSoverixAutomationName(author.username)})` : '';
-	const isPublic = canEveryoneViewSoverixChannel(logChannel, guildId, await getSoverixEveryonePermissions(guildId));
+	const log = await openSoverixLog(guildId, payload, logChannelId, row.updated_by);
+	if (!log) return false;
+	const {logChannel, member, isPublic} = log;
+	const texts = SOVERIX_LOG_TEXTS[log.language];
 	const full =
 		fullWords &&
 		!isPublic &&
 		payload.full_rule !== undefined &&
-		![payload.full_rule, payload.found].some((text) => text && isBanned(text, guildId, logChannel.id));
+		![payload.full_rule, payload.found].some((text) => text && isSoverixTextBanned(text, guildId, logChannel.id));
 	const rule = full ? payload.full_rule! : payload.rule;
-	const {warnings, warning_limit: limit} = payload.outcome ?? {};
+	const done = payload.edited ? texts.blockEdit : texts.block;
 	const lines = [
-		`**${texts.title}** · <@${payload.user_id}>${name}`,
+		`**${texts.title}** · ${member}`,
 		`${texts.channel}: <#${payload.channel_id}>`,
-		`${texts.rule}: ${toCode(rule)} (${texts[payload.mode]})`,
-		...(full && payload.found ? [`${texts.found}: ${toCode(payload.found)}`] : []),
-		`${texts.action}: ${describeAction(texts, payload)}`,
-		...(warnings ? [`${texts.warning}: ${limit ? `${warnings}/${limit}` : warnings}`] : []),
+		`${texts.rule}: ${toSoverixLogCode(rule)} (${texts[payload.mode]})`,
+		...(full && payload.found ? [`${texts.found}: ${toSoverixLogCode(payload.found)}`] : []),
+		`${texts.action}: ${payload.action === 'log' ? texts.log : describeSoverixSanction(texts, done, payload.outcome)}`,
+		...describeSoverixWarnings(texts, payload.outcome),
+		...(await describeSoverixMessageLink(texts, payload)),
 	];
-	if (payload.message_id) {
-		const channelId = createChannelID(BigInt(payload.channel_id));
-		const message = await getChannelRepository().messages.getMessage(
-			channelId,
-			createMessageID(BigInt(payload.message_id)),
-		);
-		if (message) {
-			const base = Config.endpoints.webApp.replace(/\/$/u, '');
-			lines.push(`${texts.message}: ${base}/channels/${payload.guild_id}/${payload.channel_id}/${payload.message_id}`);
-		}
-	}
 	if (payload.last) lines.push(texts.last);
 	// Mentions nobody: the name is a link, not a notification.
 	await sendSoverixAutomationMessage(channelService, {

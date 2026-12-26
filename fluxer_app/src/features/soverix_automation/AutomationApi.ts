@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {http} from '@app/features/platform/transport/RestTransport';
-import {failureCode} from '@app/features/platform/utils/ResponseInspection';
+import {failureCode, failureContext} from '@app/features/platform/utils/ResponseInspection';
 import {type AutomationTextKey, automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixAutomationErrorCodes} from '@fluxer/constants/src/SoverixAutomationConstants';
 import {SoverixAutoRoleErrorCodes} from '@fluxer/constants/src/SoverixAutoRoleConstants';
+import {SoverixProtectionErrorCodes} from '@fluxer/constants/src/SoverixProtectionConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {
 	SoverixAutomationSettingsResponse,
@@ -17,6 +18,12 @@ import type {
 	SoverixAutoRoleResponse,
 	SoverixAutoRoleUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutoRoleSchemas';
+import type {
+	SoverixProtectionResponse,
+	SoverixProtectionTestBody,
+	SoverixProtectionTestResponse,
+	SoverixProtectionUpdateBody,
+} from '@fluxer/schema/src/domains/guild/SoverixProtectionSchemas';
 import type {
 	SoverixWordFilterMemberWarnings,
 	SoverixWordFilterResponse,
@@ -32,7 +39,11 @@ const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
 
 export const AutomationApi = {
 	config: async () =>
-		(await http.get<{enabled: boolean; word_filter?: boolean; auto_role?: boolean}>('/soverix/automation/config')).body,
+		(
+			await http.get<{enabled: boolean; word_filter?: boolean; auto_role?: boolean; protection?: boolean}>(
+				'/soverix/automation/config',
+			)
+		).body,
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixAutomationUpdateBody) =>
 		(await http.put<SoverixAutomationSettingsResponse>(guildPath(guildId), {body})).body,
@@ -61,6 +72,22 @@ export const AutomationApi = {
 				suppressContentBlockedModal: true,
 			})
 		).body,
+	protection: async (guildId: string) =>
+		(await http.get<SoverixProtectionResponse>(`${guildPath(guildId)}/protection`)).body,
+	saveProtection: async (guildId: string, body: SoverixProtectionUpdateBody) =>
+		(
+			await http.put<SoverixProtectionResponse>(`${guildPath(guildId)}/protection`, {
+				body,
+				suppressContentBlockedModal: true,
+			})
+		).body,
+	testProtection: async (guildId: string, body: SoverixProtectionTestBody) =>
+		(
+			await http.post<SoverixProtectionTestResponse>(`${guildPath(guildId)}/protection/test`, {
+				body,
+				suppressContentBlockedModal: true,
+			})
+		).body,
 	warnings: async (guildId: string, page: number) =>
 		(await http.get<SoverixWordFilterWarningsPage>(`${guildPath(guildId)}/word-filter/warnings?page=${page}`)).body,
 	timeouts: async (guildId: string, page: number) =>
@@ -85,6 +112,10 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixAutoRoleErrorCodes.ROLE_DANGEROUS]: 'rolesErrorDangerous',
 	[SoverixAutoRoleErrorCodes.ROLE_FORBIDDEN]: 'rolesErrorForbidden',
 	[SoverixAutoRoleErrorCodes.ROLE_UNAVAILABLE]: 'rolesErrorUnavailable',
+	[SoverixProtectionErrorCodes.DOMAIN_INVALID]: 'protectionErrorDomain',
+	[SoverixProtectionErrorCodes.FEATURE_DISABLED]: 'protectionErrorDisabled',
+	[SoverixProtectionErrorCodes.PARTNER_INVALID]: 'protectionErrorPartner',
+	[SoverixProtectionErrorCodes.TOO_MANY]: 'protectionErrorTooMany',
 	[SoverixWordFilterErrorCodes.CHANNEL_FORBIDDEN]: 'errorChannelForbidden',
 	[SoverixWordFilterErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannelUnavailable',
 	[SoverixWordFilterErrorCodes.ENTRY_INVALID]: 'wordsErrorEntry',
@@ -99,5 +130,8 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 /** `blocked`: what to say when the phrase bans of the instance refused the request. */
 export function automationErrorText(error: unknown, blocked: AutomationTextKey = 'errorBlocked'): string {
 	const code = failureCode(error) ?? '';
-	return automationText(code === APIErrorCodes.CONTENT_BLOCKED ? blocked : (ERROR_TEXT[code] ?? 'errorGeneric'));
+	const text = automationText(code === APIErrorCodes.CONTENT_BLOCKED ? blocked : (ERROR_TEXT[code] ?? 'errorGeneric'));
+	// Which entry of a list it is about.
+	const entry = failureContext(error)?.text;
+	return typeof entry === 'string' && ERROR_TEXT[code] ? `${text} (${entry})` : text;
 }

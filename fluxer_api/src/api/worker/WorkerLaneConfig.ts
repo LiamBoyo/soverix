@@ -86,6 +86,7 @@ const LANE_CONFIG = {
 			'soverixAutomationTick',
 			'soverixAutoRoleTick',
 			'soverixGuildTagSync',
+			'soverixProtectionLog',
 			'soverixWordFilterLog',
 			'recordPublicStats',
 		] as const,

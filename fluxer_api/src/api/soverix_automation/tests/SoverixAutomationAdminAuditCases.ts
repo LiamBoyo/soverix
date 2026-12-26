@@ -44,6 +44,16 @@ export const SoverixAutomationAdminAuditCases: ReadonlyArray<AdminAuditCoverageC
 	},
 	{
 		method: 'PUT',
+		route: `${BASE}/protection`,
+		async prepare() {
+			return {
+				request: {path: `${BASE}/protection`, body: {enabled: true}},
+				expected: instanceEntry('soverix_set_protection_enabled', {enabled: 'true'}),
+			};
+		},
+	},
+	{
+		method: 'PUT',
 		route: `${BASE}/auto-role`,
 		async prepare() {
 			return {

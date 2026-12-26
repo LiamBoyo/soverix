@@ -3,13 +3,26 @@
 import {failureCode, failureContext} from '@app/features/platform/utils/ResponseInspection';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
+import {SOVERIX_PROTECTION_RULES, SoverixProtectionErrorCodes} from '@fluxer/constants/src/SoverixProtectionConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 
-/** For upstream code: why the word filter refused a message, or null when it was something else. */
+function blockedText(error: unknown, kind: 'send' | 'edit'): string | null {
+	const code = failureCode(error);
+	if (code === SoverixWordFilterErrorCodes.BLOCKED) {
+		return automationText(kind === 'send' ? 'wordsBlocked' : 'wordsBlockedEdit');
+	}
+	if (code !== SoverixProtectionErrorCodes.BLOCKED) return null;
+	const rule = SOVERIX_PROTECTION_RULES.find((name) => name === failureContext(error)?.rule);
+	const result = automationText(kind === 'send' ? 'protectionNotSent' : 'protectionNotSaved');
+	return rule ? `${automationText(`protectionBlocked_${rule}`)} ${result}` : result;
+}
+
+/** For upstream code: why the word filter or the message protection refused a message, or null when it was something else. */
 export function wordFilterBlockText(error: unknown, kind: 'send' | 'edit'): string | null {
-	if (failureCode(error) !== SoverixWordFilterErrorCodes.BLOCKED) return null;
+	const blocked = blockedText(error, kind);
+	if (blocked === null) return null;
 	const {warnings, warning_limit: limit, timeout_minutes: minutes} = failureContext(error) ?? {};
-	const parts = [automationText(kind === 'send' ? 'wordsBlocked' : 'wordsBlockedEdit')];
+	const parts = [blocked];
 	if (typeof minutes === 'number') parts.push(`${automationText('wordsGotTimeout')} ${durationText(minutes)}.`);
 	else if (typeof warnings === 'number') {
 		parts.push(`${automationText('wordsGotWarning')}${typeof limit === 'number' ? ` (${warnings}/${limit})` : ''}.`);

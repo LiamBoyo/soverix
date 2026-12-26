@@ -23,36 +23,19 @@ interface WordFilterSanctionsProps {
 	onChange: (update: (draft: WordFilterDraft) => WordFilterDraft) => void;
 }
 
-/** How long a timeout is, and when warnings become one. */
-export const WordFilterSanctions: React.FC<WordFilterSanctionsProps> = observer(
-	({draft, canTimeOut, disabled, onChange}) => {
+interface WordFilterEscalationProps extends Omit<WordFilterSanctionsProps, 'draft'> {
+	escalation: WordFilterDraft['escalation'];
+}
+
+/** When warnings become a timeout. The message protection shows the same settings: the warnings are counted together. */
+export const WordFilterEscalation: React.FC<WordFilterEscalationProps> = observer(
+	({escalation, canTimeOut, disabled, onChange}) => {
 		useLingui();
-		const {escalation} = draft;
 		const locked = disabled || !canTimeOut;
 		const patch = (values: Partial<WordFilterDraft['escalation']>) =>
 			onChange((current) => ({...current, escalation: {...current.escalation, ...values}}));
 		return (
-			<div className={styles.test} data-flx="soverix-automation.word-filter-sanctions.section">
-				<h3 className={styles.cardTitle} data-flx="soverix-automation.word-filter-sanctions.title">
-					{automationText('wordsSanctions')}
-				</h3>
-				<div className={styles.muted} data-flx="soverix-automation.word-filter-sanctions.note">
-					{automationText('wordsSanctionsNote')}
-				</div>
-				{!canTimeOut && (
-					<div className={styles.notice} role="note" data-flx="soverix-automation.word-filter-sanctions.locked">
-						{automationText('wordsTimeoutLocked')}
-					</div>
-				)}
-				<Combobox
-					label={automationText('wordsTimeoutLength')}
-					value={String(draft.timeout_minutes)}
-					options={timeoutOptions(draft.timeout_minutes)}
-					onChange={(value) => onChange((current) => ({...current, timeout_minutes: Number(value)}))}
-					isSearchable={false}
-					disabled={locked}
-					data-flx="soverix-automation.word-filter-sanctions.timeout"
-				/>
+			<>
 				<Switch
 					label={automationText('wordsEscalation')}
 					description={automationText('wordsEscalationNote')}
@@ -98,6 +81,44 @@ export const WordFilterSanctions: React.FC<WordFilterSanctionsProps> = observer(
 						</div>
 					</>
 				)}
+			</>
+		);
+	},
+);
+
+/** How long a timeout is, and when warnings become one. */
+export const WordFilterSanctions: React.FC<WordFilterSanctionsProps> = observer(
+	({draft, canTimeOut, disabled, onChange}) => {
+		useLingui();
+		return (
+			<div className={styles.test} data-flx="soverix-automation.word-filter-sanctions.section">
+				<h3 className={styles.cardTitle} data-flx="soverix-automation.word-filter-sanctions.title">
+					{automationText('wordsSanctions')}
+				</h3>
+				<div className={styles.muted} data-flx="soverix-automation.word-filter-sanctions.note">
+					{automationText('wordsSanctionsNote')}
+				</div>
+				{!canTimeOut && (
+					<div className={styles.notice} role="note" data-flx="soverix-automation.word-filter-sanctions.locked">
+						{automationText('wordsTimeoutLocked')}
+					</div>
+				)}
+				<Combobox
+					label={automationText('wordsTimeoutLength')}
+					value={String(draft.timeout_minutes)}
+					options={timeoutOptions(draft.timeout_minutes)}
+					onChange={(value) => onChange((current) => ({...current, timeout_minutes: Number(value)}))}
+					isSearchable={false}
+					disabled={disabled || !canTimeOut}
+					data-flx="soverix-automation.word-filter-sanctions.timeout"
+				/>
+				<WordFilterEscalation
+					escalation={draft.escalation}
+					canTimeOut={canTimeOut}
+					disabled={disabled}
+					onChange={onChange}
+					data-flx="soverix-automation.word-filter-sanctions.escalation-settings"
+				/>
 			</div>
 		);
 	},

@@ -8,7 +8,7 @@ import AutomationAccess from '@app/features/soverix_automation/AutomationAccess'
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import {AutomationCard, type AutomationCardId, focusOnMount} from '@app/features/soverix_automation/AutomationCard';
 import {type AutomationDraft, AutomationMessageEditor} from '@app/features/soverix_automation/AutomationMessageEditor';
-import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {type AutomationTextKey, automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {AutomationTest} from '@app/features/soverix_automation/AutomationTest';
 import {
 	channelLinkText,
@@ -17,7 +17,9 @@ import {
 	toStoredText,
 } from '@app/features/soverix_automation/AutomationText';
 import {AutoRoleEditor} from '@app/features/soverix_automation/AutoRoleEditor';
+import {ProtectionEditor} from '@app/features/soverix_automation/ProtectionEditor';
 import {useAutoRole} from '@app/features/soverix_automation/UseAutoRole';
+import {useProtection} from '@app/features/soverix_automation/UseProtection';
 import {useWordFilter} from '@app/features/soverix_automation/UseWordFilter';
 import {WordFilterEditor} from '@app/features/soverix_automation/WordFilterEditor';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -43,6 +45,12 @@ type Drafts = Record<SoverixAutomationModule, AutomationDraft>;
 
 const TAB_ID = 'soverix_automation';
 const TARGET_TYPES: ReadonlySet<number> = new Set([ChannelTypes.GUILD_TEXT, ChannelTypes.GUILD_ANNOUNCEMENT]);
+
+/** What to say when the phrase bans of the instance refused to save something. */
+const BLOCKED_TEXT: Partial<Record<AutomationCardId, AutomationTextKey>> = {
+	words: 'wordsErrorBlocked',
+	protection: 'protectionErrorBlocked',
+};
 
 function toDrafts(settings: SoverixAutomationSettingsResponse, links: ReadonlyArray<LinkableChannel>): Drafts {
 	const draft = (module: SoverixAutomationModule): AutomationDraft => ({
@@ -86,6 +94,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const [lastOpen, setLastOpen] = useState<AutomationCardId | null>(null);
 	const words = useWordFilter(guildId, AutomationAccess.wordFilter);
 	const resetWords = words.reset;
+	const protection = useProtection(guildId, AutomationAccess.protection);
+	const resetProtection = protection.reset;
 	const roles = useAutoRole(guildId, AutomationAccess.autoRole);
 	const resetRoles = roles.reset;
 	const [tests, setTests] = useState<Record<SoverixAutomationModule, ReadonlyArray<string>>>({
@@ -111,7 +121,7 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const messagesChanged = Boolean(
 		saved && drafts && SOVERIX_AUTOMATION_MODULES.some((module) => !sameDraft(drafts[module], saved[module])),
 	);
-	const changed = messagesChanged || roles.changed || words.changed;
+	const changed = messagesChanged || roles.changed || words.changed || protection.changed;
 	const stored = shown && {
 		welcome: toStoredText(shown.welcome.text, links),
 		goodbye: toStoredText(shown.goodbye.text, links),
@@ -123,7 +133,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 		setDrafts(null);
 		resetRoles();
 		resetWords();
-	}, [resetRoles, resetWords]);
+		resetProtection();
+	}, [resetRoles, resetWords, resetProtection]);
 	const save = async () => {
 		if (!shown || !stored) return;
 		// The problem may be on another page than the open one. Its editor shows what is wrong with the text.
@@ -158,11 +169,13 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 			if (roles.changed) await roles.save();
 			step = 'words';
 			if (words.changed) await words.save();
+			step = 'protection';
+			if (protection.changed) await protection.save();
 			ToastCommands.createToast({type: 'success', children: automationText('saved')});
 		} catch (failure) {
 			// The problem may be on another page than the open one.
 			if (step !== null) show(step);
-			setError(automationErrorText(failure, step === 'words' ? 'wordsErrorBlocked' : undefined));
+			setError(automationErrorText(failure, step ? BLOCKED_TEXT[step] : undefined));
 		} finally {
 			setSaving(false);
 		}
@@ -298,6 +311,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 								data-flx="soverix-automation.automation-settings-tab.word-filter-card"
 							/>
 						)}
+						{AutomationAccess.protection && (
+							<AutomationCard
+								module="protection"
+								enabled={protection.draft?.enabled ?? false}
+								channelName={links.find((channel) => channel.id === protection.draft?.log_channel_id)?.name ?? null}
+								unsaved={protection.changed}
+								attention={Boolean(protection.saved?.enabled && protection.saved.warnings.includes('log_missing'))}
+								focused={lastOpen === 'protection'}
+								onOpen={() => show('protection')}
+								data-flx="soverix-automation.automation-settings-tab.protection-card"
+							/>
+						)}
 					</div>
 				</>
 			) : (
@@ -333,6 +358,16 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							targets={targets}
 							disabled={saving}
 							data-flx="soverix-automation.automation-settings-tab.word-filter"
+						/>
+					)}
+					{open === 'protection' && (
+						<ProtectionEditor
+							guildId={guildId}
+							state={protection}
+							words={words}
+							targets={targets}
+							disabled={saving}
+							data-flx="soverix-automation.automation-settings-tab.protection"
 						/>
 					)}
 					{(open === 'welcome' || open === 'goodbye') &&

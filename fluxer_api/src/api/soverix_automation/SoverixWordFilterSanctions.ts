@@ -34,7 +34,7 @@ import {ms, seconds} from 'itty-time';
  */
 
 const REPEAT_TTL_SECONDS = seconds('1 hour');
-const AUDIT_REASON = 'Soverix word filter';
+export type SoverixSanctionReason = 'Soverix word filter' | 'Soverix message protection';
 
 /** False when the same message was refused already: a client that sends it again earns no second warning. */
 export async function claimSoverixWordFilterMessage(
@@ -54,6 +54,7 @@ export async function timeOutSoverixMember(
 	guildId: GuildID,
 	userId: UserID,
 	minutes: number,
+	reason: SoverixSanctionReason = 'Soverix word filter',
 ): Promise<'applied' | 'kept' | 'protected' | 'failed'> {
 	const guilds = getGuildRepository();
 	const [guild, permissions] = await Promise.all([
@@ -89,7 +90,7 @@ export async function timeOutSoverixMember(
 			userId: SYSTEM_USER_ID,
 			action: AuditLogActionType.MEMBER_UPDATE,
 			targetId: userId,
-			auditLogReason: AUDIT_REASON,
+			auditLogReason: reason,
 			changes: auditLog.computeChanges(audit.serializeMemberForAudit(member), audit.serializeMemberForAudit(updated)),
 		});
 	} catch (error) {
@@ -104,6 +105,7 @@ export async function applySoverixWordFilterSanction(
 	userId: UserID,
 	{action, timeoutMinutes}: Pick<SoverixWordFilterMatch, 'action' | 'timeoutMinutes'>,
 	escalation: SoverixWordFilterEscalation,
+	reason?: SoverixSanctionReason,
 ): Promise<SoverixWordFilterOutcome | null> {
 	const outcome: SoverixWordFilterOutcome = {
 		warnings: null,
@@ -120,7 +122,7 @@ export async function applySoverixWordFilterSanction(
 			if (outcome.warnings < escalation.warnings) return outcome;
 			outcome.timeout_minutes = escalation.timeout_minutes;
 		}
-		outcome.timeout = await timeOutSoverixMember(guildId, userId, outcome.timeout_minutes!);
+		outcome.timeout = await timeOutSoverixMember(guildId, userId, outcome.timeout_minutes!, reason);
 		// The next timeout needs new warnings.
 		if (action === 'warn' && outcome.timeout !== 'failed') await clearSoverixWarnings(guildId, userId);
 	} catch (error) {

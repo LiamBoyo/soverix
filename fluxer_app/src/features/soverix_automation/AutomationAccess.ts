@@ -16,6 +16,8 @@ class AutomationAccessStore {
 	wordFilter = false;
 	/** So do the automatic roles. */
 	autoRole = false;
+	/** And the message protection. */
+	protection = false;
 	private checkedAt = 0;
 	private checkedUserId: string | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -41,12 +43,13 @@ class AutomationAccessStore {
 
 	private async load(userId: string): Promise<void> {
 		try {
-			const {enabled, word_filter: wordFilter, auto_role: autoRole} = await AutomationApi.config();
+			const {enabled, word_filter: wordFilter, auto_role: autoRole, protection} = await AutomationApi.config();
 			if (this.checkedUserId !== userId) return;
 			runInAction(() => {
 				this.enabled = enabled;
 				this.wordFilter = wordFilter === true;
 				this.autoRole = autoRole === true;
+				this.protection = protection === true;
 			});
 			this.retryDelayMs = RETRY_MIN_MS;
 		} catch (error) {

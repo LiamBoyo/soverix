@@ -7,6 +7,9 @@ import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
+import {soverixProtectionCache} from '@app/api/soverix_automation/SoverixProtectionCache';
+import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
+import {setSoverixProtectionSwitch} from '@app/api/soverix_automation/SoverixProtectionService';
 import {soverixWordFilterCache} from '@app/api/soverix_automation/SoverixWordFilterCache';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWordFilterService';
@@ -28,6 +31,7 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				enabled: await automation.isEnabled(),
 				word_filter: await wordFilters.isSwitchedOn(),
 				auto_role: await autoRoles.isSwitchedOn(),
+				protection: await protections.isSwitchedOn(),
 			};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
@@ -47,6 +51,7 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 			const {enabled} = ctx.req.valid('json');
 			await automation.setEnabled(enabled);
 			await soverixWordFilterCache.changed();
+			await soverixProtectionCache.changed();
 			await recordAdminWrite(ctx, {
 				targetType: 'instance_config',
 				targetId: 0n,
@@ -68,6 +73,23 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				targetType: 'instance_config',
 				targetId: 0n,
 				action: 'soverix_set_word_filter_enabled',
+				metadata: {enabled},
+			});
+			return ctx.json({enabled});
+		},
+	);
+	app.put(
+		'/admin/soverix/automation/protection',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', EnabledRequest),
+		async (ctx) => {
+			const {enabled} = ctx.req.valid('json');
+			await setSoverixProtectionSwitch(enabled);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_protection_enabled',
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});

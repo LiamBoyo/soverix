@@ -5,13 +5,20 @@ import {type AutomationTextKey, automationText} from '@app/features/soverix_auto
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
 import {useLingui} from '@lingui/react';
-import {DoorOpenIcon, HandWavingIcon, type Icon, ShieldWarningIcon, UserPlusIcon} from '@phosphor-icons/react';
+import {
+	DoorOpenIcon,
+	HandWavingIcon,
+	type Icon,
+	ShieldCheckIcon,
+	ShieldWarningIcon,
+	UserPlusIcon,
+} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 /** The message modules, and the ones with their own settings. */
-export type AutomationCardId = SoverixAutomationModule | 'roles' | 'words';
+export type AutomationCardId = SoverixAutomationModule | 'roles' | 'words' | 'protection';
 
 /** A new card gets an icon here, and its Title, Card and Description texts. */
 const ICONS: Readonly<Record<AutomationCardId, Icon>> = {
@@ -19,6 +26,7 @@ const ICONS: Readonly<Record<AutomationCardId, Icon>> = {
 	goodbye: DoorOpenIcon,
 	roles: UserPlusIcon,
 	words: ShieldWarningIcon,
+	protection: ShieldCheckIcon,
 };
 
 /** Puts the focus on the element when it appears: where the keyboard user was, or continues. */

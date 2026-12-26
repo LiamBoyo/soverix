@@ -26,6 +26,9 @@ pub struct AutomationAdminState {
     /// Missing in the answer of an API without the automatic roles.
     #[serde(default)]
     pub auto_role: bool,
+    /// Missing in the answer of an API without the message protection.
+    #[serde(default)]
+    pub protection: bool,
 }
 
 pub fn automation_page(
@@ -38,11 +41,12 @@ pub fn automation_page(
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let content = html! {
         div class="space-y-6" {
-            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles and a word filter that communities can turn on in their settings"))
+            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles, a word filter and a message protection that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
                 (auto_role_card(config, settings, can_edit, csrf_token))
                 (word_filter_card(config, settings, can_edit, csrf_token))
+                (protection_card(config, settings, can_edit, csrf_token))
             } @else {
                 (error_alert("Failed to load the automation settings"))
             }
@@ -118,6 +122,38 @@ fn word_filter_card(
     )
 }
 
+fn protection_card(
+    config: &AdminConfig,
+    settings: &AutomationAdminState,
+    can_edit: bool,
+    csrf_token: &str,
+) -> Markup {
+    card_with_header(
+        "Message protection",
+        html! {
+            p class="mb-4 text-sm text-neutral-500" {
+                @if settings.protection {
+                    "The message protection is on. Communities can stop spam, mass mentions and unwanted links. Turning it off stops every rule and keeps the settings."
+                } @else {
+                    "The message protection is off. Communities do not see it, and no message is checked."
+                }
+            }
+            @if settings.protection && !settings.enabled {
+                p class="mb-4 text-sm text-neutral-500" {
+                    "Automation is off, so the message protection does nothing either."
+                }
+            }
+            @if can_edit {
+                form method="post" action={(config.base_path) "/soverix-automation/protection"} {
+                    (csrf_input(csrf_token))
+                    input type="hidden" name="enabled" value=(!settings.protection);
+                    @if settings.protection { (danger_button("Turn off")) } @else { (submit_button("Turn on")) }
+                }
+            }
+        },
+    )
+}
+
 fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: &str) -> Markup {
     card_with_header(
         "Instance switch",
@@ -150,10 +186,11 @@ mod tests {
     #[test]
     fn a_switch_the_api_does_not_know_counts_as_off() {
         let old: AutomationAdminState = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
-        assert!(old.enabled && !old.word_filter && !old.auto_role);
-        let new: AutomationAdminState =
-            serde_json::from_str(r#"{"enabled": false, "word_filter": true, "auto_role": true}"#)
-                .unwrap();
-        assert!(!new.enabled && new.word_filter && new.auto_role);
+        assert!(old.enabled && !old.word_filter && !old.auto_role && !old.protection);
+        let new: AutomationAdminState = serde_json::from_str(
+            r#"{"enabled": false, "word_filter": true, "auto_role": true, "protection": true}"#,
+        )
+        .unwrap();
+        assert!(!new.enabled && new.word_filter && new.auto_role && new.protection);
     }
 }

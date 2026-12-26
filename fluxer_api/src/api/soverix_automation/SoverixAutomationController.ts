@@ -21,6 +21,15 @@ import {
 	mapSoverixAutoRole,
 	updateSoverixAutoRole,
 } from '@app/api/soverix_automation/SoverixAutoRoleService';
+import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
+import {
+	assertSoverixProtectionEnabled,
+	assertSoverixWarningsEnabled,
+	getSoverixProtection,
+	mapSoverixProtection,
+	testSoverixProtection,
+	updateSoverixProtection,
+} from '@app/api/soverix_automation/SoverixProtectionService';
 import {wordFilterResetForbiddenError} from '@app/api/soverix_automation/SoverixWordFilterErrors';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {
@@ -47,6 +56,10 @@ import {
 	SoverixAutomationUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 import {SoverixAutoRoleUpdateRequest} from '@fluxer/schema/src/domains/guild/SoverixAutoRoleSchemas';
+import {
+	SoverixProtectionTestRequest,
+	SoverixProtectionUpdateRequest,
+} from '@fluxer/schema/src/domains/guild/SoverixProtectionSchemas';
 import {
 	SoverixWordFilterTestRequest,
 	SoverixWordFilterUpdateRequest,
@@ -81,6 +94,7 @@ export function SoverixAutomationController(app: HonoApp) {
 			enabled: await automation.isEnabled(),
 			word_filter: await wordFilters.isSwitchedOn(),
 			auto_role: await autoRoles.isSwitchedOn(),
+			protection: await protections.isSwitchedOn(),
 		}),
 	);
 	app.get(
@@ -223,6 +237,56 @@ export function SoverixAutomationController(app: HonoApp) {
 			return ctx.json(await testSoverixWordFilter(guildId, ctx.req.valid('json')));
 		},
 	);
+	app.get(
+		'/guilds/:guild_id/soverix-automation/protection',
+		RateLimitMiddleware(READ_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixProtectionEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await mapSoverixProtection(guildId, await getSoverixProtection(guildId)));
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/soverix-automation/protection',
+		RateLimitMiddleware(WRITE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixProtectionUpdateRequest),
+		async (ctx) => {
+			await assertSoverixProtectionEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			const userId = ctx.get('user').id;
+			const {checkPermission, hasPermission} = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+			await checkPermission(Permissions.MANAGE_GUILD);
+			const settings = await ctx
+				.get('guildService')
+				.withUpdateLock(guildId, () =>
+					updateSoverixProtection(guildId, userId, ctx.req.valid('json'), () =>
+						hasPermission(Permissions.MODERATE_MEMBERS),
+					),
+				);
+			return ctx.json(await mapSoverixProtection(guildId, settings));
+		},
+	);
+	app.post(
+		'/guilds/:guild_id/soverix-automation/protection/test',
+		RateLimitMiddleware(WORD_TEST_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixProtectionTestRequest),
+		async (ctx) => {
+			await assertSoverixProtectionEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			return ctx.json(await testSoverixProtection(guildId, ctx.req.valid('json')));
+		},
+	);
 	// The warnings belong to the moderators: they need no access to the settings.
 	app.get(
 		'/guilds/:guild_id/soverix-automation/word-filter/warnings',
@@ -232,7 +296,7 @@ export function SoverixAutomationController(app: HonoApp) {
 		Validator('param', GuildIdParam),
 		Validator('query', SoverixWordFilterWarningsQuery),
 		async (ctx) => {
-			await assertSoverixWordFilterEnabled();
+			await assertSoverixWarningsEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
 			const {escalation} = await getSoverixWordFilter(guildId);
@@ -248,7 +312,7 @@ export function SoverixAutomationController(app: HonoApp) {
 		Validator('param', GuildIdParam),
 		Validator('query', SoverixWordFilterWarningsQuery),
 		async (ctx) => {
-			await assertSoverixWordFilterEnabled();
+			await assertSoverixWarningsEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			const userId = ctx.get('user').id;
 			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
@@ -275,7 +339,7 @@ export function SoverixAutomationController(app: HonoApp) {
 		DefaultUserOnly,
 		Validator('param', GuildIdUserIdParam),
 		async (ctx) => {
-			await assertSoverixWordFilterEnabled();
+			await assertSoverixWarningsEnabled();
 			const {guild_id, user_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
 			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
@@ -290,7 +354,7 @@ export function SoverixAutomationController(app: HonoApp) {
 		DefaultUserOnly,
 		Validator('param', GuildIdUserIdParam),
 		async (ctx) => {
-			await assertSoverixWordFilterEnabled();
+			await assertSoverixWarningsEnabled();
 			const {guild_id, user_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
 			const userId = ctx.get('user').id;
