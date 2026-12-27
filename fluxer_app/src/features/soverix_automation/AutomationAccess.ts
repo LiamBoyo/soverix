@@ -3,6 +3,7 @@
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {AutomationApi} from '@app/features/soverix_automation/AutomationApi';
+import {setAutomationSender} from '@app/features/soverix_automation/AutomationSender';
 import {makeAutoObservable, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('AutomationAccess');
@@ -53,6 +54,7 @@ class AutomationAccessStore {
 				this.autoRole = config.auto_role === true;
 				this.protection = config.protection === true;
 				this.caseLog = config.case_log === true;
+				setAutomationSender(config.sender ?? null);
 			});
 			this.retryDelayMs = RETRY_MIN_MS;
 		} catch (error) {

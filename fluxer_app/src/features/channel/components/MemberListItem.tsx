@@ -246,6 +246,7 @@ export const MemberListItem: React.FC<MemberListItemProps> = observer((props) =>
 									<UserTag
 										className={styles.userTag}
 										system={user.system}
+										userId={user.id}
 										data-flx="channel.member-list-item.user-tag"
 									/>
 								)}

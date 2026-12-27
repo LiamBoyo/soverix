@@ -88,8 +88,8 @@ export const PROTECTION_TEXTS = {
 		hu: 'A figyelmeztetések önmagukban nem járnak korlátozással. Ezt akkor lehet módosítani, ha a szófigyelő is elérhető.',
 	},
 	protectionLogNote: {
-		en: 'The Soverix system account writes here who, where and which rule, and the address of the stopped site. The text of the message is not stored.',
-		hu: 'A Soverix rendszerfiók ide írja ki, hogy ki, hol és melyik szabályon akadt fenn, linknél az oldal címével. Az üzenet szövegét nem tároljuk.',
+		en: 'Soverix writes here who, where and which rule, and the address of the stopped site. The text of the message is not stored.',
+		hu: 'A Soverix ide írja ki, hogy ki, hol és melyik szabályon akadt fenn, linknél az oldal címével. Az üzenet szövegét nem tároljuk.',
 	},
 	protectionWarn_log_public: {
 		en: 'Everyone can read the log channel, because @everyone may view it. The addresses of the stopped sites are left out.',

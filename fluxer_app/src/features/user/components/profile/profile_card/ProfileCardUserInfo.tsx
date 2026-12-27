@@ -94,6 +94,7 @@ export const ProfileCardUserInfo: React.FC<ProfileCardUserInfoProps> = observer(
 							<UserTag
 								className={styles.userTagWrapper}
 								system={user.system}
+								userId={user.id}
 								data-flx="user.profile.profile-card.profile-card-user-info.user-tag-wrapper"
 							/>
 						)}

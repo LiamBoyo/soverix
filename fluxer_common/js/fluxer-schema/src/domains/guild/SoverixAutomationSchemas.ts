@@ -34,6 +34,27 @@ export type SoverixAutomationTestBody = z.input<typeof SoverixAutomationTestRequ
 
 export const SoverixAutomationTestParam = z.object({guild_id: SnowflakeType, message_id: SnowflakeType});
 
+/** Staff only. null: the system account of the instance. */
+export const SoverixAutomationSenderRequest = z.object({user_id: SnowflakeType.nullable()});
+
+/** The account that writes the messages of the automation. */
+export interface SoverixAutomationSender {
+	id: string;
+	name: string;
+}
+
+export type SoverixAutomationSenderProblem = 'missing' | 'deleted' | 'disabled' | 'not_system';
+
+/** For the Admin Panel. */
+export interface SoverixAutomationSenderState {
+	id: string;
+	name: string | null;
+	/** While there is one, the system account of the instance writes. */
+	problem: SoverixAutomationSenderProblem | null;
+	/** Somebody made a new token for the bot, and could write with it. */
+	has_token: boolean;
+}
+
 export interface SoverixAutomationTestResponse {
 	message_id: string;
 }

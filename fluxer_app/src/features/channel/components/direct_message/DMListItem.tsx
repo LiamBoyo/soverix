@@ -428,6 +428,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 										<UserTag
 											className={styles.dmItemUserTag}
 											system={recipient?.system}
+											userId={recipient?.id}
 											data-flx="channel.direct-message.dm-list-item.dm-item-user-tag"
 										/>
 									)}
@@ -577,6 +578,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 								<UserTag
 									className={styles.dmItemUserTag}
 									system={recipient?.system}
+									userId={recipient?.id}
 									data-flx="channel.direct-message.dm-list-item.dm-item-user-tag--2"
 								/>
 							)}

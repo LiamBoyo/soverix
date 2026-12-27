@@ -38,6 +38,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {createForwardSearchCandidates, isForwardableThread} from '@app/features/search/utils/DestinationSearchSources';
 import {getLoadedUnicodeConfusables, loadUnicodeConfusables} from '@app/features/search/utils/SearchTextMatching';
 import Slowmode from '@app/features/slowmode/state/Slowmode';
+import {isAutomationSender} from '@app/features/soverix_automation/AutomationSender';
 import {useNow} from '@app/features/ui/state/Tick';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
@@ -176,7 +177,7 @@ function resolveForwardDestinationRow(destination: ForwardDestination): ForwardR
 function isForwardRowValid(row: ForwardRowIdentity): boolean {
 	switch (row.type) {
 		case 'user':
-			if (row.id === FLUXERBOT_ID) return false;
+			if (row.id === FLUXERBOT_ID || isAutomationSender(row.id)) return false;
 			return !RuntimeConfig.directMessagesDisabled || findDirectMessageChannel(row.id) != null;
 		case 'group_dm':
 			return true;

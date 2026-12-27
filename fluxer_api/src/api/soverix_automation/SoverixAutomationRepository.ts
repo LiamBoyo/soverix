@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {GuildID} from '@app/api/BrandedTypes';
+import {createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {
 	SoverixAutomationConfig,
@@ -26,6 +26,7 @@ const listQueue = (limit: number) =>
 	SoverixAutomationQueue.select({where: SoverixAutomationQueue.where.eq('guild_id'), limit});
 
 const ENABLED_KEY = 'enabled';
+const SENDER_KEY = 'sender_user_id';
 const CLEAR_BATCH = 500;
 
 export class SoverixAutomationRepository {
@@ -88,6 +89,16 @@ export class SoverixAutomationRepository {
 
 	async setEnabled(enabled: boolean): Promise<void> {
 		await upsertOne(SoverixAutomationConfig.upsertAll({key: ENABLED_KEY, value: String(enabled)}));
+	}
+
+	/** null: the system account of the instance. */
+	async getSenderId(): Promise<UserID | null> {
+		const row = await fetchOne<SoverixAutomationConfigRow>(FETCH_CONFIG.bind({key: SENDER_KEY}));
+		return row?.value ? createUserID(BigInt(row.value)) : null;
+	}
+
+	async setSenderId(userId: UserID | null): Promise<void> {
+		await upsertOne(SoverixAutomationConfig.upsertAll({key: SENDER_KEY, value: userId?.toString() ?? ''}));
 	}
 
 	private async activateQueue(guildId: GuildID): Promise<void> {

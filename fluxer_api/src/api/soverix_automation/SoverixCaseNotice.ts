@@ -247,7 +247,7 @@ export async function runSoverixCaseNotice(
 
 export const soverixCaseNoticeTask: WorkerTaskHandler = async (payload) => {
 	const {getWorkerDependencies} = await import('@app/api/worker/WorkerContext');
-	const {trySendSystemDm} = await import('@app/api/user/services/SystemDmMessage');
+	const {sendSoverixDm} = await import('@app/api/soverix_automation/SoverixAutomationDm');
 	const {UserChannelService} = await import('@app/api/user/services/UserChannelService');
 	const deps = getWorkerDependencies();
 	const {channelService, userCacheService, userRepository} = deps;
@@ -265,7 +265,17 @@ export const soverixCaseNoticeTask: WorkerTaskHandler = async (payload) => {
 			channelService,
 			locks: deps.cacheService,
 			sendDm: (userId, content) =>
-				trySendSystemDm({channelService, userChannelService, userCacheService}, userRepository, userId, content),
+				sendSoverixDm(
+					{
+						channelService,
+						userChannelService,
+						userCacheService,
+						userRepository,
+						readStateService: deps.readStateService,
+					},
+					userId,
+					content,
+				),
 		},
 		payload as unknown as SoverixCaseNoticePayload,
 	);

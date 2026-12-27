@@ -7,7 +7,7 @@ use crate::{
     templates::{
         components::{
             error_display::error_alert,
-            form::{csrf_input, danger_button, submit_button},
+            form::{csrf_input, danger_button, submit_button, text_input},
             page_container::card_with_header,
         },
         layout::admin_layout,
@@ -32,6 +32,28 @@ pub struct AutomationAdminState {
     /// Missing in the answer of an API without the case log.
     #[serde(default)]
     pub case_log: bool,
+    /// None: the system account writes. Missing in the answer of an API without a sender account.
+    #[serde(default)]
+    pub sender: Option<SenderState>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SenderState {
+    pub id: String,
+    pub name: Option<String>,
+    pub problem: Option<String>,
+    #[serde(default)]
+    pub has_token: bool,
+}
+
+fn problem_text(problem: &str) -> &'static str {
+    match problem {
+        "missing" => "The account does not exist.",
+        "deleted" => "The account is deleted.",
+        "disabled" => "The account is disabled or limited.",
+        "not_system" => "The account is not a bot with system status any more.",
+        _ => "The account cannot be used.",
+    }
 }
 
 pub fn automation_page(
@@ -47,6 +69,7 @@ pub fn automation_page(
             (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles, a word filter, a message protection and a case log that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
+                (sender_card(&config.base_path, settings.sender.as_ref(), can_edit, csrf_token))
                 (auto_role_card(config, settings, can_edit, csrf_token))
                 (word_filter_card(config, settings, can_edit, csrf_token))
                 (protection_card(config, settings, can_edit, csrf_token))
@@ -57,6 +80,56 @@ pub fn automation_page(
         }
     };
     admin_layout(config, auth, "Automation", SOVERIX_KEY, None, content)
+}
+
+fn sender_card(
+    base_path: &str,
+    sender: Option<&SenderState>,
+    can_edit: bool,
+    csrf_token: &str,
+) -> Markup {
+    let action = format!("{base_path}/soverix-automation/sender");
+    card_with_header(
+        "Sender account",
+        html! {
+            @if let Some(sender) = sender {
+                @if let Some(problem) = &sender.problem {
+                    div class="mb-4" {
+                        (error_alert(&format!(
+                            "{} Until this is fixed, the system account of the instance sends every message.",
+                            problem_text(problem)
+                        )))
+                    }
+                }
+                @if sender.has_token {
+                    div class="mb-4" {
+                        (error_alert("This bot has a token again, so whoever knows it can write in its name. Save the sender once more to revoke the token."))
+                    }
+                }
+                p class="mb-4 text-sm text-neutral-500" {
+                    "Messages come from "
+                    a class="underline" href={(base_path) "/users/" (sender.id)} {
+                        (sender.name.as_deref().unwrap_or("an unknown account")) " (" (sender.id) ")"
+                    }
+                    ", with the AUTO tag."
+                }
+            } @else {
+                p class="mb-4 text-sm text-neutral-500" {
+                    "No account is set. The system account of the instance sends every message."
+                }
+            }
+            p class="mb-4 text-sm text-neutral-500" {
+                "It sends the welcome and goodbye messages, the log entries and the notices about warnings. It has to be a bot with system status. Saving revokes the token of the bot, because it does not need one."
+            }
+            @if can_edit {
+                form method="post" action=(action) class="space-y-4" {
+                    (csrf_input(csrf_token))
+                    (text_input("user_id", "User ID of the bot", sender.map_or("", |sender| sender.id.as_str()), "Empty: the system account"))
+                    (submit_button("Save"))
+                }
+            }
+        },
+    )
 }
 
 fn auto_role_card(
@@ -226,12 +299,29 @@ mod tests {
     fn a_switch_the_api_does_not_know_counts_as_off() {
         let old: AutomationAdminState = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
         assert!(old.enabled && !old.word_filter && !old.auto_role && !old.protection);
-        assert!(!old.case_log);
+        assert!(!old.case_log && old.sender.is_none());
         let new: AutomationAdminState = serde_json::from_str(
             r#"{"enabled": false, "word_filter": true, "auto_role": true, "protection": true, "case_log": true}"#,
         )
         .unwrap();
         assert!(!new.enabled && new.word_filter && new.auto_role && new.protection);
         assert!(new.case_log);
+    }
+
+    #[test]
+    fn a_broken_sender_and_a_new_token_are_shown() {
+        let state = |problem: &str, has_token: bool| -> SenderState {
+            serde_json::from_str(&format!(
+                r#"{{"id": "5", "name": "Sovi", "problem": {problem}, "has_token": {has_token}}}"#
+            ))
+            .unwrap()
+        };
+        let render =
+            |sender: Option<&SenderState>| sender_card("", sender, true, "csrf").into_string();
+        assert!(render(None).contains("No account is set"));
+        let good = render(Some(&state("null", false)));
+        assert!(good.contains("Sovi (5)") && !good.contains("role=\"alert\""));
+        assert!(render(Some(&state("\"disabled\"", false))).contains("disabled or limited"));
+        assert!(render(Some(&state("null", true))).contains("has a token again"));
     }
 }

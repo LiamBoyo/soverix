@@ -63,6 +63,7 @@ export const UserInfo: React.FC<UserInfoProps> = observer(({user, profile, guild
 							<UserTag
 								className={userProfileModalStyles.userTag}
 								system={user.system}
+								userId={user.id}
 								size="lg"
 								data-flx="user.user-profile-modal.user-info.user-tag"
 							/>

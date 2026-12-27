@@ -701,6 +701,7 @@ export const ChannelHeader = observer(
 									<UserTag
 										className={styles.userTag}
 										system={recipient.system}
+										userId={recipient.id}
 										data-flx="channel.channel-header.user-tag"
 									/>
 								)}
@@ -815,6 +816,7 @@ export const ChannelHeader = observer(
 									<UserTag
 										className={styles.userTag}
 										system={recipient.system}
+										userId={recipient.id}
 										data-flx="channel.channel-header.user-tag--2"
 									/>
 								)}

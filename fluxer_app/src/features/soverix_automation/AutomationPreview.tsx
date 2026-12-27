@@ -6,6 +6,7 @@ import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {AUTOMATION_TAG, getAutomationSender} from '@app/features/soverix_automation/AutomationSender';
 import Users from '@app/features/user/state/Users';
 import {
 	escapeSoverixAutomationName,
@@ -26,6 +27,7 @@ interface AutomationPreviewProps {
 export const AutomationPreview: React.FC<AutomationPreviewProps> = observer(({guildId, module, text}) => {
 	const user = Users.currentUser;
 	const guild = Guilds.getGuild(guildId);
+	const sender = getAutomationSender();
 	if (!user || !guild) return null;
 	const name = escapeSoverixAutomationName(user.globalName || user.username);
 	const content = renderSoverixAutomationText(text, {
@@ -43,9 +45,11 @@ export const AutomationPreview: React.FC<AutomationPreviewProps> = observer(({gu
 				{content ? (
 					<>
 						<div className={styles.author} data-flx="soverix-automation.automation-preview.author">
-							{getActiveInstanceProductName()}
+							<span data-flx="soverix-automation.automation-preview.author-name">
+								{sender?.name ?? getActiveInstanceProductName()}
+							</span>
 							<span className={styles.systemTag} data-flx="soverix-automation.automation-preview.system-tag">
-								{automationText('systemTag')}
+								{sender ? AUTOMATION_TAG : automationText('systemTag')}
 							</span>
 						</div>
 						<div className={styles.content} data-flx="soverix-automation.automation-preview.content">

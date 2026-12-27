@@ -428,6 +428,7 @@ export const UserMessage = observer(() => {
 								<UserTag
 									className={styles.userTagOffset}
 									system={author.system}
+									userId={author.id}
 									data-flx="channel.user-message.user-tag-offset"
 								/>
 							</span>
@@ -536,6 +537,7 @@ export const UserMessage = observer(() => {
 						<UserTag
 							className={styles.userTagOffset}
 							system={author.system}
+							userId={author.id}
 							variant={message.isCrosspostCopy ? 'community' : undefined}
 							data-flx="channel.user-message.user-tag-offset--2"
 						/>

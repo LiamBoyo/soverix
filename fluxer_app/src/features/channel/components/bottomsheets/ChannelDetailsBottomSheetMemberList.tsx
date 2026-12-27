@@ -224,6 +224,7 @@ const MobileMemberListItem = observer(
 								<UserTag
 									className={styles.memberTag}
 									system={member.user.system}
+									userId={member.user.id}
 									data-flx="channel.channel-details-bottom-sheet-member-list.mobile-member-list-item.member-tag"
 								/>
 							)}

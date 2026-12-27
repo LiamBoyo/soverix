@@ -6,6 +6,7 @@ import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {getSoverixSenderState, setSoverixSender} from '@app/api/soverix_automation/SoverixAutomationSenderAccount';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
 import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixProtectionCache} from '@app/api/soverix_automation/SoverixProtectionCache';
@@ -17,6 +18,7 @@ import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWor
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {SoverixAutomationSenderRequest} from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 import {z} from 'zod';
 
 const EnabledRequest = z.object({enabled: z.boolean()});
@@ -34,6 +36,7 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				auto_role: await autoRoles.isSwitchedOn(),
 				protection: await protections.isSwitchedOn(),
 				case_log: await caseLog.isSwitchedOn(),
+				sender: await getSoverixSenderState(),
 			};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
@@ -61,6 +64,23 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});
+		},
+	);
+	app.put(
+		'/admin/soverix/automation/sender',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', SoverixAutomationSenderRequest),
+		async (ctx) => {
+			const {user_id} = ctx.req.valid('json');
+			await setSoverixSender(user_id);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_automation_sender',
+				metadata: {user_id: user_id?.toString() ?? 'none'},
+			});
+			return ctx.json({sender: await getSoverixSenderState()});
 		},
 	);
 	app.put(

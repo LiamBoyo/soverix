@@ -18,8 +18,8 @@ const T = {
 	...CASE_TEXTS,
 	tabLabel: {en: 'Automation', hu: 'Automatizálás'},
 	tabDescription: {
-		en: 'Soverix can do these for you without a bot. The messages come from the Soverix system account.',
-		hu: 'A Soverix ezeket bot nélkül is elvégzi helyetted. Az üzeneteket a Soverix rendszerfiók küldi.',
+		en: 'Soverix can do these for you without a bot. The messages come from an account of Soverix.',
+		hu: 'A Soverix ezeket bot nélkül is elvégzi helyetted. Az üzeneteket a Soverix saját fiókja küldi.',
 	},
 	back: {en: 'All automations', hu: 'Összes automatizálás'},
 	stateOn: {en: 'On', hu: 'Bekapcsolva'},
@@ -83,6 +83,10 @@ const T = {
 	},
 	previewEmpty: {en: 'Write a text to see the preview.', hu: 'Írj szöveget, és itt látod az előnézetet.'},
 	systemTag: {en: 'SYSTEM', hu: 'RENDSZER'},
+	senderDmBarrier: {
+		en: "These are automatic messages. You can't reply here, nobody reads it.",
+		hu: 'Ezek automatikus üzenetek. Itt nem tudsz válaszolni, mert senki nem olvassa.',
+	},
 	builtInNotice: {
 		en: 'The built-in join message is on too, so new members are announced twice.',
 		hu: 'A beépített csatlakozási üzenet is be van kapcsolva, ezért az új tagokról két üzenet jelenik meg.',

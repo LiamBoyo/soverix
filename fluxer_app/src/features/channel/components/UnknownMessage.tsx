@@ -113,6 +113,7 @@ export const UnknownMessage = observer(() => {
 								<UserTag
 									className={styles.userTagOffset}
 									system={author.system}
+									userId={author.id}
 									data-flx="channel.unknown-message.user-tag-offset"
 								/>
 							)}

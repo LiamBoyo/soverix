@@ -10,6 +10,7 @@ import {SoverixCaseErrorCodes, type SoverixCaseKind} from '@fluxer/constants/src
 import {SoverixProtectionErrorCodes} from '@fluxer/constants/src/SoverixProtectionConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {
+	SoverixAutomationSender,
 	SoverixAutomationSettingsResponse,
 	SoverixAutomationTestBody,
 	SoverixAutomationTestResponse,
@@ -75,6 +76,7 @@ export const AutomationApi = {
 				auto_role?: boolean;
 				protection?: boolean;
 				case_log?: boolean;
+				sender?: SoverixAutomationSender | null;
 			}>('/soverix/automation/config')
 		).body,
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,

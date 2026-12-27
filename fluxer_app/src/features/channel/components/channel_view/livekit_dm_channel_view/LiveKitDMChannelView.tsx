@@ -515,7 +515,9 @@ export const LiveKitDMChannelView = observer(({channelId}: LiveKitDMChannelViewP
 	);
 	let channelTextarea: ReactNode;
 	if (isSystemDm) {
-		channelTextarea = <SystemDmBarrier data-flx="channel.channel-view.dm-channel-view.system-dm-barrier" />;
+		channelTextarea = (
+			<SystemDmBarrier channel={channel} data-flx="channel.channel-view.dm-channel-view.system-dm-barrier" />
+		);
 	} else if (isDM && isRecipientBlocked && recipient) {
 		channelTextarea = (
 			<BlockedUserBarrier

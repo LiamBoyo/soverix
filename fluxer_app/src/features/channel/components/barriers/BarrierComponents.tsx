@@ -12,6 +12,8 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import {FOLLOW_DESCRIPTOR} from '@app/features/channel/utils/ChannelFollowUtils';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import {unblockUser} from '@app/features/relationship/utils/RelationshipActionUtils';
+import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import {isAutomationSenderDm} from '@app/features/soverix_automation/AutomationSender';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {openMessagingPausedHelpModal} from '@app/features/user/components/modals/MessagingPausedHelpModal';
@@ -344,11 +346,15 @@ export const DefaultBarrier = observer(() => {
 		/>
 	);
 });
-export const SystemDmBarrier = observer(() => {
+export const SystemDmBarrier = observer(({channel}: {channel?: Channel | null}) => {
 	const {i18n} = useLingui();
+	const message =
+		channel && isAutomationSenderDm(channel)
+			? automationText('senderDmBarrier')
+			: i18n._(SYSTEM_ANNOUNCEMENTS_FROM_STAFF_DESCRIPTOR, {productName: getActiveInstanceProductName()});
 	return (
 		<BarrierBase
-			message={i18n._(SYSTEM_ANNOUNCEMENTS_FROM_STAFF_DESCRIPTOR, {productName: getActiveInstanceProductName()})}
+			message={message}
 			icon={
 				<InfoIcon
 					size={remFromPx(18)}

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {TestAccount} from '@app/api/auth/tests/AuthTestUtils';
-import {createChannelID, createGuildID, createUserID} from '@app/api/BrandedTypes';
+import {createChannelID, createGuildID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {createPermissionOverwrite} from '@app/api/channel/tests/ChannelTestUtils';
 import {createTestChannelService} from '@app/api/channel/tests/CrosspostTestUtils';
-import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {recordGuildDeletions} from '@app/api/guild/tests/GuildDeletionTestUtils';
 import {
 	addMemberRole,
@@ -30,6 +29,7 @@ import {
 import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
 import {getSoverixWordFilter} from '@app/api/soverix_automation/SoverixWordFilterService';
+import {SOVERIX_SENDERS, useSoverixSender} from '@app/api/soverix_automation/tests/SoverixSenderTestUtils';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import type {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -46,8 +46,9 @@ import type {
 import type {WorkerTaskHelpers} from '@pkgs/worker/src/contracts/WorkerTask';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-describe('Soverix case log channel and notifications', () => {
+describe.each(SOVERIX_SENDERS)('Soverix case log channel and notifications, sent by %s', (sender) => {
 	let harness: ApiTestHarness;
+	let senderId: UserID;
 	let worker: RecordingWorkerService;
 	let owner: TestAccount;
 	let member: TestAccount;
@@ -116,6 +117,7 @@ describe('Soverix case log channel and notifications', () => {
 		await automation.setEnabled(true);
 		await caseLog.setSwitchedOn(true);
 		expect((await save({log_channel_id: logId})).json).toMatchObject({log_channel_id: logId, warnings: []});
+		senderId = await useSoverixSender(harness, sender);
 	});
 	afterEach(async () => {
 		vi.restoreAllMocks();
@@ -146,7 +148,7 @@ describe('Soverix case log channel and notifications', () => {
 		expect((await entries())[0]!.content).toContain('Action: timeout (60 min)');
 	});
 
-	test('the task of the worker sends a real message from the system account', async () => {
+	test('the task of the worker sends a real message from the sender', async () => {
 		setWorkerDependencies(await initializeWorkerDependencies(getSnowflakeService()));
 		try {
 			await warn();
@@ -161,7 +163,7 @@ describe('Soverix case log channel and notifications', () => {
 			'get',
 			'/users/@me/channels',
 		);
-		const dm = channels.json.find(({recipients}) => recipients.some(({id}) => id === SYSTEM_USER_ID.toString()));
+		const dm = channels.json.find(({recipients}) => recipients.some(({id}) => id === senderId.toString()));
 		const messages = await call<Array<{content: string}>>(member, 'get', `/channels/${dm!.id}/messages`);
 		expect(messages.json).toHaveLength(1);
 		expect(messages.json[0]!.content).toContain('Spam a chatben');

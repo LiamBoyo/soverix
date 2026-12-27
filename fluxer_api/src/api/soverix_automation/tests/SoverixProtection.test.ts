@@ -27,6 +27,7 @@ import {
 import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
 import {setSoverixProtectionSwitch} from '@app/api/soverix_automation/SoverixProtectionService';
 import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWordFilterService';
+import {SOVERIX_SENDERS, useSoverixSender} from '@app/api/soverix_automation/tests/SoverixSenderTestUtils';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import type {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -62,7 +63,7 @@ interface SendResult {
 const ESCALATION = {enabled: true, warnings: 2, hours: 24, timeout_minutes: 60};
 const TEXT = 'gyere a szerveremre most';
 
-describe('Soverix message protection', () => {
+describe.each(SOVERIX_SENDERS)('Soverix message protection, sent by %s', (sender) => {
 	let harness: ApiTestHarness;
 	let worker: RecordingWorkerService;
 	let owner: TestAccount;
@@ -196,6 +197,7 @@ describe('Soverix message protection', () => {
 		await automation.setEnabled(true);
 		await setSoverixProtectionSwitch(true);
 		await setSoverixWordFilterSwitch(true);
+		await useSoverixSender(harness, sender);
 	});
 	afterEach(async () => {
 		vi.useRealTimers();

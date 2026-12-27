@@ -7,6 +7,7 @@ import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMes
 import {FORUM_DESCRIPTOR} from '@app/features/forum/utils/ForumMessageDescriptors';
 import {MEDIA_DESCRIPTOR, PERSONAL_NOTES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {compareChannelPosition} from '@app/features/messaging/utils/ChannelShared';
+import {isAutomationSenderDm} from '@app/features/soverix_automation/AutomationSender';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {FLUXERBOT_ID} from '@fluxer/constants/src/AppConstants';
@@ -133,5 +134,6 @@ export function getDMDisplayName(channel: Channel): string {
 }
 
 export function isSystemDmChannel(channel: Channel): boolean {
+	if (isAutomationSenderDm(channel)) return true;
 	return channel.type === ChannelTypes.DM && channel.recipientIds.includes(FLUXERBOT_ID);
 }

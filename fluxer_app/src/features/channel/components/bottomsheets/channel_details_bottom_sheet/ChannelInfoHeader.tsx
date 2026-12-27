@@ -104,6 +104,7 @@ export const ChannelInfoHeader: React.FC<ChannelInfoHeaderProps> = ({
 					<UserTag
 						className={styles.channelInfoTag}
 						system={recipient.system}
+						userId={recipient.id}
 						data-flx="channel.channel-details-bottom-sheet.channel-info-tag"
 					/>
 				)}

@@ -128,7 +128,11 @@ export const DMMembersList: React.FC<DMMembersListProps> = ({
 													data-flx="channel.channel-details-bottom-sheet.member-item-tags"
 												>
 													{user.bot && (
-														<UserTag system={user.system} data-flx="channel.channel-details-bottom-sheet.user-tag" />
+														<UserTag
+															system={user.system}
+															userId={user.id}
+															data-flx="channel.channel-details-bottom-sheet.user-tag"
+														/>
 													)}
 													{isOwner && (
 														<Tooltip

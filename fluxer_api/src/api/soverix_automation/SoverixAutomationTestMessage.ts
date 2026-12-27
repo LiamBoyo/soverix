@@ -24,7 +24,7 @@ import type {
 } from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 
 /*
- * The test button of the settings: a real message of the system account, as if the caller had just joined or left.
+ * The test button of the settings: a real message of the automation, as if the caller had just joined or left.
  * The same rules apply as for a saved text. Only the messages noted here can be taken back through the API.
  */
 
@@ -48,7 +48,7 @@ export async function sendSoverixAutomationTest(
 	]);
 	if (!guild || !channel) throw automationChannelUnavailableError(module);
 	const rendered = renderSoverixAutomationMessage(guild, user, module, channelId, text);
-	// The text goes out under the name of the system account, so the audit log shows who sent it.
+	// The text goes out under the name of the automation, so the audit log shows who sent it.
 	await getGuildAuditLogService().record({
 		guildId,
 		userId: user.id,
@@ -74,7 +74,9 @@ export async function deleteSoverixAutomationTest(
 	const channelId = createChannelID(BigInt(noted));
 	const channel = await findSoverixGuildChannel(guildId, channelId);
 	const message = channel && (await getChannelRepository().messages.getMessage(channelId, messageId));
-	// A moderator may have deleted it in the channel already.
-	if (channel && message) await channelService.messages.deletion.deleteSystemGuildMessage(channel, message);
+	// A moderator may have deleted it in the channel already. The note proves that this is ours, whoever sent it then.
+	if (channel && message && message.authorId !== null) {
+		await channelService.messages.deletion.deleteSystemGuildMessage(channel, message, message.authorId);
+	}
 	await getKVClient().del(key);
 }

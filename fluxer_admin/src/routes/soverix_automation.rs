@@ -27,6 +27,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(PAGE_PATH, get(page))
         .route("/soverix-automation/enabled", post(set_enabled))
+        .route("/soverix-automation/sender", post(set_sender))
         .route("/soverix-automation/word-filter", post(set_word_filter))
         .route("/soverix-automation/auto-role", post(set_auto_role))
         .route("/soverix-automation/protection", post(set_protection))
@@ -36,6 +37,13 @@ pub fn router() -> Router<AppState> {
 #[derive(Debug, Deserialize)]
 struct EnabledForm {
     enabled: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct SenderForm {
+    /// Empty: the system account of the instance.
+    #[serde(default)]
+    user_id: String,
 }
 
 async fn page(
@@ -95,21 +103,43 @@ async fn set_case_log(
     save_switch(&state, &auth.0, "case-log", form.enabled).await
 }
 
+async fn set_sender(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<SenderForm>,
+) -> Response {
+    let user_id = Some(form.user_id.trim()).filter(|id| !id.is_empty());
+    save(
+        &state,
+        &auth.0,
+        "sender",
+        &json!({"user_id": user_id}),
+        "Sender account saved",
+    )
+    .await
+}
+
 async fn save_switch(state: &AppState, auth: &AuthContext, name: &str, enabled: bool) -> Response {
+    let body = json!({"enabled": enabled});
+    save(state, auth, name, &body, "Automation switch saved").await
+}
+
+async fn save(
+    state: &AppState,
+    auth: &AuthContext,
+    name: &str,
+    body: &Value,
+    saved: &str,
+) -> Response {
     let config = state.config();
     let client = AdminApiClient::new(state.http_client(), config, &auth.session);
     let result: Result<Value, _> = client
-        .send(
-            Method::PUT,
-            &format!("{API_PATH}/{name}"),
-            Some(&json!({"enabled": enabled})),
-            None,
-        )
+        .send(Method::PUT, &format!("{API_PATH}/{name}"), Some(body), None)
         .await;
     let flash = match result {
-        Ok(_) => FlashData::success("Automation switch saved"),
+        Ok(_) => FlashData::success(saved),
         Err(error) => {
-            tracing::warn!(%error, "admin API request failed: automation switch");
+            tracing::warn!(%error, name, "admin API request failed: automation setting");
             FlashData::error(error.refusal_message("The change could not be saved"))
         }
     };

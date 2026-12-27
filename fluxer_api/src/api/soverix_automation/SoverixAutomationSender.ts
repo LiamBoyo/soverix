@@ -12,6 +12,7 @@ import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import {findSoverixAutomationChannel} from '@app/api/soverix_automation/SoverixAutomationChannels';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {resolveSoverixSenderId} from '@app/api/soverix_automation/SoverixAutomationSenderAccount';
 import type {
 	SoverixAutomationGuildRow,
 	SoverixAutomationQueueGuildRow,
@@ -91,7 +92,7 @@ export async function sendSoverixAutomationMessage(channelService: ChannelServic
 	return await channelService.messages.send.sendSystemMessage({
 		channel: message.channel,
 		messageId: message.messageId ?? createMessageID(await getSnowflakeService().generateForChannel(message.channel.id)),
-		authorId: SYSTEM_USER_ID,
+		authorId: await resolveSoverixSenderId(),
 		type: MessageTypes.DEFAULT,
 		content: message.content,
 		mentionUserIds: message.mentionUserIds,

@@ -6,6 +6,7 @@ import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository'
 import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import type {UserSettings} from '@app/api/models/UserSettings';
+import {isSoverixSender} from '@app/api/soverix_automation/SoverixAutomationSenderAccount';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {checkGuildVerificationWithGuildModel} from '@app/api/utils/GuildVerificationUtils';
@@ -34,6 +35,9 @@ export class DMPermissionValidator {
 		assertTierAllows(senderUser, TierGatedActions.DIRECT_MESSAGE, NO_TIER_CONTEXT);
 		const targetUser = await this.deps.userRepository.findUnique(recipientId);
 		if (!targetUser) {
+			throw new CannotSendMessagesToUserError();
+		}
+		if (await isSoverixSender(targetUser)) {
 			throw new CannotSendMessagesToUserError();
 		}
 		const isShadowbannedSpammer = !senderUser.isBot && (senderUser.flags & UserFlags.SPAMMER) === UserFlags.SPAMMER;

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {TestAccount} from '@app/api/auth/tests/AuthTestUtils';
-import {createChannelID, createGuildID} from '@app/api/BrandedTypes';
+import {createChannelID, createGuildID, type UserID} from '@app/api/BrandedTypes';
 import {createPermissionOverwrite} from '@app/api/channel/tests/ChannelTestUtils';
 import {createTestChannelService} from '@app/api/channel/tests/CrosspostTestUtils';
-import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {recordGuildDeletions} from '@app/api/guild/tests/GuildDeletionTestUtils';
 import {createChannel, setupTestGuildWithMembers} from '@app/api/guild/tests/GuildTestUtils';
 import {ensureSessionStarted} from '@app/api/message/tests/MessageTestUtils';
@@ -16,6 +15,7 @@ import {
 	sendSoverixWordFilterLog,
 } from '@app/api/soverix_automation/SoverixWordFilterLog';
 import {setSoverixWordFilterSwitch} from '@app/api/soverix_automation/SoverixWordFilterService';
+import {SOVERIX_SENDERS, useSoverixSender} from '@app/api/soverix_automation/tests/SoverixSenderTestUtils';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import type {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
@@ -27,8 +27,9 @@ import type {
 } from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-describe('Soverix word filter log', () => {
+describe.each(SOVERIX_SENDERS)('Soverix word filter log, sent by %s', (sender) => {
 	let harness: ApiTestHarness;
+	let senderId: UserID;
 	let worker: RecordingWorkerService;
 	let owner: TestAccount;
 	let member: TestAccount;
@@ -93,6 +94,7 @@ describe('Soverix word filter log', () => {
 		await ensureSessionStarted(harness, member.token);
 		await automation.setEnabled(true);
 		await setSoverixWordFilterSwitch(true);
+		senderId = await useSoverixSender(harness, sender);
 	});
 	afterEach(async () => {
 		vi.restoreAllMocks();
@@ -165,7 +167,7 @@ describe('Soverix word filter log', () => {
 		// Every word of the entry is forbidden, in the log channel too.
 		await save(['szar', 'rule', 'found', 'word', 'channel', 'filter']);
 		const message = await write(await block('sz4r'));
-		expect(message.authorId).toBe(SYSTEM_USER_ID);
+		expect(message.authorId).toBe(senderId);
 		expect(message.content).toContain('Rule: `szar`');
 	});
 

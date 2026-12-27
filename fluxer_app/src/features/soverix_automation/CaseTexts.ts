@@ -33,8 +33,8 @@ export const CASE_TEXTS = {
 		hu: 'Rövidebb időt csak az választhat, aki eseteket is érvényteleníthet.',
 	},
 	casesLogNote: {
-		en: 'The Soverix system account writes here when a moderator gives a warning or voids one: who, whom, why, and whether the member was notified.',
-		hu: 'A Soverix rendszerfiók ide írja ki, ha egy moderátor figyelmeztetést ad vagy érvénytelenít: ki, kit, miért, és hogy a tag megkapta-e az értesítést.',
+		en: 'Soverix writes here when a moderator gives a warning or voids one: who, whom, why, and whether the member was notified.',
+		hu: 'A Soverix ide írja ki, ha egy moderátor figyelmeztetést ad vagy érvénytelenít: ki, kit, miért, és hogy a tag megkapta-e az értesítést.',
 	},
 	casesLogQuoteNote: {
 		en: 'The quote of a message is only included when every role that reads the log can also see the original channel.',

@@ -5,6 +5,7 @@ import {
 	type SoverixAutomationModule,
 } from '@fluxer/constants/src/SoverixAutomationConstants';
 import {FluxerError} from '@fluxer/errors/src/FluxerError';
+import type {SoverixAutomationSenderProblem} from '@fluxer/schema/src/domains/guild/SoverixAutomationSchemas';
 
 /* The web client translates these by code. The English message is for API users. */
 
@@ -13,6 +14,22 @@ export const automationDisabledError = () =>
 		status: 403,
 		code: SoverixAutomationErrorCodes.FEATURE_DISABLED,
 		message: 'Community automation is turned off on this instance.',
+	});
+
+const SENDER_PROBLEMS: Record<SoverixAutomationSenderProblem, string> = {
+	missing: 'There is no bot with this ID.',
+	deleted: 'This account is deleted.',
+	disabled: 'This account is disabled or limited.',
+	not_system: 'This account is not a bot with system status. Set the system status on its user page first.',
+};
+
+/** Only staff sees this, in the Admin Panel. */
+export const automationSenderError = (problem: SoverixAutomationSenderProblem) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixAutomationErrorCodes.SENDER_INVALID,
+		message: SENDER_PROBLEMS[problem],
+		data: {problem},
 	});
 
 export const automationIncompleteError = (module: SoverixAutomationModule) =>

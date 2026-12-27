@@ -181,8 +181,8 @@ export const WORD_FILTER_TEXTS = {
 	wordsUnknown: {en: 'Deleted', hu: 'Törölt'},
 	wordsLog: {en: 'Log channel', hu: 'Naplócsatorna'},
 	wordsLogNote: {
-		en: 'The Soverix system account writes here who, where, which rule and the word that broke it. The rest of the message is not stored.',
-		hu: 'A Soverix rendszerfiók ide írja ki, hogy ki, hol, melyik szabállyal és melyik szóval akadt fenn. Az üzenet többi részét nem tároljuk.',
+		en: 'Soverix writes here who, where, which rule and the word that broke it. The rest of the message is not stored.',
+		hu: 'A Soverix ide írja ki, hogy ki, hol, melyik szabállyal és melyik szóval akadt fenn. Az üzenet többi részét nem tároljuk.',
 	},
 	wordsLogFull: {en: 'Show the full word in the log', hu: 'Teljes szó megjelenítése a naplóban'},
 	wordsLogFullNote: {

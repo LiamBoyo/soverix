@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createTestAccount, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
-import {createChannelID, createGuildID, createUserID} from '@app/api/BrandedTypes';
+import {createChannelID, createGuildID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {setGuildFeatures} from '@app/api/channel/tests/AnnouncementTestUtils';
 import {createPermissionOverwrite, deleteChannel} from '@app/api/channel/tests/ChannelTestUtils';
 import {createTestChannelService} from '@app/api/channel/tests/CrosspostTestUtils';
@@ -21,6 +21,7 @@ import {getKVClient, getSnowflakeService} from '@app/api/middleware/ServiceRegis
 import {getChannelRepository, getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {runSoverixAutomationTick} from '@app/api/soverix_automation/SoverixAutomationSender';
+import {SOVERIX_SENDERS, useSoverixSender} from '@app/api/soverix_automation/tests/SoverixSenderTestUtils';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import type {RecordingWorkerService} from '@app/api/test/RecordingWorkerService';
 import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
@@ -57,8 +58,9 @@ describe('Soverix automation text', () => {
 	});
 });
 
-describe('Soverix automation', () => {
+describe.each(SOVERIX_SENDERS)('Soverix automation, sent by %s', (sender) => {
 	let harness: ApiTestHarness;
+	let senderId: UserID;
 	let worker: RecordingWorkerService;
 	let owner: TestAccount;
 	let member: TestAccount;
@@ -92,7 +94,7 @@ describe('Soverix automation', () => {
 	};
 	const messages = async (id = channelId) => {
 		const rows = await getChannelRepository().messages.listMessages(createChannelID(BigInt(id)), undefined, 100);
-		return rows.filter((row) => row.authorId === SYSTEM_USER_ID).sort((a, b) => (a.id < b.id ? -1 : 1));
+		return rows.filter((row) => row.authorId === senderId).sort((a, b) => (a.id < b.id ? -1 : 1));
 	};
 	const contents = async (id = channelId) => (await messages(id)).map((row) => row.content);
 	const queue = () => automation.listQueue(createGuildID(BigInt(guildId)), 1000);
@@ -111,6 +113,7 @@ describe('Soverix automation', () => {
 		channelId = (await createChannel(harness, owner.token, guildId, 'welcome')).id;
 		invite = (await createChannelInvite(harness, owner.token, channelId)).code;
 		await automation.setEnabled(true);
+		senderId = await useSoverixSender(harness, sender);
 	});
 	afterEach(async () => {
 		phraseBlocklistCache.resetForTesting();

@@ -186,6 +186,7 @@ export function CompactAuthorPrefix({
 				<UserTag
 					className={styles.userTagCompact}
 					system={author.system}
+					userId={author.id}
 					variant={message.isCrosspostCopy ? 'community' : undefined}
 					data-flx="channel.compact-message-layout.compact-author-prefix.user-tag-compact"
 				/>

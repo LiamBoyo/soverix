@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {AdminAuditCoverageCase} from '@app/api/admin/tests/audit_coverage/AdminAuditCoverage';
+import {createUserID} from '@app/api/BrandedTypes';
+import {createTestBotAccount} from '@app/api/bot/tests/BotTestUtils';
+import {getUserRepository} from '@app/api/middleware/ServiceSingletons';
 
 const BASE = '/admin/soverix/automation';
 
@@ -29,6 +32,18 @@ export const SoverixAutomationAdminAuditCases: ReadonlyArray<AdminAuditCoverageC
 			return {
 				request: {path: `${BASE}/enabled`, body: {enabled: true}},
 				expected: instanceEntry('soverix_set_automation_enabled', {enabled: 'true'}),
+			};
+		},
+	},
+	{
+		method: 'PUT',
+		route: `${BASE}/sender`,
+		async prepare({harness}) {
+			const {botUserId} = await createTestBotAccount(harness);
+			await getUserRepository().patchUpsert(createUserID(BigInt(botUserId)), {system: true});
+			return {
+				request: {path: `${BASE}/sender`, body: {user_id: botUserId}},
+				expected: instanceEntry('soverix_set_automation_sender', {user_id: botUserId}),
 			};
 		},
 	},

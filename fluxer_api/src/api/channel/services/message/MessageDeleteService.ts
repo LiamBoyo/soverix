@@ -93,8 +93,8 @@ export class MessageDeleteService {
 		this.guildAuditLogService = deps.guildAuditLogService;
 	}
 
-	async deleteSystemGuildMessage(channel: Channel, message: Message): Promise<void> {
-		if (message.authorId !== SYSTEM_USER_ID) return;
+	async deleteSystemGuildMessage(channel: Channel, message: Message, authorId = SYSTEM_USER_ID): Promise<void> {
+		if (message.authorId !== authorId) return;
 		await this.finishDelete(channel, message);
 		this.deps.searchService.deleteMessageIndex(message.id);
 	}

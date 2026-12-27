@@ -5,6 +5,7 @@ import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import {getSoverixSender} from '@app/api/soverix_automation/SoverixAutomationSenderAccount';
 import {
 	assertSoverixAutomationEnabled,
 	mapSoverixAutomationSettings,
@@ -115,6 +116,7 @@ export function SoverixAutomationController(app: HonoApp) {
 			auto_role: await autoRoles.isSwitchedOn(),
 			protection: await protections.isSwitchedOn(),
 			case_log: await caseLog.isSwitchedOn(),
+			sender: await getSoverixSender(),
 		}),
 	);
 	app.get(
