@@ -5,6 +5,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import type {LinkableChannel} from '@app/features/soverix_automation/AutomationText';
+import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
 import type {ProtectionDraft} from '@app/features/soverix_automation/ProtectionDraft';
 import {
 	ProtectionEntries,
@@ -44,6 +45,7 @@ interface ProtectionEditorProps {
 export const ProtectionEditor: React.FC<ProtectionEditorProps> = observer(
 	({guildId, state, words, targets, disabled}) => {
 		useLingui();
+		const access = useCaseAccess(guildId);
 		const {saved, draft, loadError, change} = state;
 		if (!saved || !draft) {
 			return loadError ? (
@@ -226,12 +228,13 @@ export const ProtectionEditor: React.FC<ProtectionEditorProps> = observer(
 					guildId={guildId}
 					// The ends of the warnings depend on the saved settings.
 					key={JSON.stringify(escalation)}
-					allowed={canTimeOut}
+					allowed={access?.view ?? false}
+					canReset={access?.manage ?? false}
 					data-flx="soverix-automation.protection-editor.warnings"
 				/>
 				<WordFilterTimeouts
 					guildId={guildId}
-					allowed={canTimeOut}
+					allowed={access?.view ?? false}
 					data-flx="soverix-automation.protection-editor.timeouts"
 				/>
 				<WordFilterExemptions

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {AUTO_ROLE_TEXTS} from '@app/features/soverix_automation/AutoRoleTexts';
+import {CASE_TEXTS} from '@app/features/soverix_automation/CaseTexts';
 import {PROTECTION_TEXTS} from '@app/features/soverix_automation/ProtectionTexts';
 import {WORD_FILTER_TEXTS} from '@app/features/soverix_automation/WordFilterTexts';
 import {i18n, type MessageDescriptor} from '@lingui/core';
@@ -14,6 +15,7 @@ const T = {
 	...WORD_FILTER_TEXTS,
 	...AUTO_ROLE_TEXTS,
 	...PROTECTION_TEXTS,
+	...CASE_TEXTS,
 	tabLabel: {en: 'Automation', hu: 'Automatizálás'},
 	tabDescription: {
 		en: 'Soverix can do these for you without a bot. The messages come from the Soverix system account.',

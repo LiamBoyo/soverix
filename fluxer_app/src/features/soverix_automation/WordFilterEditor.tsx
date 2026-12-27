@@ -5,6 +5,7 @@ import Permission from '@app/features/permissions/state/Permission';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import type {LinkableChannel} from '@app/features/soverix_automation/AutomationText';
+import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
 import type {WordFilterState} from '@app/features/soverix_automation/UseWordFilter';
 import type {WordFilterDraft} from '@app/features/soverix_automation/WordFilterDraft';
 import {WordFilterExemptions} from '@app/features/soverix_automation/WordFilterExemptions';
@@ -18,7 +19,10 @@ import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
-import type {SoverixWordFilterAction} from '@fluxer/constants/src/SoverixWordFilterConstants';
+import {
+	SOVERIX_WORD_FILTER_CHECKS,
+	type SoverixWordFilterAction,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -33,6 +37,7 @@ interface WordFilterEditorProps {
 
 export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guildId, state, targets, disabled}) => {
 	useLingui();
+	const access = useCaseAccess(guildId);
 	const {saved, draft, loadError, change} = state;
 	if (!saved || !draft) {
 		return loadError ? (
@@ -126,12 +131,13 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 				guildId={guildId}
 				// The ends of the warnings depend on the saved settings.
 				key={JSON.stringify(saved.escalation)}
-				allowed={canTimeOut}
+				allowed={access?.view ?? false}
+				canReset={access?.manage ?? false}
 				data-flx="soverix-automation.word-filter-editor.warnings"
 			/>
 			<WordFilterTimeouts
 				guildId={guildId}
-				allowed={canTimeOut}
+				allowed={access?.view ?? false}
 				data-flx="soverix-automation.word-filter-editor.timeouts"
 			/>
 			<Switch
@@ -142,6 +148,22 @@ export const WordFilterEditor: React.FC<WordFilterEditorProps> = observer(({guil
 				disabled={disabled}
 				data-flx="soverix-automation.word-filter-editor.accents"
 			/>
+			<div className={styles.test} data-flx="soverix-automation.word-filter-editor.checks">
+				<h3 className={styles.cardTitle} data-flx="soverix-automation.word-filter-editor.checks-title">
+					{automationText('wordsChecks')}
+				</h3>
+				{SOVERIX_WORD_FILTER_CHECKS.map((key) => (
+					<Switch
+						key={key}
+						label={automationText(`wordsChecks_${key}`)}
+						description={automationText(`wordsChecksNote_${key}`)}
+						value={draft[key]}
+						onChange={(value) => patch({[key]: value})}
+						disabled={disabled}
+						data-flx="soverix-automation.word-filter-editor.check"
+					/>
+				))}
+			</div>
 			<WordFilterTest
 				guildId={guildId}
 				saved={saved}

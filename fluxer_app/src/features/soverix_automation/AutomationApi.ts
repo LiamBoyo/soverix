@@ -6,6 +6,7 @@ import {type AutomationTextKey, automationText} from '@app/features/soverix_auto
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixAutomationErrorCodes} from '@fluxer/constants/src/SoverixAutomationConstants';
 import {SoverixAutoRoleErrorCodes} from '@fluxer/constants/src/SoverixAutoRoleConstants';
+import {SoverixCaseErrorCodes, type SoverixCaseKind} from '@fluxer/constants/src/SoverixCaseConstants';
 import {SoverixProtectionErrorCodes} from '@fluxer/constants/src/SoverixProtectionConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {
@@ -18,6 +19,16 @@ import type {
 	SoverixAutoRoleResponse,
 	SoverixAutoRoleUpdateBody,
 } from '@fluxer/schema/src/domains/guild/SoverixAutoRoleSchemas';
+import type {
+	SoverixCase,
+	SoverixCaseAccessResponse,
+	SoverixCasePage,
+	SoverixCaseSettingsBody,
+	SoverixCaseSettingsResponse,
+	SoverixCaseSummary,
+	SoverixCaseVoidResponse,
+	SoverixCaseWarnResponse,
+} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import type {
 	SoverixProtectionResponse,
 	SoverixProtectionTestBody,
@@ -37,12 +48,27 @@ import type {
 
 const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
 
+const casesPath = (guildId: string) => `${guildPath(guildId)}/cases`;
+
+/** See SoverixCaseListQuery. */
+interface CaseQuery {
+	before?: number;
+	user_id?: string;
+	actor_id?: string;
+	kind?: SoverixCaseKind;
+	from?: string;
+}
+
 export const AutomationApi = {
 	config: async () =>
 		(
-			await http.get<{enabled: boolean; word_filter?: boolean; auto_role?: boolean; protection?: boolean}>(
-				'/soverix/automation/config',
-			)
+			await http.get<{
+				enabled: boolean;
+				word_filter?: boolean;
+				auto_role?: boolean;
+				protection?: boolean;
+				case_log?: boolean;
+			}>('/soverix/automation/config')
 		).body,
 	settings: async (guildId: string) => (await http.get<SoverixAutomationSettingsResponse>(guildPath(guildId))).body,
 	save: async (guildId: string, body: SoverixAutomationUpdateBody) =>
@@ -97,6 +123,24 @@ export const AutomationApi = {
 	resetWarnings: async (guildId: string, userId: string) =>
 		(await http.delete<SoverixWordFilterWarningsResetResponse>(`${guildPath(guildId)}/word-filter/warnings/${userId}`))
 			.body.cleared,
+	caseAccess: async (guildId: string) =>
+		(await http.get<SoverixCaseAccessResponse>(`${casesPath(guildId)}/access`)).body,
+	caseSettings: async (guildId: string) =>
+		(await http.get<SoverixCaseSettingsResponse>(`${casesPath(guildId)}/settings`)).body,
+	saveCaseSettings: async (guildId: string, body: SoverixCaseSettingsBody) =>
+		(await http.put<SoverixCaseSettingsResponse>(`${casesPath(guildId)}/settings`, {body})).body,
+	cases: async (guildId: string, query: CaseQuery) =>
+		(await http.get<SoverixCasePage>(casesPath(guildId), {query: {...query}})).body,
+	caseSummary: async (guildId: string, userId: string) =>
+		(await http.get<SoverixCaseSummary>(`${casesPath(guildId)}/members/${userId}`)).body,
+	warnMember: async (guildId: string, userId: string, body: {reason: string; counts: boolean}) =>
+		(await http.post<SoverixCaseWarnResponse>(`${casesPath(guildId)}/members/${userId}/warnings`, {body})).body,
+	addCaseNote: async (guildId: string, userId: string, text: string) =>
+		(await http.post<SoverixCase>(`${casesPath(guildId)}/members/${userId}/notes`, {body: {text}})).body,
+	editCase: async (guildId: string, number: number, text: string) =>
+		(await http.patch<SoverixCase>(`${casesPath(guildId)}/${number}`, {body: {text}})).body,
+	voidCase: async (guildId: string, number: number) =>
+		(await http.delete<SoverixCaseVoidResponse>(`${casesPath(guildId)}/${number}`)).body,
 };
 
 const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
@@ -112,6 +156,17 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixAutoRoleErrorCodes.ROLE_DANGEROUS]: 'rolesErrorDangerous',
 	[SoverixAutoRoleErrorCodes.ROLE_FORBIDDEN]: 'rolesErrorForbidden',
 	[SoverixAutoRoleErrorCodes.ROLE_UNAVAILABLE]: 'rolesErrorUnavailable',
+	[SoverixCaseErrorCodes.FEATURE_DISABLED]: 'casesErrorDisabled',
+	[SoverixCaseErrorCodes.NOT_ENABLED]: 'casesErrorNotEnabled',
+	[SoverixCaseErrorCodes.NOT_EDITABLE]: 'casesErrorVoided',
+	[SoverixCaseErrorCodes.NOT_VOIDABLE]: 'casesErrorVoided',
+	[SoverixCaseErrorCodes.RETENTION_FORBIDDEN]: 'casesRetentionLocked',
+	[SoverixCaseErrorCodes.ROLE_FORBIDDEN]: 'casesErrorRole',
+	[SoverixCaseErrorCodes.ROLE_INVALID]: 'casesErrorRole',
+	[SoverixCaseErrorCodes.TARGET_FORBIDDEN]: 'casesErrorTarget',
+	[SoverixCaseErrorCodes.TARGET_INVALID]: 'casesErrorBot',
+	[SoverixCaseErrorCodes.TEXT_BLOCKED]: 'casesErrorText',
+	[SoverixCaseErrorCodes.UNKNOWN_CASE]: 'casesErrorUnknown',
 	[SoverixProtectionErrorCodes.DOMAIN_INVALID]: 'protectionErrorDomain',
 	[SoverixProtectionErrorCodes.FEATURE_DISABLED]: 'protectionErrorDisabled',
 	[SoverixProtectionErrorCodes.PARTNER_INVALID]: 'protectionErrorPartner',

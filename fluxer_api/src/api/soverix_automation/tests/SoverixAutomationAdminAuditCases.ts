@@ -62,4 +62,14 @@ export const SoverixAutomationAdminAuditCases: ReadonlyArray<AdminAuditCoverageC
 			};
 		},
 	},
+	{
+		method: 'PUT',
+		route: `${BASE}/case-log`,
+		async prepare() {
+			return {
+				request: {path: `${BASE}/case-log`, body: {enabled: true}},
+				expected: instanceEntry('soverix_set_case_log_enabled', {enabled: 'true'}),
+			};
+		},
+	},
 ];

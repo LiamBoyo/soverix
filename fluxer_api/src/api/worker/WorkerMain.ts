@@ -137,6 +137,7 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		ledger: false,
 		enabled: () => hasSoverixAutoRoleWork(),
 	});
+	cron.upsert('soverixCasePurge', 'soverixCasePurge', {}, '20 */10 * * * *', {ledger: false});
 	cron.upsert('syncStageRelays', 'syncStageRelays', {}, '*/5 * * * * *', {
 		ledger: false,
 		enabled: () =>

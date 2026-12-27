@@ -2,19 +2,16 @@
 
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import GuildMembers from '@app/features/member/state/GuildMembers';
-import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import styles from '@app/features/soverix_automation/Automation.module.css';
-import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
-import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import type {User} from '@app/features/user/models/User';
 import {getFormattedDateTime} from '@app/features/user/utils/DateFormatting';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import type {SoverixCaseAccessResponse} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import type {SoverixWordFilterMemberWarnings} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import type React from 'react';
 import {useEffect, useState} from 'react';
@@ -88,6 +85,25 @@ export function warningsResetModal({guildId, userId, name, warnings, onReset}: R
 	);
 }
 
+/** For those who may see the warnings but not reset them. */
+const warningsModal = ({name, warnings}: Pick<ResetTarget, 'name' | 'warnings'>): React.ReactElement => (
+	<ConfirmModal
+		title={automationText('wordsWarnings')}
+		description={
+			<div data-flx="soverix-automation.word-filter-warnings-reset.view">
+				<strong data-flx="soverix-automation.word-filter-warnings-reset.view-name">{name}</strong>
+				{warningLines(warnings).map((line) => (
+					<div key={line} data-flx="soverix-automation.word-filter-warnings-reset.view-line">
+						{line}
+					</div>
+				))}
+			</div>
+		}
+		secondaryText={automationText('casesClose')}
+		data-flx="soverix-automation.word-filter-warnings-reset.view-modal"
+	/>
+);
+
 /**
  * For the menu of a member. Asks the API once, when the menu opens. Null while it is not known that there is a warning,
  * and for everyone who may not see it.
@@ -95,14 +111,10 @@ export function warningsResetModal({guildId, userId, name, warnings, onReset}: R
 export function useWordFilterMemberWarnings(
 	guildId: string,
 	user: User,
-): {label: string; open: (onClose: () => void) => void} | null {
+	access: Pick<SoverixCaseAccessResponse, 'view' | 'manage'> | null,
+): {label: string; modal: () => ReturnType<typeof modal>} | null {
 	const [warnings, setWarnings] = useState<SoverixWordFilterMemberWarnings | null>(null);
-	const visible =
-		(AutomationAccess.wordFilter || AutomationAccess.protection) &&
-		!user.bot &&
-		!user.system &&
-		Permission.can(Permissions.MODERATE_MEMBERS, {guildId});
-	useEffect(() => AutomationAccess.ensure(), []);
+	const visible = access?.view === true && !user.bot && !user.system;
 	useEffect(() => {
 		setWarnings(null);
 		if (!visible) return;
@@ -116,14 +128,9 @@ export function useWordFilterMemberWarnings(
 		};
 	}, [guildId, user.id, visible]);
 	if (!visible || !warnings || warnings.count === 0) return null;
+	const target = {guildId, userId: user.id, name: NicknameUtils.getNickname(user, guildId), warnings};
 	return {
 		label: `${automationText('wordsWarningsMenu')} (${warnings.count})`,
-		open: (onClose) =>
-			ModalCommands.pushAfterBottomSheetClose(
-				onClose,
-				modal(() =>
-					warningsResetModal({guildId, userId: user.id, name: NicknameUtils.getNickname(user, guildId), warnings}),
-				),
-			),
+		modal: () => modal(() => (access.manage ? warningsResetModal(target) : warningsModal(target))),
 	};
 }

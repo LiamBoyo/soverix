@@ -51,6 +51,9 @@ export const SoverixWordFilterUpdateRequest = z.object({
 	escalation: Escalation.optional(),
 	/** The accented letters of Hungarian are letters of their own. */
 	accents: z.boolean(),
+	check_nicknames: z.boolean().optional(),
+	check_thread_names: z.boolean().optional(),
+	check_webhooks: z.boolean().optional(),
 	exempt_moderators: z.boolean(),
 	exempt_role_ids: z.array(SnowflakeType).max(SOVERIX_WORD_FILTER_MAX_EXEMPT),
 	exempt_channel_ids: z.array(SnowflakeType).max(SOVERIX_WORD_FILTER_MAX_EXEMPT),
@@ -104,6 +107,11 @@ export interface SoverixWordFilterSettings {
 	timeout_minutes: number;
 	escalation: SoverixWordFilterEscalation;
 	accents: boolean;
+	/** The nicknames that members give themselves. */
+	check_nicknames: boolean;
+	/** Threads and forum posts. */
+	check_thread_names: boolean;
+	check_webhooks: boolean;
 	exempt_moderators: boolean;
 	exempt_role_ids: Array<string>;
 	exempt_channel_ids: Array<string>;

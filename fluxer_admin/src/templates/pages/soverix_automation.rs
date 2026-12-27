@@ -29,6 +29,9 @@ pub struct AutomationAdminState {
     /// Missing in the answer of an API without the message protection.
     #[serde(default)]
     pub protection: bool,
+    /// Missing in the answer of an API without the case log.
+    #[serde(default)]
+    pub case_log: bool,
 }
 
 pub fn automation_page(
@@ -41,12 +44,13 @@ pub fn automation_page(
     let can_edit = acl::has_permission(acls, acl::INSTANCE_CONFIG_UPDATE);
     let content = html! {
         div class="space-y-6" {
-            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles, a word filter and a message protection that communities can turn on in their settings"))
+            (soverix_page_header(config, "Automation", "Welcome messages, goodbye messages, automatic roles, a word filter, a message protection and a case log that communities can turn on in their settings"))
             @if let Some(settings) = settings {
                 (switch_card(config, settings.enabled, can_edit, csrf_token))
                 (auto_role_card(config, settings, can_edit, csrf_token))
                 (word_filter_card(config, settings, can_edit, csrf_token))
                 (protection_card(config, settings, can_edit, csrf_token))
+                (case_log_card(config, settings, can_edit, csrf_token))
             } @else {
                 (error_alert("Failed to load the automation settings"))
             }
@@ -154,6 +158,41 @@ fn protection_card(
     )
 }
 
+fn case_log_card(
+    config: &AdminConfig,
+    settings: &AutomationAdminState,
+    can_edit: bool,
+    csrf_token: &str,
+) -> Markup {
+    card_with_header(
+        "Case log",
+        html! {
+            p class="mb-4 text-sm text-neutral-500" {
+                @if settings.case_log {
+                    "The case log is on. Communities can keep the warnings, timeouts, kicks and bans of their members, with notes. Turning it off hides the cases and adds no new ones. Old cases are still deleted on time."
+                } @else {
+                    "The case log is off. Communities do not see it, and no case is written."
+                }
+            }
+            p class="mb-4 text-sm text-neutral-500" {
+                "Every community sees only its own cases."
+            }
+            @if settings.case_log && !settings.enabled {
+                p class="mb-4 text-sm text-neutral-500" {
+                    "Automation is off, so the case log does nothing either."
+                }
+            }
+            @if can_edit {
+                form method="post" action={(config.base_path) "/soverix-automation/case-log"} {
+                    (csrf_input(csrf_token))
+                    input type="hidden" name="enabled" value=(!settings.case_log);
+                    @if settings.case_log { (danger_button("Turn off")) } @else { (submit_button("Turn on")) }
+                }
+            }
+        },
+    )
+}
+
 fn switch_card(config: &AdminConfig, enabled: bool, can_edit: bool, csrf_token: &str) -> Markup {
     card_with_header(
         "Instance switch",
@@ -187,10 +226,12 @@ mod tests {
     fn a_switch_the_api_does_not_know_counts_as_off() {
         let old: AutomationAdminState = serde_json::from_str(r#"{"enabled": true}"#).unwrap();
         assert!(old.enabled && !old.word_filter && !old.auto_role && !old.protection);
+        assert!(!old.case_log);
         let new: AutomationAdminState = serde_json::from_str(
-            r#"{"enabled": false, "word_filter": true, "auto_role": true, "protection": true}"#,
+            r#"{"enabled": false, "word_filter": true, "auto_role": true, "protection": true, "case_log": true}"#,
         )
         .unwrap();
         assert!(!new.enabled && new.word_filter && new.auto_role && new.protection);
+        assert!(new.case_log);
     }
 }

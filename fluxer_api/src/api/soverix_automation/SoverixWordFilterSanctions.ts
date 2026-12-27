@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createHash} from 'node:crypto';
-import type {GuildID, UserID} from '@app/api/BrandedTypes';
+import {createHash, randomUUID} from 'node:crypto';
+import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {GuildMemberAuditService} from '@app/api/guild/services/member/GuildMemberAuditService';
 import {GuildMemberEventService} from '@app/api/guild/services/member/GuildMemberEventService';
@@ -17,11 +17,13 @@ import {
 	getUserCacheService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
+import {recordSoverixCase, type SoverixSanctionReason} from '@app/api/soverix_automation/SoverixCaseHooks';
 import type {SoverixWordFilterMatch} from '@app/api/soverix_automation/SoverixWordFilterMatcher';
 import {rememberSoverixTimeout} from '@app/api/soverix_automation/SoverixWordFilterTimeouts';
 import {addSoverixWarning, clearSoverixWarnings} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {SOVERIX_CASE_ESCALATION_RULE, type SoverixCaseSource} from '@fluxer/constants/src/SoverixCaseConstants';
 import type {
 	SoverixWordFilterEscalation,
 	SoverixWordFilterOutcome,
@@ -34,7 +36,6 @@ import {ms, seconds} from 'itty-time';
  */
 
 const REPEAT_TTL_SECONDS = seconds('1 hour');
-export type SoverixSanctionReason = 'Soverix word filter' | 'Soverix message protection';
 
 /** False when the same message was refused already: a client that sends it again earns no second warning. */
 export async function claimSoverixWordFilterMessage(
@@ -99,35 +100,102 @@ export async function timeOutSoverixMember(
 	return 'applied';
 }
 
-/** Null when the rule only blocks. */
+const CASE_SOURCES: Record<SoverixSanctionReason, SoverixCaseSource> = {
+	'Soverix word filter': 'word_filter',
+	'Soverix message protection': 'protection',
+	'Soverix warnings': 'system',
+};
+
+/**
+ * Counts one more warning, and times the member out when it is one too many. `id`: the case log finds the warning by
+ * it, to take it back. Fills in `outcome`, so what was done is known even when a later step fails.
+ */
+async function countWarning(
+	guildId: GuildID,
+	userId: UserID,
+	escalation: SoverixWordFilterEscalation,
+	reason: SoverixSanctionReason,
+	id: string,
+	outcome: SoverixWordFilterOutcome,
+): Promise<void> {
+	outcome.warnings = await addSoverixWarning(guildId, userId, escalation.hours, id);
+	if (!escalation.enabled) return;
+	outcome.warning_limit = escalation.warnings;
+	if (outcome.warnings < escalation.warnings) return;
+	outcome.timeout_minutes = escalation.timeout_minutes;
+	outcome.timeout = await timeOutSoverixMember(guildId, userId, escalation.timeout_minutes, reason);
+	// The next timeout needs new warnings.
+	if (outcome.timeout !== 'failed') await clearSoverixWarnings(guildId, userId);
+}
+
+const newOutcome = (timeoutMinutes: number | null): SoverixWordFilterOutcome => ({
+	warnings: null,
+	warning_limit: null,
+	timeout: null,
+	timeout_minutes: timeoutMinutes,
+});
+
+async function recordTimeout(
+	guildId: GuildID,
+	userId: UserID,
+	{timeout, timeout_minutes: minutes}: SoverixWordFilterOutcome,
+	about: {source: SoverixCaseSource; rule: string | null; channelId: ChannelID | null},
+): Promise<void> {
+	if (timeout !== 'applied' || minutes === null) return;
+	const until = new Date(Date.now() + minutes * ms('1 minute'));
+	await recordSoverixCase({guildId, userId, kind: 'timeout', amount: minutes, until, ...about});
+}
+
+/** A warning by hand, whose case exists already. Null when it could not be counted. */
+export async function countSoverixManualWarning(
+	guildId: GuildID,
+	userId: UserID,
+	escalation: SoverixWordFilterEscalation,
+	id: string,
+): Promise<SoverixWordFilterOutcome | null> {
+	const outcome = newOutcome(null);
+	try {
+		await countWarning(guildId, userId, escalation, 'Soverix warnings', id, outcome);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Could not count a warning of a moderator');
+		if (outcome.warnings === null) return null;
+		if (outcome.timeout_minutes !== null) outcome.timeout ??= 'failed';
+	}
+	await recordTimeout(guildId, userId, outcome, {
+		source: 'system',
+		rule: SOVERIX_CASE_ESCALATION_RULE,
+		channelId: null,
+	});
+	return outcome;
+}
+
+/** Null when the rule only blocks. `about`: what the case log says about it. */
 export async function applySoverixWordFilterSanction(
 	guildId: GuildID,
 	userId: UserID,
 	{action, timeoutMinutes}: Pick<SoverixWordFilterMatch, 'action' | 'timeoutMinutes'>,
 	escalation: SoverixWordFilterEscalation,
-	reason?: SoverixSanctionReason,
+	reason: SoverixSanctionReason = 'Soverix word filter',
+	about: {rule: string | null; channelId: ChannelID | null} = {rule: null, channelId: null},
 ): Promise<SoverixWordFilterOutcome | null> {
-	const outcome: SoverixWordFilterOutcome = {
-		warnings: null,
-		warning_limit: null,
-		timeout: null,
-		timeout_minutes: action === 'timeout' ? timeoutMinutes : null,
-	};
 	if (action !== 'warn' && action !== 'timeout') return null;
+	const outcome = newOutcome(action === 'timeout' ? timeoutMinutes : null);
+	const warningId = randomUUID();
 	try {
-		if (action === 'warn') {
-			outcome.warnings = await addSoverixWarning(guildId, userId, escalation.hours);
-			if (!escalation.enabled) return outcome;
-			outcome.warning_limit = escalation.warnings;
-			if (outcome.warnings < escalation.warnings) return outcome;
-			outcome.timeout_minutes = escalation.timeout_minutes;
-		}
-		outcome.timeout = await timeOutSoverixMember(guildId, userId, outcome.timeout_minutes!, reason);
-		// The next timeout needs new warnings.
-		if (action === 'warn' && outcome.timeout !== 'failed') await clearSoverixWarnings(guildId, userId);
+		if (action === 'warn') await countWarning(guildId, userId, escalation, reason, warningId, outcome);
+		else outcome.timeout = await timeOutSoverixMember(guildId, userId, timeoutMinutes!, reason);
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'A sanction of the word filter failed, the message is blocked');
 		if (outcome.timeout_minutes !== null) outcome.timeout ??= 'failed';
 	}
+	const source = CASE_SOURCES[reason];
+	if (outcome.warnings !== null) {
+		await recordSoverixCase({guildId, userId, kind: 'warning', source, counts: true, warningId, ...about});
+	}
+	await recordTimeout(guildId, userId, outcome, {
+		source,
+		...about,
+		rule: action === 'warn' ? SOVERIX_CASE_ESCALATION_RULE : about.rule,
+	});
 	return outcome;
 }

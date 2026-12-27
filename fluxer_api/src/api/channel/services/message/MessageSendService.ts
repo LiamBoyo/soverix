@@ -323,10 +323,12 @@ export class MessageSendService {
 		user,
 		parentAuth,
 		data,
+		title,
 	}: {
 		user: User;
 		parentAuth: AuthenticatedChannel;
 		data: MessageRequest;
+		title?: string;
 	}): Promise<void> {
 		if (!user.isBot && user.id !== SYSTEM_USER_ID && !(user.flags & UserFlags.HAS_SESSION_STARTED)) {
 			throw InputValidationError.fromCode('content', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
@@ -344,7 +346,7 @@ export class MessageSendService {
 			channelId: channel.id,
 			guildFeatures: guild?.features ?? null,
 		});
-		await assertSoverixWordFilterAllowsMessage({user, authChannel: parentAuth, data, messageId: null});
+		await assertSoverixWordFilterAllowsMessage({user, authChannel: parentAuth, data, messageId: null, title});
 	}
 
 	async validateWebhookForumStarter({parent, data}: {parent: Channel; data: MessageRequest}): Promise<void> {

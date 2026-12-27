@@ -28,6 +28,7 @@ import {escapeSoverixAutomationName} from '@fluxer/constants/src/SoverixAutomati
 import {
 	type SoverixWordFilterAction,
 	type SoverixWordFilterMode,
+	type SoverixWordFilterPlace,
 	splitSoverixMinutes,
 } from '@fluxer/constants/src/SoverixWordFilterConstants';
 import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
@@ -41,8 +42,13 @@ import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
 export interface SoverixWordFilterLogPayload {
 	guild_id: string;
-	channel_id: string;
+	/** null: a nickname. */
+	channel_id: string | null;
+	/** The id of the webhook, when it was one. */
 	user_id: string;
+	/** Missing: a message of a member. */
+	place?: SoverixWordFilterPlace;
+	webhook_name?: string;
 	/** The message to link to, when there is one. */
 	message_id: string | null;
 	/** Masked. */
@@ -73,6 +79,12 @@ export const SOVERIX_LOG_TEXTS = {
 		contains: 'part of a word',
 		block: 'message blocked',
 		blockEdit: 'edit blocked',
+		blockNickname: 'nickname not changed',
+		blockThread: 'title blocked',
+		place: 'Where',
+		nickname: 'nickname',
+		thread: 'title of a thread or post',
+		webhook: 'webhook',
 		log: 'only logged',
 		warning: 'Warning',
 		timeout: 'timeout',
@@ -96,6 +108,12 @@ export const SOVERIX_LOG_TEXTS = {
 		contains: 'részszöveg',
 		block: 'üzenet blokkolva',
 		blockEdit: 'szerkesztés blokkolva',
+		blockNickname: 'a becenév nem változott',
+		blockThread: 'cím blokkolva',
+		place: 'Hol',
+		nickname: 'becenév',
+		thread: 'szál vagy poszt címe',
+		webhook: 'webhook',
 		log: 'csak naplózva',
 		warning: 'Figyelmeztetés',
 		timeout: 'ideiglenes korlátozás',
@@ -185,9 +203,9 @@ export async function openSoverixLog(
 /** A line with the link to the message, when it exists. */
 export async function describeSoverixMessageLink(
 	texts: LogTexts,
-	payload: {guild_id: string; channel_id: string; message_id: string | null},
+	payload: {guild_id: string; channel_id: string | null; message_id: string | null},
 ): Promise<Array<string>> {
-	if (!payload.message_id) return [];
+	if (!payload.message_id || !payload.channel_id) return [];
 	const message = await getChannelRepository().messages.getMessage(
 		createChannelID(BigInt(payload.channel_id)),
 		createMessageID(BigInt(payload.message_id)),
@@ -215,10 +233,17 @@ export async function sendSoverixWordFilterLog(
 		payload.full_rule !== undefined &&
 		![payload.full_rule, payload.found].some((text) => text && isSoverixTextBanned(text, guildId, logChannel.id));
 	const rule = full ? payload.full_rule! : payload.rule;
-	const done = payload.edited ? texts.blockEdit : texts.block;
+	const {place} = payload;
+	const names = {nickname: texts.blockNickname, thread: texts.blockThread, webhook: null};
+	const done = (place && names[place]) || (payload.edited ? texts.blockEdit : texts.block);
+	const who =
+		place === 'webhook'
+			? `${texts.webhook}: ${escapeSoverixAutomationName(payload.webhook_name ?? payload.user_id)}`
+			: member;
 	const lines = [
-		`**${texts.title}** · ${member}`,
-		`${texts.channel}: <#${payload.channel_id}>`,
+		`**${texts.title}** · ${who}`,
+		...(payload.channel_id ? [`${texts.channel}: <#${payload.channel_id}>`] : []),
+		...(place && place !== 'webhook' ? [`${texts.place}: ${texts[place]}`] : []),
 		`${texts.rule}: ${toSoverixLogCode(rule)} (${texts[payload.mode]})`,
 		...(full && payload.found ? [`${texts.found}: ${toSoverixLogCode(payload.found)}`] : []),
 		`${texts.action}: ${payload.action === 'log' ? texts.log : describeSoverixSanction(texts, done, payload.outcome)}`,

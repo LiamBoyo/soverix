@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
+import {
+	SoverixWordFilterErrorCodes,
+	type SoverixWordFilterPlace,
+} from '@fluxer/constants/src/SoverixWordFilterConstants';
 import {FluxerError, type FluxerErrorStatus} from '@fluxer/errors/src/FluxerError';
 import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 
@@ -11,20 +14,26 @@ const define =
 	(data?: Record<string, unknown>): FluxerError =>
 		new FluxerError({status, code, message, data});
 
+const NAMES = {message: 'message', nickname: 'nickname', thread: 'title', webhook: 'message'} as const;
+
 /** Never says which word it was: the settings belong to the community. Tells the member about a warning or a timeout. */
 export class SoverixWordFilterBlockedError extends FluxerError {
-	constructor(outcome: SoverixWordFilterOutcome | null = null) {
+	constructor(outcome: SoverixWordFilterOutcome | null = null, place: SoverixWordFilterPlace | null = null) {
 		super({
 			status: 403,
 			code: SoverixWordFilterErrorCodes.BLOCKED,
-			message: 'Your message contains an expression that this community does not allow.',
-			data: outcome
-				? {
-						warnings: outcome.warnings,
-						warning_limit: outcome.warning_limit,
-						timeout_minutes: outcome.timeout === 'applied' ? outcome.timeout_minutes : null,
-					}
-				: undefined,
+			message: `Your ${NAMES[place ?? 'message']} contains an expression that this community does not allow.`,
+			data:
+				outcome || place
+					? {
+							...(place && {place}),
+							...(outcome && {
+								warnings: outcome.warnings,
+								warning_limit: outcome.warning_limit,
+								timeout_minutes: outcome.timeout === 'applied' ? outcome.timeout_minutes : null,
+							}),
+						}
+					: undefined,
 		});
 	}
 }

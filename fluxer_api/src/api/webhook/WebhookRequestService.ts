@@ -16,6 +16,7 @@ import type {LiveKitWebhookService} from '@app/api/infrastructure/LiveKitWebhook
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Message} from '@app/api/models/Message';
+import {SoverixWordFilterBlockedError} from '@app/api/soverix_automation/SoverixWordFilterErrors';
 import type {FluxerVoiceEventService} from '@app/api/voice/FluxerVoiceEventService';
 import type {SendGridWebhookService} from '@app/api/webhook/SendGridWebhookService';
 import type {SweegoWebhookService} from '@app/api/webhook/SweegoWebhookService';
@@ -326,14 +327,19 @@ export class WebhookRequestService {
 	}
 
 	async executeSlackWebhook(params: WebhookExecuteSlackParams): Promise<void> {
-		await this.webhookService.executeWebhook({
-			webhookId: params.webhookId,
-			token: params.token,
-			threadId: params.threadId,
-			data: transformSlackWebhookRequest(params.data),
-			requestCache: params.requestCache,
-			service: true,
-		});
+		try {
+			await this.webhookService.executeWebhook({
+				webhookId: params.webhookId,
+				token: params.token,
+				threadId: params.threadId,
+				data: transformSlackWebhookRequest(params.data),
+				requestCache: params.requestCache,
+				service: true,
+			});
+		} catch (error) {
+			// See allowsSoverixServiceWebhook.
+			if (!(error instanceof SoverixWordFilterBlockedError)) throw error;
+		}
 	}
 
 	async handleLiveKitWebhook(params: VoiceWebhookParams): Promise<Response> {

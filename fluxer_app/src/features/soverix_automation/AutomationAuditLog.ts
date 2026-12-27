@@ -18,6 +18,7 @@ import {
 	automationDescriptor,
 	automationText,
 } from '@app/features/soverix_automation/AutomationMessages';
+import {addCaseRows, presentSoverixCase} from '@app/features/soverix_automation/CaseAuditLog';
 import {addProtectionRows} from '@app/features/soverix_automation/ProtectionAuditLog';
 import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
 import {
@@ -86,6 +87,9 @@ function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void
 	addSwitch(WORDS.accents, 'accents_');
 	addSwitch(WORDS.log_full_words, 'full_');
 	addSwitch(WORDS.exempt_moderators, 'moderators_');
+	addSwitch(WORDS.check_nicknames, 'nicknames_');
+	addSwitch(WORDS.check_thread_names, 'threads_');
+	addSwitch(WORDS.check_webhooks, 'webhooks_');
 	const action = newValueOf(WORDS.action);
 	const known = SOVERIX_WORD_FILTER_ACTIONS.find((name) => name === action);
 	if (known) add(WORDS.action, 'neutral', `audit_words_action_${known}`);
@@ -129,13 +133,13 @@ function addWordFilterRows(entry: GuildAuditLogEntryResponse, add: AddRow): void
 	if (readChange(entry, WORDS.allowed)) add(WORDS.allowed, 'neutral', 'audit_words_allowed');
 }
 
-/** For a MEMBER_UPDATE entry: a moderator reset the warnings of the member. */
+/** For a MEMBER_UPDATE entry: a moderator reset the warnings of the member, or did something with a case. */
 export function presentSoverixWarningsReset(
 	entry: GuildAuditLogEntryResponse,
 	{actor, target}: Pick<AuditLogSentence['values'], 'actor' | 'target'>,
 ): {summary: AuditLogSentence; summaryRows: Array<AuditLogDetailRow>; rows: Array<AuditLogDetailRow>} | null {
 	const count = readNumber(readChange(entry, WORDS.warnings)?.oldValue);
-	if (count === null) return null;
+	if (count === null) return presentSoverixCase(entry, {actor, target});
 	const sentence = (key: AutomationTextKey, values: AuditLogSentence['values']) => ({
 		descriptor: automationDescriptor(key),
 		values,
@@ -175,5 +179,6 @@ export function presentSoverixAutomation(entry: GuildAuditLogEntryResponse): Arr
 	addAutoRoleRows(entry, add);
 	addWordFilterRows(entry, add);
 	addProtectionRows(entry, add);
+	addCaseRows(entry, add);
 	return changes;
 }

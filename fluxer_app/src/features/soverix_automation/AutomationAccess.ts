@@ -18,6 +18,8 @@ class AutomationAccessStore {
 	autoRole = false;
 	/** And the message protection. */
 	protection = false;
+	/** And the case log. */
+	caseLog = false;
 	private checkedAt = 0;
 	private checkedUserId: string | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -43,13 +45,14 @@ class AutomationAccessStore {
 
 	private async load(userId: string): Promise<void> {
 		try {
-			const {enabled, word_filter: wordFilter, auto_role: autoRole, protection} = await AutomationApi.config();
+			const config = await AutomationApi.config();
 			if (this.checkedUserId !== userId) return;
 			runInAction(() => {
-				this.enabled = enabled;
-				this.wordFilter = wordFilter === true;
-				this.autoRole = autoRole === true;
-				this.protection = protection === true;
+				this.enabled = config.enabled;
+				this.wordFilter = config.word_filter === true;
+				this.autoRole = config.auto_role === true;
+				this.protection = config.protection === true;
+				this.caseLog = config.case_log === true;
 			});
 			this.retryDelayMs = RETRY_MIN_MS;
 		} catch (error) {

@@ -83,6 +83,11 @@ export const SoverixWordFilterErrorCodes = {
 	RESET_FORBIDDEN: 'SOVERIX_WORD_FILTER_RESET_FORBIDDEN',
 } as const;
 
+/** What else is checked, every one with a switch of its own. A nickname and a webhook are never punished. */
+export const SOVERIX_WORD_FILTER_CHECKS = ['check_nicknames', 'check_thread_names', 'check_webhooks'] as const;
+/** Where a word was found, when it was no message of a member. */
+export type SoverixWordFilterPlace = 'nickname' | 'thread' | 'webhook';
+
 /** Audit log change keys (action GUILD_UPDATE, the last one MEMBER_UPDATE). The words themselves are always masked there. */
 export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	enabled: 'soverix_words_enabled',
@@ -93,6 +98,9 @@ export const SOVERIX_WORD_FILTER_AUDIT_KEYS = {
 	/** `on 3/24/60`: warnings, hours, minutes. */
 	escalation: 'soverix_words_escalation',
 	accents: 'soverix_words_accents',
+	check_nicknames: 'soverix_words_check_nicknames',
+	check_thread_names: 'soverix_words_check_thread_names',
+	check_webhooks: 'soverix_words_check_webhooks',
 	exempt_moderators: 'soverix_words_exempt_moderators',
 	exempt_role_ids: 'soverix_words_exempt_role_ids',
 	exempt_channel_ids: 'soverix_words_exempt_channel_ids',

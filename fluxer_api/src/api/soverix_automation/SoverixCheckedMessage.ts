@@ -101,7 +101,7 @@ export function isPlaceExempt({channel, member, thread}: SoverixAuthorChannel, s
 	);
 }
 
-export async function isModerator({hasPermission}: SoverixAuthorChannel): Promise<boolean> {
+export async function isModerator({hasPermission}: Pick<SoverixAuthorChannel, 'hasPermission'>): Promise<boolean> {
 	return (await hasPermission(Permissions.MANAGE_MESSAGES)) || (await hasPermission(Permissions.MANAGE_GUILD));
 }
 

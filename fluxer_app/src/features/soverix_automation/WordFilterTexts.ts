@@ -8,8 +8,8 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'Még küldés előtt megállítja a nem engedélyezett szavakat tartalmazó üzeneteket.',
 	},
 	wordsDescription: {
-		en: 'Checks new and edited messages. Tricks like f4sz, faaasz or s z a r are recognized too. Bots and webhooks are not checked. Pictures, names and post titles are not checked either.',
-		hu: 'Az új és a szerkesztett üzeneteket ellenőrzi. Az olyan trükköket is felismeri, mint az f4sz, a faaasz vagy az s z a r. A botokat és a webhookokat nem ellenőrzi, ahogy a képeket, a neveket és a posztok címét sem.',
+		en: 'Checks new and edited messages. Tricks like f4sz, faaasz or s z a r are recognized too. Bots and pictures are not checked. Nicknames, titles and webhooks have switches of their own below.',
+		hu: 'Az új és a szerkesztett üzeneteket ellenőrzi. Az olyan trükköket is felismeri, mint az f4sz, a faaasz vagy az s z a r. A botokat és a képeket nem ellenőrzi. A becenevekhez, a címekhez és a webhookokhoz lent külön kapcsoló van.',
 	},
 	wordsEnable: {en: 'Turn on the word filter', hu: 'Szófigyelő bekapcsolása'},
 	wordsDefaultAction: {en: 'What happens to a message with such a word', hu: 'Mi történjen az ilyen üzenettel'},
@@ -54,8 +54,8 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'Azok a tagok, akiknek a figyelmeztetései még számítanak. A moderátorok a tag helyi menüjéből is elérik.',
 	},
 	wordsWarningsLocked: {
-		en: 'You need the permission to time out members to see the warnings.',
-		hu: 'A figyelmeztetéseket csak az láthatja, akinek a tagok ideiglenes korlátozásához van joga.',
+		en: 'You have no access to the warnings. The community decides about it in the case log settings.',
+		hu: 'A figyelmeztetésekhez nincs hozzáférésed. Erről a közösség az Eset-napló beállításaiban dönt.',
 	},
 	wordsWarningsEmpty: {en: 'Nobody has an active warning.', hu: 'Senkinek nincs aktív figyelmeztetése.'},
 	wordsWarningsRefresh: {en: 'Refresh', hu: 'Frissítés'},
@@ -72,8 +72,8 @@ export const WORD_FILTER_TEXTS = {
 		hu: 'Azok a tagok, akiket a szófigyelő vagy az üzenetvédelem korlátozott. Akit egy moderátor korlátozott, az itt nem szerepel.',
 	},
 	wordsTimeoutsLocked: {
-		en: 'You need the permission to time out members to see who is timed out.',
-		hu: 'A korlátozott tagokat csak az láthatja, akinek a tagok ideiglenes korlátozásához van joga.',
+		en: 'You have no access to this list. The community decides about it in the case log settings.',
+		hu: 'Ehhez a listához nincs hozzáférésed. Erről a közösség az Eset-napló beállításaiban dönt.',
 	},
 	wordsTimeoutsEmpty: {en: 'Nobody is timed out by the filters.', hu: 'A szűrők most senkit nem korlátoznak.'},
 	wordsTimeoutsUntil: {en: 'Timed out until:', hu: 'Korlátozva eddig:'},
@@ -128,6 +128,22 @@ export const WORD_FILTER_TEXTS = {
 	wordsAccentsNote: {
 		en: 'Hungarian accented letters are letters of their own: szar does not stop szár. Turned off, they are the same.',
 		hu: 'A magyar ékezetes betűk külön betűk: a szar nem állítja meg a szár szót. Kikapcsolva a kettő ugyanaz.',
+	},
+	wordsChecks: {en: 'Check these too', hu: 'Ezeket is ellenőrizze'},
+	wordsChecks_check_nicknames: {en: 'Nicknames', hu: 'Becenevek'},
+	wordsChecksNote_check_nicknames: {
+		en: 'What members set for themselves in this community. The change is refused, nobody gets a warning. Nicknames that exist already stay.',
+		hu: 'Amit a tagok ebben a közösségben maguknak állítanak be. A módosítás nem megy át, figyelmeztetés nem jár érte. A már meglévő becenevek maradnak.',
+	},
+	wordsChecks_check_thread_names: {en: 'Titles of threads and forum posts', hu: 'Szálak és fórumposztok címe'},
+	wordsChecksNote_check_thread_names: {
+		en: 'New and renamed ones, with the same action as a message.',
+		hu: 'Az új és az átnevezett címek, az üzenetekkel azonos intézkedéssel.',
+	},
+	wordsChecks_check_webhooks: {en: 'Webhook messages', hu: 'Webhookok üzenetei'},
+	wordsChecksNote_check_webhooks: {
+		en: 'The message does not appear, and nobody gets a warning. Services like GitHub get their usual answer, so they do not try again.',
+		hu: 'Az üzenet nem jelenik meg, figyelmeztetés nem jár érte. Az olyan szolgáltatások, mint a GitHub, a szokásos választ kapják, ezért nem próbálkoznak újra.',
 	},
 	wordsList: {en: 'Forbidden words', hu: 'Tiltott szavak'},
 	wordsAdd: {en: 'Words to add', hu: 'Új szavak'},
@@ -231,6 +247,14 @@ export const WORD_FILTER_TEXTS = {
 		en: 'Your message contains a forbidden expression, so the change was not saved.',
 		hu: 'Az üzeneted tiltott kifejezést tartalmaz, ezért a módosítás nem lett elmentve.',
 	},
+	wordsBlockedNickname: {
+		en: 'This nickname contains a forbidden expression. Choose another one.',
+		hu: 'Ez a becenév tiltott kifejezést tartalmaz. Válassz másikat.',
+	},
+	wordsBlockedThread: {
+		en: 'The title contains a forbidden expression. Choose another one.',
+		hu: 'A cím tiltott kifejezést tartalmaz. Válassz másikat.',
+	},
 	wordsGotWarning: {en: 'You got a warning', hu: 'Figyelmeztetést kaptál'},
 	wordsGotTimeout: {en: 'You are timed out. Length:', hu: 'Ideiglenes korlátozást kaptál. Hossza:'},
 	wordsErrorTimeout: {
@@ -317,6 +341,24 @@ export const WORD_FILTER_TEXTS = {
 	audit_words_accents_off: {
 		en: 'Accents do not matter in the word filter',
 		hu: 'A szófigyelőben nem számítanak az ékezetek',
+	},
+	audit_words_nicknames_on: {en: 'The word filter checks nicknames', hu: 'A szófigyelő a beceneveket is ellenőrzi'},
+	audit_words_nicknames_off: {
+		en: 'The word filter does not check nicknames',
+		hu: 'A szófigyelő nem ellenőrzi a beceneveket',
+	},
+	audit_words_threads_on: {
+		en: 'The word filter checks titles of threads and posts',
+		hu: 'A szófigyelő a szálak és posztok címét is ellenőrzi',
+	},
+	audit_words_threads_off: {
+		en: 'The word filter does not check titles of threads and posts',
+		hu: 'A szófigyelő nem ellenőrzi a szálak és posztok címét',
+	},
+	audit_words_webhooks_on: {en: 'The word filter checks webhooks', hu: 'A szófigyelő a webhookokat is ellenőrzi'},
+	audit_words_webhooks_off: {
+		en: 'The word filter does not check webhooks',
+		hu: 'A szófigyelő nem ellenőrzi a webhookokat',
 	},
 	audit_words_moderators_on: {
 		en: 'Made moderators exempt from the word filter',

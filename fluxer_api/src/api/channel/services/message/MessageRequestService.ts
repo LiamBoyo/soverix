@@ -276,6 +276,7 @@ export class MessageRequestService {
 		user: User;
 		parentAuth: AuthenticatedChannel;
 		data: MessageRequest;
+		title?: string;
 	}): Promise<void> {
 		assertTierAllows(params.user, TierGatedActions.MESSAGE, NO_TIER_CONTEXT);
 		await this.channelService.messages.send.validateForumStarter(params);

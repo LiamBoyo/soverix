@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {UserID} from '@app/api/BrandedTypes';
+import {exportSoverixCases} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {soverixGuildTagRepository as guildTags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import {exportSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
 import {soverixTypingStyleRepository as typingStyles} from '@app/api/soverix_typing_style/SoverixTypingStyleRepository';
@@ -11,10 +12,11 @@ import {parseSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypi
  * under soverix/, only when there is something to tell.
  */
 export async function collectSoverixUserData(userId: UserID): Promise<Array<{name: string; data: unknown}>> {
-	const [levels, typingStyle, tagSelection] = await Promise.all([
+	const [levels, typingStyle, tagSelection, cases] = await Promise.all([
 		exportSoverixLevelData(userId),
 		typingStyles.getRow(userId),
 		guildTags.getSelection(userId),
+		exportSoverixCases(userId),
 	]);
 	const files: Array<{name: string; data: unknown}> = [];
 	if (levels) files.push({name: 'soverix/levels.json', data: levels});
@@ -34,5 +36,6 @@ export async function collectSoverixUserData(userId: UserID): Promise<Array<{nam
 			data: {guild_id: tagSelection.guild_id.toString(), selected_at: tagSelection.selected_at.toISOString()},
 		});
 	}
+	if (cases.length > 0) files.push({name: 'soverix/moderation_cases.json', data: cases});
 	return files;
 }

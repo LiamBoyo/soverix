@@ -42,7 +42,9 @@ export interface ThreadServiceDeps {
 	purgeChannelAttachments: (channel: Channel) => Promise<void>;
 	readStateService: ReadStateService;
 	sendForumStarter: (params: ForumStarterParams) => Promise<MessageResponse>;
-	validateForumStarter: (params: Pick<ForumStarterParams, 'user' | 'parentAuth' | 'data'>) => Promise<void>;
+	validateForumStarter: (
+		params: Pick<ForumStarterParams, 'user' | 'parentAuth' | 'data'> & {title?: string},
+	) => Promise<void>;
 }
 
 export interface ForumStarterParams {
@@ -71,7 +73,9 @@ export class ThreadServiceContext {
 	readonly purgeChannelAttachments: (channel: Channel) => Promise<void>;
 	readonly readStateService: ReadStateService;
 	readonly sendForumStarter: (params: ForumStarterParams) => Promise<MessageResponse>;
-	readonly validateForumStarter: (params: Pick<ForumStarterParams, 'user' | 'parentAuth' | 'data'>) => Promise<void>;
+	readonly validateForumStarter: (
+		params: Pick<ForumStarterParams, 'user' | 'parentAuth' | 'data'> & {title?: string},
+	) => Promise<void>;
 
 	constructor(deps: ThreadServiceDeps) {
 		this.channelRepository = deps.channelRepository;

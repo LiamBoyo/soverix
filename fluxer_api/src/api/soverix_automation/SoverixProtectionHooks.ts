@@ -72,6 +72,7 @@ async function punish({message, guildId, protection, rule, action}: Checked): Pr
 		{action, timeoutMinutes: protection.settings.timeout_minutes},
 		escalation,
 		'Soverix message protection',
+		{rule, channelId: message.authChannel.channel.id},
 	);
 }
 

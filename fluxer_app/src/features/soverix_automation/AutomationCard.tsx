@@ -6,6 +6,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
 import {useLingui} from '@lingui/react';
 import {
+	ClipboardTextIcon,
 	DoorOpenIcon,
 	HandWavingIcon,
 	type Icon,
@@ -18,7 +19,7 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 /** The message modules, and the ones with their own settings. */
-export type AutomationCardId = SoverixAutomationModule | 'roles' | 'words' | 'protection';
+export type AutomationCardId = SoverixAutomationModule | 'roles' | 'words' | 'protection' | 'cases';
 
 /** A new card gets an icon here, and its Title, Card and Description texts. */
 const ICONS: Readonly<Record<AutomationCardId, Icon>> = {
@@ -27,6 +28,7 @@ const ICONS: Readonly<Record<AutomationCardId, Icon>> = {
 	roles: UserPlusIcon,
 	words: ShieldWarningIcon,
 	protection: ShieldCheckIcon,
+	cases: ClipboardTextIcon,
 };
 
 /** Puts the focus on the element when it appears: where the keyboard user was, or continues. */

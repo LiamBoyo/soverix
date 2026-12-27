@@ -51,6 +51,7 @@ import {
 	onSoverixAutomationMemberJoined,
 	onSoverixAutomationMemberLeft,
 } from '@app/api/soverix_automation/SoverixAutomationHooks';
+import {assertSoverixWordFilterAllowsNickname} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
@@ -327,6 +328,14 @@ export class GuildMemberOperationsService {
 		const preparedAssets: PreparedMemberAssets = {avatar: null, banner: null};
 		if (effectiveData.nick !== undefined) {
 			this.enforceProfileSubstringBlocklist(targetUser, 'nickname', effectiveData.nick);
+			if (userId === targetId) {
+				await assertSoverixWordFilterAllowsNickname({
+					user: targetUser,
+					member: targetMember,
+					nickname: effectiveData.nick,
+					hasPermission,
+				});
+			}
 			updateData.nick = effectiveData.nick;
 		}
 		if ('roles' in effectiveData && effectiveData.roles !== undefined) {

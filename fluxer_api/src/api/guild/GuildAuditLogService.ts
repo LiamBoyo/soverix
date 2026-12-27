@@ -15,6 +15,7 @@ import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService'
 import {Logger} from '@app/api/Logger';
 import type {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
 import type {GuildAuditLog} from '@app/api/models/GuildAuditLog';
+import {onSoverixAuditLogRecorded} from '@app/api/soverix_automation/SoverixCaseHooks';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelOverwriteTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -103,6 +104,7 @@ export class GuildAuditLogService {
 				'Failed to record guild audit log',
 			);
 		}
+		await onSoverixAuditLogRecorded(params);
 	}
 
 	constructor(

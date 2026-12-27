@@ -4,6 +4,7 @@ import {domainToUnicode} from 'node:url';
 import {createGuildID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {getGuildAuditLogService, getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {assertSoverixAutomationEnabled} from '@app/api/soverix_automation/SoverixAutomationService';
+import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixProtectionCache} from '@app/api/soverix_automation/SoverixProtectionCache';
 import {
 	protectionDisabledError,
@@ -64,10 +65,11 @@ export async function assertSoverixProtectionEnabled(): Promise<void> {
 	if (!(await protections.isSwitchedOn())) throw protectionDisabledError();
 }
 
-/** The warnings and the timeouts belong to both filters. */
+/** The warnings belong to both filters, and to the warnings that moderators give in the case log. */
 export async function assertSoverixWarningsEnabled(): Promise<void> {
 	await assertSoverixAutomationEnabled();
-	if (!(await protections.isSwitchedOn())) await assertSoverixWordFilterEnabled();
+	if ((await protections.isSwitchedOn()) || (await caseLog.isSwitchedOn())) return;
+	await assertSoverixWordFilterEnabled();
 }
 
 const partnerKey = ({platform, value}: Pick<SoverixProtectionPartner, 'platform' | 'value'>) => `${platform}:${value}`;

@@ -9,6 +9,9 @@ import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilt
 function blockedText(error: unknown, kind: 'send' | 'edit'): string | null {
 	const code = failureCode(error);
 	if (code === SoverixWordFilterErrorCodes.BLOCKED) {
+		const place = failureContext(error)?.place;
+		if (place === 'nickname') return automationText('wordsBlockedNickname');
+		if (place === 'thread') return automationText('wordsBlockedThread');
 		return automationText(kind === 'send' ? 'wordsBlocked' : 'wordsBlockedEdit');
 	}
 	if (code !== SoverixProtectionErrorCodes.BLOCKED) return null;
@@ -29,3 +32,7 @@ export function wordFilterBlockText(error: unknown, kind: 'send' | 'edit'): stri
 	}
 	return parts.join(' ');
 }
+
+/** The same for the forms of upstream, about a nickname or a title. null: the form shows what it would show anyway. */
+export const wordFilterFormBlockText = (error: unknown): string | null =>
+	typeof failureContext(error)?.place === 'string' ? wordFilterBlockText(error, 'edit') : null;

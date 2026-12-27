@@ -7,6 +7,7 @@ import sweepSoundboardSlots from '@app/api/guild/SoundboardSlotsSweep';
 import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
 import {soverixAutomationTickTask} from '@app/api/soverix_automation/SoverixAutomationSender';
 import {soverixAutoRoleTickTask} from '@app/api/soverix_automation/SoverixAutoRoleWorker';
+import {soverixCasePurgeTask} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {soverixProtectionLogTask} from '@app/api/soverix_automation/SoverixProtectionLog';
 import {soverixWordFilterLogTask} from '@app/api/soverix_automation/SoverixWordFilterLog';
 import {soverixGuildTagSyncTask} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
@@ -210,6 +211,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	savedMessageIndex,
 	soverixAutomationTick: soverixAutomationTickTask,
 	soverixAutoRoleTick: soverixAutoRoleTickTask,
+	soverixCasePurge: soverixCasePurgeTask,
 	soverixGuildTagSync: soverixGuildTagSyncTask,
 	soverixLevelVoiceTick: soverixLevelVoiceTickTask,
 	soverixProtectionLog: soverixProtectionLogTask,

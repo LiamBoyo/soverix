@@ -49,6 +49,7 @@ import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {ThreadState} from '@app/api/models/ThreadState';
 import type {User} from '@app/api/models/User';
 import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
+import {assertSoverixWordFilterAllowsThreadName} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, MessageReferenceTypes, MessageTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -268,7 +269,7 @@ export class ThreadCreationService {
 			previous: [],
 			moderator: isThreadModerator(withImplicitThreadBits(actor.permissions), actor),
 		});
-		await this.ctx.validateForumStarter({user, parentAuth, data: body.message});
+		await this.ctx.validateForumStarter({user, parentAuth, data: body.message, title: body.name});
 		const threadId = createChannelID(await this.ctx.snowflakeService.generate());
 		const {view, members} = await this.create({
 			parent,
@@ -451,6 +452,11 @@ export class ThreadCreationService {
 			throw new MaxActiveThreadsError(MAX_ACTIVE_THREADS_PER_GUILD);
 		}
 		if (creator.kind === 'user') {
+			// The title of a forum post was checked with its message.
+			if (!parent.isThreadOnly()) {
+				const {user, parentAuth: authChannel} = creator;
+				await assertSoverixWordFilterAllowsThreadName({userId: user.id, user, authChannel, name: params.input.name});
+			}
 			await this.enforceCreateSlowmode(creator.parentAuth, creator.user);
 		}
 		const state = await this.storeThread(params).catch(async (error: unknown) => {

@@ -185,3 +185,25 @@
 	font-weight: 600;
 	overflow-wrap: anywhere;
 }
+
+.case {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--background-secondary);
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+
+.caseVoided strong {
+	text-decoration: line-through;
+}
+
+.caseLine {
+	color: var(--text-secondary);
+	white-space: pre-wrap;
+}

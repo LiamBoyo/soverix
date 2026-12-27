@@ -5,6 +5,7 @@ import {createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import {getGuildAuditLogService, getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import {recordSoverixCase} from '@app/api/soverix_automation/SoverixCaseHooks';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {
@@ -44,15 +45,20 @@ async function dropEnded(key: string, before: number): Promise<void> {
 	if (ended.length > 0) await kv.zrem(key, ...ended);
 }
 
-/** Returns the warnings that count, with this one. */
-export async function addSoverixWarning(guildId: GuildID, userId: UserID, hours: number): Promise<number> {
+/** Returns the warnings that count, with this one. `id`: for removeSoverixWarning. */
+export async function addSoverixWarning(
+	guildId: GuildID,
+	userId: UserID,
+	hours: number,
+	id: string = randomUUID(),
+): Promise<number> {
 	const kv = getKVClient();
 	const key = warningsKey(guildId, userId);
 	const index = indexKey(guildId);
 	const now = Date.now();
 	const ttl = hours * seconds('1 hour');
 	await dropEnded(key, endedAt(hours));
-	await kv.zadd(key, now, `${now}:${randomUUID()}`);
+	await kv.zadd(key, now, `${now}:${id}`);
 	await kv.expire(key, ttl);
 	const count = await kv.zcard(key);
 	await dropEnded(index, endedAt(hours));
@@ -65,6 +71,24 @@ export async function clearSoverixWarnings(guildId: GuildID, userId: UserID): Pr
 	const kv = getKVClient();
 	await kv.del(warningsKey(guildId, userId));
 	await kv.zrem(indexKey(guildId), userId.toString());
+}
+
+/** Takes one warning back. False when it does not count any more: it ended, or it was cleared. */
+export async function removeSoverixWarning(
+	guildId: GuildID,
+	userId: UserID,
+	id: string,
+	{hours}: Pick<SoverixWordFilterEscalation, 'hours'>,
+): Promise<boolean> {
+	const kv = getKVClient();
+	const key = warningsKey(guildId, userId);
+	const warnings = await kv.zrangebyscore(key, endedAt(hours) + 1, '+inf');
+	const warning = warnings.find((entry) => entry.slice(entry.indexOf(':') + 1) === id);
+	if (!warning || (await kv.zrem(key, warning)) === 0) return false;
+	const last = (await activeTimes(guildId, userId, hours)).at(-1);
+	if (last === undefined) await kv.zrem(indexKey(guildId), userId.toString());
+	else await kv.zadd(indexKey(guildId), last, userId.toString());
+	return true;
 }
 
 function describe(times: ReadonlyArray<number>, hours: number): SoverixWordFilterMemberWarnings {
@@ -132,6 +156,14 @@ export async function resetSoverixWarnings(
 			action: AuditLogActionType.MEMBER_UPDATE,
 			targetId: userId,
 			changes: [{key: AUDIT_KEYS.warnings, old_value: count, new_value: 0}],
+		});
+		await recordSoverixCase({
+			guildId,
+			kind: 'reset',
+			source: 'moderator',
+			userId,
+			actorId: moderatorId,
+			amount: count,
 		});
 	}
 	return count;

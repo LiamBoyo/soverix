@@ -7,6 +7,7 @@ import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
+import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixProtectionCache} from '@app/api/soverix_automation/SoverixProtectionCache';
 import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
 import {setSoverixProtectionSwitch} from '@app/api/soverix_automation/SoverixProtectionService';
@@ -32,6 +33,7 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				word_filter: await wordFilters.isSwitchedOn(),
 				auto_role: await autoRoles.isSwitchedOn(),
 				protection: await protections.isSwitchedOn(),
+				case_log: await caseLog.isSwitchedOn(),
 			};
 			await recordAdminRead(ctx, {
 				targetType: 'instance_config',
@@ -107,6 +109,23 @@ export function SoverixAutomationAdminController(app: HonoApp) {
 				targetType: 'instance_config',
 				targetId: 0n,
 				action: 'soverix_set_auto_role_enabled',
+				metadata: {enabled},
+			});
+			return ctx.json({enabled});
+		},
+	);
+	app.put(
+		'/admin/soverix/automation/case-log',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', EnabledRequest),
+		async (ctx) => {
+			const {enabled} = ctx.req.valid('json');
+			await caseLog.setSwitchedOn(enabled);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_case_log_enabled',
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});

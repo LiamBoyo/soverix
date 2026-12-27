@@ -29,6 +29,7 @@ import {getKVThreadAutoArchiveQueue} from '@app/api/middleware/ServiceSingletons
 import type {Channel} from '@app/api/models/Channel';
 import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
+import {assertSoverixWordFilterAllowsThreadName} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -142,6 +143,9 @@ export class ThreadModifyService {
 					)
 				: undefined;
 		if (requiresModerator(patch, thread)) thread.enforceMfa(ThreadPermissionFlags.MANAGE_THREADS);
+		if (typeof patch.name === 'string') {
+			await assertSoverixWordFilterAllowsThreadName({userId, user: null, authChannel, name: patch.name});
+		}
 		const pinning =
 			data.flags !== undefined && (data.flags & ChannelFlags.PINNED) !== 0 && !state.isPinned && data.archived !== true;
 		if (pinning && !(await this.deps.channelRepository.threads.claimForumPin(parent.id, channel.id))) {

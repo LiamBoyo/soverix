@@ -17,8 +17,10 @@ import {
 	toStoredText,
 } from '@app/features/soverix_automation/AutomationText';
 import {AutoRoleEditor} from '@app/features/soverix_automation/AutoRoleEditor';
+import {CaseSettingsEditor} from '@app/features/soverix_automation/CaseSettingsEditor';
 import {ProtectionEditor} from '@app/features/soverix_automation/ProtectionEditor';
 import {useAutoRole} from '@app/features/soverix_automation/UseAutoRole';
+import {useCaseSettings} from '@app/features/soverix_automation/UseCaseSettings';
 import {useProtection} from '@app/features/soverix_automation/UseProtection';
 import {useWordFilter} from '@app/features/soverix_automation/UseWordFilter';
 import {WordFilterEditor} from '@app/features/soverix_automation/WordFilterEditor';
@@ -98,6 +100,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const resetProtection = protection.reset;
 	const roles = useAutoRole(guildId, AutomationAccess.autoRole);
 	const resetRoles = roles.reset;
+	const cases = useCaseSettings(guildId, AutomationAccess.caseLog);
+	const resetCases = cases.reset;
 	const [tests, setTests] = useState<Record<SoverixAutomationModule, ReadonlyArray<string>>>({
 		welcome: [],
 		goodbye: [],
@@ -121,7 +125,7 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const messagesChanged = Boolean(
 		saved && drafts && SOVERIX_AUTOMATION_MODULES.some((module) => !sameDraft(drafts[module], saved[module])),
 	);
-	const changed = messagesChanged || roles.changed || words.changed || protection.changed;
+	const changed = messagesChanged || roles.changed || words.changed || protection.changed || cases.changed;
 	const stored = shown && {
 		welcome: toStoredText(shown.welcome.text, links),
 		goodbye: toStoredText(shown.goodbye.text, links),
@@ -134,7 +138,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 		resetRoles();
 		resetWords();
 		resetProtection();
-	}, [resetRoles, resetWords, resetProtection]);
+		resetCases();
+	}, [resetRoles, resetWords, resetProtection, resetCases]);
 	const save = async () => {
 		if (!shown || !stored) return;
 		// The problem may be on another page than the open one. Its editor shows what is wrong with the text.
@@ -171,6 +176,8 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 			if (words.changed) await words.save();
 			step = 'protection';
 			if (protection.changed) await protection.save();
+			step = 'cases';
+			if (cases.changed) await cases.save();
 			ToastCommands.createToast({type: 'success', children: automationText('saved')});
 		} catch (failure) {
 			// The problem may be on another page than the open one.
@@ -323,6 +330,18 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 								data-flx="soverix-automation.automation-settings-tab.protection-card"
 							/>
 						)}
+						{AutomationAccess.caseLog && (
+							<AutomationCard
+								module="cases"
+								enabled={cases.draft?.enabled ?? false}
+								channelName={null}
+								unsaved={cases.changed}
+								attention={false}
+								focused={lastOpen === 'cases'}
+								onOpen={() => show('cases')}
+								data-flx="soverix-automation.automation-settings-tab.cases-card"
+							/>
+						)}
 					</div>
 				</>
 			) : (
@@ -368,6 +387,14 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							targets={targets}
 							disabled={saving}
 							data-flx="soverix-automation.automation-settings-tab.protection"
+						/>
+					)}
+					{open === 'cases' && (
+						<CaseSettingsEditor
+							guildId={guildId}
+							state={cases}
+							disabled={saving}
+							data-flx="soverix-automation.automation-settings-tab.cases"
 						/>
 					)}
 					{(open === 'welcome' || open === 'goodbye') &&

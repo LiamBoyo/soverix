@@ -42,6 +42,10 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import type {Webhook} from '@app/api/models/Webhook';
+import {
+	allowsSoverixServiceWebhook,
+	assertSoverixWordFilterAllowsWebhook,
+} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import {inputValidationErrorFromZodIssues} from '@app/api/Validator';
 import {transform as GitHubTransform} from '@app/api/webhook/transformers/GitHubTransformer';
@@ -488,6 +492,12 @@ export class WebhookService {
 			poll: data.poll,
 		};
 		const threadName = forumPost?.thread_name;
+		await assertSoverixWordFilterAllowsWebhook({
+			webhook,
+			threadId: thread?.id ?? null,
+			data: messageData,
+			names: [data.username, threadName],
+		});
 		if (threadName !== undefined && !thread) {
 			await this.channelService.messages.send.validateWebhookForumStarter({
 				parent: channel,
@@ -539,6 +549,7 @@ export class WebhookService {
 	}: WebhookMessageUpdateParams): Promise<Message> {
 		const webhook = await this.getTokenAuthenticatedWebhook({webhookId, token});
 		const thread = await this.resolveWebhookThread(webhook, threadId);
+		await assertSoverixWordFilterAllowsWebhook({webhook, threadId: thread?.id ?? null, data, messageId});
 		return this.channelService.messages.send.editWebhookMessage({
 			webhook,
 			thread,
@@ -585,6 +596,7 @@ export class WebhookService {
 		}
 		const embed = await GitHubTransform(event, data);
 		if (!embed) return;
+		if (!(await allowsSoverixServiceWebhook({webhook, threadId: thread?.id ?? null, data: {embeds: [embed]}}))) return;
 		await this.channelService.messages.send.sendWebhookMessage({
 			webhook,
 			thread,
@@ -607,6 +619,7 @@ export class WebhookService {
 		}
 		const embed = transformInstatusWebhook(data);
 		if (!embed) return;
+		if (!(await allowsSoverixServiceWebhook({webhook, threadId: null, data: {embeds: [embed]}}))) return;
 		await this.channelService.messages.send.sendWebhookMessage({
 			webhook,
 			data: {embeds: [embed], allowed_mentions: WebhookService.NO_ALLOWED_MENTIONS},
@@ -624,6 +637,7 @@ export class WebhookService {
 		const thread = await this.resolveWebhookThread(webhook, threadId);
 		const embed = transformLibredeskWebhook(data);
 		if (!embed) return;
+		if (!(await allowsSoverixServiceWebhook({webhook, threadId: thread?.id ?? null, data: {embeds: [embed]}}))) return;
 		await this.channelService.messages.send.sendWebhookMessage({
 			webhook,
 			thread,

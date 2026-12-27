@@ -5,6 +5,7 @@ import {SOMETHING_WENT_WRONG_DESCRIPTOR} from '@app/features/i18n/utils/CommonMe
 import type {HttpError} from '@app/features/platform/types/EndpointError';
 import type {RestResponse} from '@app/features/platform/types/TransportTypes';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
+import {wordFilterFormBlockText} from '@app/features/soverix_automation/WordFilterBlocked';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
@@ -89,6 +90,11 @@ export function handleError<T extends FieldValues>(
 	defaultPath: Path<T>,
 	options?: HandleErrorOptions<T>,
 ) {
+	const blocked = wordFilterFormBlockText(error);
+	if (blocked) {
+		form.setError(defaultPath, {type: 'server', message: blocked});
+		return;
+	}
 	const errorBody = 'body' in error ? error.body : undefined;
 	if (errorBody) {
 		const errorData = errorBody as APIErrorResponse;
@@ -134,6 +140,8 @@ export function handleError<T extends FieldValues>(
 }
 
 export function extractErrorMessage(i18n: I18n, error: unknown): string {
+	const blocked = wordFilterFormBlockText(error);
+	if (blocked) return blocked;
 	let errorBody: unknown;
 	if (error && typeof error === 'object' && 'body' in error) {
 		errorBody = (error as HttpError | RestResponse<unknown>).body;

@@ -288,7 +288,8 @@ export const WordFilterList: React.FC<WordFilterListProps & {canTimeOut: boolean
 );
 
 interface ChipsProps {
-	items: ReadonlyArray<{id: string; label: string}>;
+	/** `fixed`: the reader may not remove it. */
+	items: ReadonlyArray<{id: string; label: string; fixed?: boolean}>;
 	disabled: boolean;
 	onRemove: (id: string) => void;
 }
@@ -298,7 +299,7 @@ export const WordFilterChips: React.FC<ChipsProps> = observer(({items, disabled,
 	if (items.length === 0) return null;
 	return (
 		<div className={styles.row} data-flx="soverix-automation.word-filter-list.chips">
-			{items.map(({id, label}) => (
+			{items.map(({id, label, fixed}) => (
 				<Button
 					key={id}
 					variant="secondary"
@@ -307,7 +308,7 @@ export const WordFilterChips: React.FC<ChipsProps> = observer(({items, disabled,
 					aria-label={`${automationText('wordsRemove')}: ${label}`}
 					rightIcon={<XIcon size={remFromPx(14)} data-flx="soverix-automation.word-filter-list.chip-icon" />}
 					onClick={() => onRemove(id)}
-					disabled={disabled}
+					disabled={disabled || fixed}
 					data-flx="soverix-automation.word-filter-list.chip"
 				>
 					{label}

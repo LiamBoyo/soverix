@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	SOVERIX_CASE_KINDS,
+	SOVERIX_CASE_MAX_ACCESS_ROLES,
+	SOVERIX_CASE_RETENTION_DAYS,
+	SOVERIX_CASE_TEXT_MAX_LENGTH,
+	type SoverixCaseAccessKey,
+	type SoverixCaseKind,
+	type SoverixCaseRetentionDays,
+	type SoverixCaseSource,
+} from '@fluxer/constants/src/SoverixCaseConstants';
+import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
+import type {SoverixWordFilterOutcome} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
+import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
+import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {z} from 'zod';
+
+const RoleIds = z.array(SnowflakeType).max(SOVERIX_CASE_MAX_ACCESS_ROLES);
+const Text = z.string().trim().min(1).max(SOVERIX_CASE_TEXT_MAX_LENGTH);
+
+export const SoverixCaseSettingsRequest = z.object({
+	enabled: z.boolean(),
+	retention_days: z.literal([...SOVERIX_CASE_RETENTION_DAYS]),
+	access: z.object({warn: RoleIds, view: RoleIds, manage: RoleIds}),
+});
+export type SoverixCaseSettingsRequest = z.infer<typeof SoverixCaseSettingsRequest>;
+/** What a client sends: snowflakes as strings. */
+export type SoverixCaseSettingsBody = z.input<typeof SoverixCaseSettingsRequest>;
+
+export const SoverixCaseParam = GuildIdParam.extend({
+	case_number: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+});
+
+export const SoverixCaseListQuery = z.object({
+	/** Only older ones: the `next` of the page before. */
+	before: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
+	user_id: SnowflakeType.optional(),
+	/** The moderator. */
+	actor_id: SnowflakeType.optional(),
+	kind: z.enum(SOVERIX_CASE_KINDS).optional(),
+	from: z.coerce.date().optional(),
+	to: z.coerce.date().optional(),
+});
+export type SoverixCaseListQuery = z.infer<typeof SoverixCaseListQuery>;
+
+export const SoverixCaseWarnRequest = z.object({
+	reason: Text,
+	/** Whether it counts for the automatic timeout, together with the warnings of the filters. */
+	counts: z.boolean().default(true),
+});
+export type SoverixCaseWarnRequest = z.infer<typeof SoverixCaseWarnRequest>;
+
+export const SoverixCaseTextRequest = z.object({text: Text});
+export type SoverixCaseTextRequest = z.infer<typeof SoverixCaseTextRequest>;
+
+export interface SoverixCaseSettings {
+	enabled: boolean;
+	retention_days: SoverixCaseRetentionDays;
+	/** Role ids. */
+	access: Record<SoverixCaseAccessKey, Array<string>>;
+}
+
+export interface SoverixCaseSettingsResponse extends SoverixCaseSettings {
+	/** The roles that can read a log channel of a filter or the audit log. The offences are visible there too. */
+	log_readers: Array<{role_id: string; audit_log: boolean; channel_ids: Array<string>; can_time_out: boolean}>;
+	/** The roles the reader may add or remove. */
+	manageable_role_ids: Array<string>;
+	/** Whether the reader may choose a shorter retention. */
+	can_shorten: boolean;
+}
+
+/** What the reader may do here. */
+export interface SoverixCaseAccessResponse extends Record<SoverixCaseAccessKey, boolean> {
+	/** Whether new cases are written, and warnings can be given. */
+	enabled: boolean;
+}
+
+/** A moderator. `user` is null when the account is gone. */
+export interface SoverixCasePerson {
+	user_id: string;
+	user: UserPartialResponse | null;
+}
+
+export interface SoverixCase {
+	number: number;
+	kind: SoverixCaseKind;
+	source: SoverixCaseSource;
+	member: SoverixCasePerson;
+	/** null: automatic. */
+	actor: SoverixCasePerson | null;
+	/** A rule of the message protection, the masked word, or SOVERIX_CASE_ESCALATION_RULE. */
+	rule: string | null;
+	channel_id: string | null;
+	/** The reason, or the text of a note. */
+	text: string | null;
+	/** For a reset: the warnings that were cleared. For an automatic timeout: the minutes. */
+	amount: number | null;
+	/** The end of a timeout or a ban, as it was set. */
+	until: string | null;
+	/** For a warning: whether it counts for the automatic timeout. */
+	counts: boolean;
+	created_at: string;
+	edited: {by: SoverixCasePerson; at: string} | null;
+	voided: {by: SoverixCasePerson; at: string} | null;
+	/** What the reader may do with it. */
+	editable: boolean;
+	voidable: boolean;
+}
+
+export interface SoverixCasePage {
+	cases: Array<SoverixCase>;
+	/** For `before`. null: there are no older ones. A page can be short, or empty, and still have a next one. */
+	next: number | null;
+}
+
+/** The valid cases of a member by kind. */
+export interface SoverixCaseSummary {
+	counts: Partial<Record<SoverixCaseKind, number>>;
+	voided: number;
+}
+
+export interface SoverixCaseWarnResponse {
+	/** null: the warning was given, but the case could not be stored. */
+	case: SoverixCase | null;
+	/** null: it does not count, or it could not be counted. */
+	outcome: SoverixWordFilterOutcome | null;
+	/** Whether a direct message is on its way. */
+	notified: boolean;
+}
+
+export interface SoverixCaseVoidResponse {
+	case: SoverixCase;
+	/** The warning was still active, and does not count any more. */
+	warning_removed: boolean;
+}

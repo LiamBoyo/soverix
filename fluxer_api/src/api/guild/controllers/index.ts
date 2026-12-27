@@ -13,6 +13,7 @@ import {GuildSoundboardController} from '@app/api/guild/controllers/GuildSoundbo
 import {GuildStickerController} from '@app/api/guild/controllers/GuildStickerController';
 import {GuildVisitController} from '@app/api/guild/controllers/GuildVisitController';
 import {SoverixAutomationController} from '@app/api/soverix_automation/SoverixAutomationController';
+import {SoverixCaseController} from '@app/api/soverix_automation/SoverixCaseController';
 import {SoverixGuildTagController} from '@app/api/soverix_guild_tags/SoverixGuildTagController';
 import {SoverixLevelController} from '@app/api/soverix_levels/SoverixLevelController';
 import {SoverixTypingStyleController} from '@app/api/soverix_typing_style/SoverixTypingStyleController';
@@ -32,6 +33,7 @@ export function GuildController(app: HonoApp) {
 	GuildDiscoveryController(app);
 	GuildVisitController(app);
 	SoverixAutomationController(app);
+	SoverixCaseController(app);
 	SoverixGuildTagController(app);
 	SoverixLevelController(app);
 	SoverixTypingStyleController(app);

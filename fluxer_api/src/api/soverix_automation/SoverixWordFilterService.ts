@@ -101,6 +101,9 @@ function applyRequest(
 		timeout_minutes: request.timeout_minutes ?? current.timeout_minutes,
 		escalation: request.escalation ?? current.escalation,
 		accents: request.accents,
+		check_nicknames: request.check_nicknames ?? current.check_nicknames,
+		check_thread_names: request.check_thread_names ?? current.check_thread_names,
+		check_webhooks: request.check_webhooks ?? current.check_webhooks,
 		exempt_moderators: request.exempt_moderators,
 		exempt_role_ids: uniqueSoverixIds(request.exempt_role_ids),
 		exempt_channel_ids: uniqueSoverixIds(request.exempt_channel_ids),
@@ -134,6 +137,7 @@ function widensTimeouts(previous: SoverixWordFilterSettings, next: SoverixWordFi
 	const reachesMore =
 		(next.enabled && !previous.enabled) ||
 		next.accents !== previous.accents ||
+		(next.check_thread_names && !previous.check_thread_names) ||
 		(previous.exempt_moderators && !next.exempt_moderators) ||
 		lost(previous.exempt_role_ids, next.exempt_role_ids) ||
 		lost(previous.exempt_channel_ids, next.exempt_channel_ids) ||
@@ -227,6 +231,9 @@ function auditSnapshot(settings: SoverixWordFilterSettings): Record<string, unkn
 		[AUDIT_KEYS.timeout_minutes]: settings.timeout_minutes,
 		[AUDIT_KEYS.escalation]: `${enabled ? 'on' : 'off'} ${warnings}/${hours}/${timeout_minutes}`,
 		[AUDIT_KEYS.accents]: settings.accents,
+		[AUDIT_KEYS.check_nicknames]: settings.check_nicknames,
+		[AUDIT_KEYS.check_thread_names]: settings.check_thread_names,
+		[AUDIT_KEYS.check_webhooks]: settings.check_webhooks,
 		[AUDIT_KEYS.exempt_moderators]: settings.exempt_moderators,
 		[AUDIT_KEYS.exempt_role_ids]: settings.exempt_role_ids,
 		[AUDIT_KEYS.exempt_channel_ids]: settings.exempt_channel_ids,
@@ -268,17 +275,22 @@ function wordChanges(previous: SoverixWordFilterSettings, next: SoverixWordFilte
 	];
 }
 
-/** Call it under the update lock of the guild. `mayTimeOut`: whether the user can time out members here. */
+/**
+ * Call it under the update lock of the guild. `mayTimeOut`: whether the user can time out members here. `mayReset`:
+ * whether they can clear warnings, a shorter window does that.
+ */
 export async function updateSoverixWordFilter(
 	guildId: GuildID,
 	userId: UserID,
 	request: SoverixWordFilterUpdateRequest,
 	mayTimeOut: () => Promise<boolean>,
+	mayReset: () => Promise<boolean> = mayTimeOut,
 ): Promise<SoverixWordFilterSettings> {
 	const previous = soverixWordFilterSettings(await wordFilters.get(guildId));
 	const next = applyRequest(previous, request);
 	await assertAllowed(guildId, userId, previous, next);
 	if (widensTimeouts(previous, next) && !(await mayTimeOut())) throw wordFilterTimeoutForbiddenError();
+	if (next.escalation.hours < previous.escalation.hours && !(await mayReset())) throw wordFilterTimeoutForbiddenError();
 	const auditLog = getGuildAuditLogService();
 	const changes = [
 		...auditLog.computeChanges(auditSnapshot(previous), auditSnapshot(next)),

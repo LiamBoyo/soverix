@@ -4,7 +4,6 @@ import {createGuildID, createUserID, type GuildID, type UserID} from '@app/api/B
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
-import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {
 	assertSoverixAutomationEnabled,
@@ -21,6 +20,14 @@ import {
 	mapSoverixAutoRole,
 	updateSoverixAutoRole,
 } from '@app/api/soverix_automation/SoverixAutoRoleService';
+import {
+	getSoverixCaseAccess,
+	isBelowInSoverixCases,
+	isSoverixGuildOwner,
+	requireSoverixCaseAccess,
+	type SoverixGuildAuth,
+} from '@app/api/soverix_automation/SoverixCaseAccess';
+import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
 import {
 	assertSoverixProtectionEnabled,
@@ -48,6 +55,7 @@ import {
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import type {SoverixCaseAccessKey} from '@fluxer/constants/src/SoverixCaseConstants';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {GuildIdParam, GuildIdUserIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
@@ -84,6 +92,17 @@ async function requirePermission(ctx: Context<HonoEnv>, guildId: GuildID, permis
 	await checkPermission(permission);
 }
 
+async function requireAccess(
+	ctx: Context<HonoEnv>,
+	guildId: GuildID,
+	key: SoverixCaseAccessKey,
+): Promise<SoverixGuildAuth> {
+	const userId = ctx.get('user').id;
+	const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+	await requireSoverixCaseAccess(auth, guildId, userId, key);
+	return auth;
+}
+
 const requireManageGuild = (ctx: Context<HonoEnv>, guildId: GuildID) =>
 	requirePermission(ctx, guildId, Permissions.MANAGE_GUILD);
 
@@ -95,6 +114,7 @@ export function SoverixAutomationController(app: HonoApp) {
 			word_filter: await wordFilters.isSwitchedOn(),
 			auto_role: await autoRoles.isSwitchedOn(),
 			protection: await protections.isSwitchedOn(),
+			case_log: await caseLog.isSwitchedOn(),
 		}),
 	);
 	app.get(
@@ -211,15 +231,17 @@ export function SoverixAutomationController(app: HonoApp) {
 			await assertSoverixWordFilterEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			const userId = ctx.get('user').id;
-			const {checkPermission, hasPermission} = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
-			await checkPermission(Permissions.MANAGE_GUILD);
-			const settings = await ctx
-				.get('guildService')
-				.withUpdateLock(guildId, () =>
-					updateSoverixWordFilter(guildId, userId, ctx.req.valid('json'), () =>
-						hasPermission(Permissions.MODERATE_MEMBERS),
-					),
-				);
+			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
+			await auth.checkPermission(Permissions.MANAGE_GUILD);
+			const settings = await ctx.get('guildService').withUpdateLock(guildId, () =>
+				updateSoverixWordFilter(
+					guildId,
+					userId,
+					ctx.req.valid('json'),
+					() => auth.hasPermission(Permissions.MODERATE_MEMBERS),
+					async () => (await getSoverixCaseAccess(auth, guildId, userId)).manage,
+				),
+			);
 			return ctx.json(await mapSoverixWordFilter(guildId, settings));
 		},
 	);
@@ -287,7 +309,7 @@ export function SoverixAutomationController(app: HonoApp) {
 			return ctx.json(await testSoverixProtection(guildId, ctx.req.valid('json')));
 		},
 	);
-	// The warnings belong to the moderators: they need no access to the settings.
+	// The warnings belong to the moderators: they need no access to the settings. See SoverixCaseAccess.
 	app.get(
 		'/guilds/:guild_id/soverix-automation/word-filter/warnings',
 		RateLimitMiddleware(WARNINGS_LIMIT),
@@ -298,7 +320,7 @@ export function SoverixAutomationController(app: HonoApp) {
 		async (ctx) => {
 			await assertSoverixWarningsEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
-			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
+			await requireAccess(ctx, guildId, 'view');
 			const {escalation} = await getSoverixWordFilter(guildId);
 			return ctx.json(await listSoverixWarnings(guildId, ctx.req.valid('query').page, escalation));
 		},
@@ -315,10 +337,10 @@ export function SoverixAutomationController(app: HonoApp) {
 			await assertSoverixWarningsEnabled();
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			const userId = ctx.get('user').id;
-			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
-			await auth.checkPermission(Permissions.MODERATE_MEMBERS);
+			const auth = await requireAccess(ctx, guildId, 'view');
+			const mayTimeOut = await auth.hasPermission(Permissions.MODERATE_MEMBERS);
 			const canRemove = async (targetId: UserID) => {
-				if (targetId === userId) return false;
+				if (!mayTimeOut || targetId === userId) return false;
 				const permissions = await getGatewayService().getUserPermissions({guildId, userId: targetId});
 				if ((permissions & Permissions.ADMINISTRATOR) !== 0n) return false;
 				return await auth.checkTargetMember(targetId).then(
@@ -342,7 +364,7 @@ export function SoverixAutomationController(app: HonoApp) {
 			await assertSoverixWarningsEnabled();
 			const {guild_id, user_id} = ctx.req.valid('param');
 			const guildId = createGuildID(guild_id);
-			await requirePermission(ctx, guildId, Permissions.MODERATE_MEMBERS);
+			await requireAccess(ctx, guildId, 'view');
 			const {escalation} = await getSoverixWordFilter(guildId);
 			return ctx.json(await getSoverixMemberWarnings(guildId, createUserID(user_id), escalation));
 		},
@@ -359,16 +381,11 @@ export function SoverixAutomationController(app: HonoApp) {
 			const guildId = createGuildID(guild_id);
 			const userId = ctx.get('user').id;
 			const targetId = createUserID(user_id);
-			const auth = await ctx.get('guildService').getGuildAuthenticated({userId, guildId});
-			await auth.checkPermission(Permissions.MODERATE_MEMBERS);
-			// The order of upstream timeouts. Who left the community is below everyone.
-			if (auth.guildData.owner_id !== userId.toString()) {
-				if (targetId === userId) throw wordFilterResetForbiddenError();
-				if (await getGuildRepository().getMember(guildId, targetId)) {
-					await auth.checkTargetMember(targetId).catch((error) => {
-						throw error instanceof MissingPermissionsError ? wordFilterResetForbiddenError() : error;
-					});
-				}
+			const auth = await requireAccess(ctx, guildId, 'manage');
+			// The owner may clear their own ones too.
+			const isOwner = isSoverixGuildOwner(auth, userId);
+			if (!isOwner && !(await isBelowInSoverixCases(auth, guildId, userId, targetId))) {
+				throw wordFilterResetForbiddenError();
 			}
 			const {escalation} = await getSoverixWordFilter(guildId);
 			const cleared = await resetSoverixWarnings(guildId, userId, targetId, escalation);
