@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {marketingUrl} from '@app/features/messaging/utils/MessagingUrlUtils';
+import {resolveSoverixHelpArticleUrl} from '@fluxer/constants/src/SoverixHelpCenterConstants';
 import {OFFICIAL_FEEDBACK_URL} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 function hostedMarketingUrl(path: string): string | null {
@@ -59,7 +60,7 @@ export const Routes = {
 	guidelines: (): string | null => RuntimeConfig.guidelinesUrl ?? hostedMarketingUrl('guidelines'),
 	operatorPassInfo: () => marketingUrl('pass'),
 	help: (): string => 'https://help.soverix.chat',
-	helpArticle: (slug: string): string => `https://help.soverix.chat/articles/${slug}`,
+	helpArticle: resolveSoverixHelpArticleUrl,
 	patchNotes: (): string | null => hostedMarketingUrl('patch-notes'),
 	feedback: (): string | null => (RuntimeConfig.isSelfHosted() ? null : OFFICIAL_FEEDBACK_URL),
 	donate: (): string | null => hostedMarketingUrl('donate'),
