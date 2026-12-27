@@ -4,6 +4,8 @@ import {
 	SOVERIX_CASE_ACCESS_KEYS,
 	SOVERIX_CASE_KINDS,
 	SOVERIX_CASE_MAX_ACCESS_ROLES,
+	SOVERIX_CASE_MAX_REASONS,
+	SOVERIX_CASE_REASON_MAX_LENGTH,
 	SOVERIX_CASE_RETENTION_DAYS,
 	SOVERIX_CASE_TEXT_MAX_LENGTH,
 	type SoverixCaseAccessKey,
@@ -26,6 +28,11 @@ export const SoverixCaseSettingsRequest = z.object({
 	retention_days: z.literal([...SOVERIX_CASE_RETENTION_DAYS]),
 	/** Missing: it stays as it is. An older client does not know it. */
 	log_channel_id: SnowflakeType.nullable().optional(),
+	/** The ready reasons, in order. Missing: they stay as they are. */
+	reasons: z
+		.array(z.string().trim().min(1).max(SOVERIX_CASE_REASON_MAX_LENGTH))
+		.max(SOVERIX_CASE_MAX_REASONS)
+		.optional(),
 	access: z.object({warn: RoleIds, view: RoleIds, manage: RoleIds}),
 	/** The locked rows that go back to the default on purpose. Without it an empty one stays locked. */
 	reset_access: z.array(z.enum(SOVERIX_CASE_ACCESS_KEYS)).max(SOVERIX_CASE_ACCESS_KEYS.length).default([]),
@@ -50,12 +57,20 @@ export const SoverixCaseListQuery = z.object({
 });
 export type SoverixCaseListQuery = z.infer<typeof SoverixCaseListQuery>;
 
+/** The message that a warning is about. */
+export const SoverixCaseMessageRef = z.object({channel_id: SnowflakeType, message_id: SnowflakeType});
+export type SoverixCaseMessageRef = z.infer<typeof SoverixCaseMessageRef>;
+
+export const SoverixCaseWarnPreviewQuery = SoverixCaseMessageRef.partial();
+
 export const SoverixCaseWarnRequest = z.object({
 	reason: Text,
 	/** Whether it counts for the automatic timeout, together with the warnings of the filters. */
 	counts: z.boolean().default(true),
 	/** Whether the member gets a message about it. */
 	notify: z.boolean().default(true),
+	/** `quote`: whether the case keeps a part of the message. The link stays either way. */
+	message: SoverixCaseMessageRef.extend({quote: z.boolean().default(true)}).nullish(),
 });
 export type SoverixCaseWarnRequest = z.infer<typeof SoverixCaseWarnRequest>;
 
@@ -67,6 +82,8 @@ export interface SoverixCaseSettings {
 	retention_days: SoverixCaseRetentionDays;
 	/** Where the warnings by hand are written, and when one is voided. */
 	log_channel_id: string | null;
+	/** What moderators can put into the reason of a warning with one click. */
+	reasons: Array<string>;
 	/** Role ids. */
 	access: Record<SoverixCaseAccessKey, Array<string>>;
 }
@@ -96,6 +113,23 @@ export interface SoverixCasePerson {
 	user: UserPartialResponse | null;
 }
 
+/** A part of a message as plain text: no mention and no emoji code is left in it. Files are only counted. */
+export interface SoverixCaseQuote {
+	text: string;
+	files: Array<'image' | 'file'>;
+}
+
+/** What the warning dialog shows before the warning is given. */
+export interface SoverixCaseWarnPreview {
+	reasons: Array<string>;
+	/** The active warnings of the member. null: the reader may not see the history. */
+	active: {count: number /** null: no automatic timeout. */; limit: number | null; timeout_minutes: number} | null;
+	/** Whether one more warning that counts brings a timeout. Everyone who can warn learns this. */
+	times_out: boolean;
+	/** null: it was not asked about a message, or that one cannot be used. `quote` null: nothing in it can be quoted. */
+	message: {quote: SoverixCaseQuote | null} | null;
+}
+
 export interface SoverixCase {
 	number: number;
 	kind: SoverixCaseKind;
@@ -106,6 +140,11 @@ export interface SoverixCase {
 	/** A rule of the message protection, the masked word, or SOVERIX_CASE_ESCALATION_RULE. */
 	rule: string | null;
 	channel_id: string | null;
+	/** The message that a warning by hand is about. */
+	message_id: string | null;
+	quote: SoverixCaseQuote | null;
+	/** There is a quote, but the reader cannot see the channel it is from. */
+	quote_hidden: boolean;
 	/** The reason, or the text of a note. */
 	text: string | null;
 	/** For a reset: the warnings that were cleared. For an automatic timeout: the minutes. */

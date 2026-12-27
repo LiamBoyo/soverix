@@ -4,7 +4,10 @@ import {createChannelID, type GuildID, guildIdToRoleId, type UserID} from '@app/
 import {getGuildAuditLogService, getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
 import type {GuildRole} from '@app/api/models/GuildRole';
-import {findSoverixAutomationChannel} from '@app/api/soverix_automation/SoverixAutomationChannels';
+import {
+	findSoverixAutomationChannel,
+	getSoverixRolePermissions,
+} from '@app/api/soverix_automation/SoverixAutomationChannels';
 import {
 	getSoverixCaseAccess,
 	isSoverixGuildOwner,
@@ -18,6 +21,7 @@ import {
 	caseRoleInvalidError,
 } from '@app/api/soverix_automation/SoverixCaseErrors';
 import {soverixCaseRepository as caseLog, soverixCaseSettings} from '@app/api/soverix_automation/SoverixCaseRepository';
+import {assertSoverixCaseText} from '@app/api/soverix_automation/SoverixCaseText';
 import {getSoverixProtection} from '@app/api/soverix_automation/SoverixProtectionService';
 import {
 	assertSoverixLogChannel,
@@ -55,16 +59,6 @@ async function listManageable(
 	return new Set(all.filter((role) => isAbove(highest, role)).map(({id}) => id.toString()));
 }
 
-/** What somebody with only this role can do in a channel, before the other roles. */
-function permissionsIn(channel: Channel, guildId: GuildID, role: GuildRole, base: bigint): bigint {
-	let permissions = base;
-	for (const id of [guildIdToRoleId(guildId), role.id]) {
-		const overwrite = channel.permissionOverwrites.get(id);
-		if (overwrite) permissions = (permissions & ~overwrite.deny) | overwrite.allow;
-	}
-	return permissions;
-}
-
 async function listLogReaders(
 	guildId: GuildID,
 	roles: ReadonlyArray<GuildRole>,
@@ -86,7 +80,7 @@ async function listLogReaders(
 		const auditLog = (base & Permissions.VIEW_AUDIT_LOG) !== 0n;
 		const readable = channels.filter(
 			(channel): channel is Channel =>
-				channel !== null && (permissionsIn(channel, guildId, role, base) & Permissions.VIEW_CHANNEL) !== 0n,
+				channel !== null && (getSoverixRolePermissions(channel, guildId, role, base) & Permissions.VIEW_CHANNEL) !== 0n,
 		);
 		if (!auditLog && readable.length === 0) return [];
 		return [
@@ -129,12 +123,14 @@ function auditSnapshot({
 	enabled,
 	retention_days,
 	log_channel_id,
+	reasons,
 	access,
 }: SoverixCaseSettings): Record<string, unknown> {
 	return {
 		[SOVERIX_CASE_AUDIT_KEYS.enabled]: enabled,
 		[SOVERIX_CASE_AUDIT_KEYS.retention_days]: retention_days,
 		[SOVERIX_CASE_AUDIT_KEYS.log_channel_id]: log_channel_id,
+		[SOVERIX_CASE_AUDIT_KEYS.reasons]: reasons,
 		...Object.fromEntries(SOVERIX_CASE_ACCESS_KEYS.map((key) => [SOVERIX_CASE_AUDIT_KEYS[key], access[key]])),
 	};
 }
@@ -154,12 +150,16 @@ export async function updateSoverixCaseSettings(
 		view: uniqueSoverixIds(request.access.view),
 		manage: uniqueSoverixIds(request.access.manage),
 	};
-	const {reset_access: resetKeys, log_channel_id: logChannelId, ...settings} = request;
+	const {reset_access: resetKeys, log_channel_id: logChannelId, reasons, ...settings} = request;
 	const next = {
 		...settings,
 		log_channel_id: logChannelId === undefined ? stored.log_channel_id : (logChannelId?.toString() ?? null),
+		reasons: reasons ? [...new Set(reasons.map((reason) => reason.replace(/\s+/gu, ' ')))] : stored.reasons,
 		access: withoutDeletedRoles(asked, guildId, roles),
 	};
+	for (const reason of next.reasons) {
+		if (!stored.reasons.includes(reason)) assertSoverixCaseText({guildId, userId}, reason);
+	}
 	await assertSoverixLogChannel(guildId, userId, stored, next);
 	const locked = lockedSoverixCaseAccess(stored.access, previous.access);
 	const manageable = await listManageable(auth, guildId, userId, roles);

@@ -47,6 +47,11 @@ export const caseRoleForbiddenError = define(
 	SoverixCaseErrorCodes.ROLE_FORBIDDEN,
 	'You can only add or remove roles below your own.',
 );
+export const caseMessageUnavailableError = define(
+	404,
+	SoverixCaseErrorCodes.MESSAGE_UNAVAILABLE,
+	'This message is not available, or it is not from this member.',
+);
 export const caseTextBlockedError = define(
 	400,
 	SoverixCaseErrorCodes.TEXT_BLOCKED,

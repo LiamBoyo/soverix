@@ -7,6 +7,7 @@ import {
 	createMessageID,
 	createUserID,
 	type GuildID,
+	type MessageID,
 	type UserID,
 } from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
@@ -212,19 +213,21 @@ export async function openSoverixLog(
 	};
 }
 
+export function describeSoverixMessageUrl(guildId: GuildID, channelId: ChannelID, messageId: MessageID): string {
+	return `${Config.endpoints.webApp.replace(/\/$/u, '')}/channels/${guildId}/${channelId}/${messageId}`;
+}
+
 /** A line with the link to the message, when it exists. */
 export async function describeSoverixMessageLink(
 	texts: LogTexts,
 	payload: {guild_id: string; channel_id: string | null; message_id: string | null},
 ): Promise<Array<string>> {
 	if (!payload.message_id || !payload.channel_id) return [];
-	const message = await getChannelRepository().messages.getMessage(
-		createChannelID(BigInt(payload.channel_id)),
-		createMessageID(BigInt(payload.message_id)),
-	);
-	if (!message) return [];
-	const base = Config.endpoints.webApp.replace(/\/$/u, '');
-	return [`${texts.message}: ${base}/channels/${payload.guild_id}/${payload.channel_id}/${payload.message_id}`];
+	const channelId = createChannelID(BigInt(payload.channel_id));
+	const messageId = createMessageID(BigInt(payload.message_id));
+	if (!(await getChannelRepository().messages.getMessage(channelId, messageId))) return [];
+	const guildId = createGuildID(BigInt(payload.guild_id));
+	return [`${texts.message}: ${describeSoverixMessageUrl(guildId, channelId, messageId)}`];
 }
 
 export async function sendSoverixWordFilterLog(

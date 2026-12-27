@@ -100,6 +100,19 @@ export async function timeOutSoverixMember(
 	return 'applied';
 }
 
+/** Whether a timeout of this length would change anything for the member, see timeOutSoverixMember. */
+export async function wouldTimeOutSoverixMember(guildId: GuildID, userId: UserID, minutes: number): Promise<boolean> {
+	const guilds = getGuildRepository();
+	const [guild, member, permissions] = await Promise.all([
+		guilds.findUnique(guildId),
+		guilds.getMember(guildId, userId),
+		getGatewayService().getUserPermissions({guildId, userId}),
+	]);
+	if (!guild || !member || guild.ownerId === userId || (permissions & Permissions.ADMINISTRATOR) !== 0n) return false;
+	const running = member.communicationDisabledUntil?.getTime() ?? 0;
+	return running < Date.now() + minutes * ms('1 minute');
+}
+
 const CASE_SOURCES: Record<SoverixSanctionReason, SoverixCaseSource> = {
 	'Soverix word filter': 'word_filter',
 	'Soverix message protection': 'protection',

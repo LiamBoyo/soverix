@@ -49,6 +49,22 @@ export function addCaseRows(entry: GuildAuditLogEntryResponse, add: AddRow): voi
 			});
 		}
 	}
+	const reasons = readChange(entry, KEYS.reasons);
+	if (reasons) {
+		const before = readStringArray(reasons.oldValue) ?? [];
+		const after = readStringArray(reasons.newValue) ?? [];
+		const added = after.filter((reason) => !before.includes(reason));
+		const removed = before.filter((reason) => !after.includes(reason));
+		for (const reason of added)
+			add(`${KEYS.reasons}:${reason}`, 'add', 'audit_cases_reason_added', {text: text(reason)});
+		for (const reason of removed) {
+			add(`${KEYS.reasons}:${reason}`, 'remove', 'audit_cases_reason_removed', {text: text(reason)});
+		}
+		const kept = after.filter((reason) => before.includes(reason));
+		if (kept.join('\n') !== before.filter((reason) => after.includes(reason)).join('\n')) {
+			add(KEYS.reasons, 'neutral', 'audit_cases_reason_order');
+		}
+	}
 	for (const key of SOVERIX_CASE_ACCESS_KEYS) {
 		const change = readChange(entry, KEYS[key]);
 		if (!change) continue;

@@ -112,7 +112,7 @@ export function useWordFilterMemberWarnings(
 	guildId: string,
 	user: User,
 	access: Pick<SoverixCaseAccessResponse, 'view' | 'manage'> | null,
-): {label: string; modal: () => ReturnType<typeof modal>} | null {
+): {count: number; modal: () => ReturnType<typeof modal>} | null {
 	const [warnings, setWarnings] = useState<SoverixWordFilterMemberWarnings | null>(null);
 	const visible = access?.view === true && !user.bot && !user.system;
 	useEffect(() => {
@@ -130,7 +130,7 @@ export function useWordFilterMemberWarnings(
 	if (!visible || !warnings || warnings.count === 0) return null;
 	const target = {guildId, userId: user.id, name: NicknameUtils.getNickname(user, guildId), warnings};
 	return {
-		label: `${automationText('wordsWarningsMenu')} (${warnings.count})`,
+		count: warnings.count,
 		modal: () => modal(() => (access.manage ? warningsResetModal(target) : warningsModal(target))),
 	};
 }

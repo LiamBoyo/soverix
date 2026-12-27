@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {randomUUID} from 'node:crypto';
-import {createGuildID, createMessageID, createUserID, type UserID} from '@app/api/BrandedTypes';
+import {createGuildID, createMessageID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {type GuildUpdateLocks, withGuildUpdateLock} from '@app/api/guild/GuildUpdateLock';
 import {Logger} from '@app/api/Logger';
 import {getKVClient, getSnowflakeService, getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getChannelRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import type {Channel} from '@app/api/models/Channel';
 import {sendSoverixAutomationMessage} from '@app/api/soverix_automation/SoverixAutomationSender';
 import {isSoverixCaseLogOn} from '@app/api/soverix_automation/SoverixCaseHooks';
-import {soverixCaseRepository as caseLog, soverixCaseSettings} from '@app/api/soverix_automation/SoverixCaseRepository';
+import {canSoverixLogQuote, describeSoverixQuote} from '@app/api/soverix_automation/SoverixCaseQuote';
 import {
+	soverixCaseRepository as caseLog,
+	soverixCaseQuote,
+	soverixCaseSettings,
+} from '@app/api/soverix_automation/SoverixCaseRepository';
+import {
+	describeSoverixMessageLink,
 	describeSoverixTimeout,
+	isSoverixTextBanned,
 	nameSoverixMember,
 	openSoverixLog,
 	SOVERIX_LOG_TEXTS,
@@ -63,6 +71,7 @@ const TEXTS = {
 		moderator: 'Moderator',
 		voidedBy: 'Voided by',
 		reason: 'Reason',
+		quote: 'Quote',
 		counts: 'Counts towards the automatic timeout',
 		yes: 'yes',
 		no: 'no',
@@ -79,6 +88,7 @@ const TEXTS = {
 		moderator: 'Moderátor',
 		voidedBy: 'Érvénytelenítette',
 		reason: 'Indok',
+		quote: 'Idézet',
 		counts: 'Beleszámít az automatikus korlátozásba',
 		yes: 'igen',
 		no: 'nem',
@@ -136,11 +146,43 @@ async function storeNotice(
 	});
 }
 
-async function writeLog(
+/**
+ * The link to the message, and the quote where every reader of the log can read the original channel too. Both come
+ * from the case and not from the job: a case that was voided meanwhile has no quote any more.
+ */
+async function describeSource(
 	{channelService}: SoverixCaseNoticeDeps,
+	{
+		guildId,
+		caseNumber,
+		logChannel,
+		language,
+	}: {
+		guildId: GuildID;
+		caseNumber: number | null;
+		logChannel: Channel;
+		language: 'en' | 'hu';
+	},
+): Promise<Array<string>> {
+	const row = caseNumber === null ? null : await caseLog.get(guildId, caseNumber);
+	if (!row?.channel_id || !row.message_id) return [];
+	const link = await describeSoverixMessageLink(SOVERIX_LOG_TEXTS[language], {
+		guild_id: guildId.toString(),
+		channel_id: row.channel_id.toString(),
+		message_id: row.message_id.toString(),
+	});
+	const quote = soverixCaseQuote(row);
+	if (!quote || isSoverixTextBanned(quote.text, guildId, logChannel.id)) return link;
+	if (!(await canSoverixLogQuote(channelService, guildId, logChannel, row.channel_id))) return link;
+	return [...link, `${TEXTS[language].quote}: ${escapeSoverixAutomationName(describeSoverixQuote(quote, language))}`];
+}
+
+async function writeLog(
+	deps: SoverixCaseNoticeDeps,
 	payload: SoverixCaseNoticePayload,
 	notice: SoverixCaseNotice | null,
 ): Promise<boolean> {
+	const {channelService} = deps;
 	const guildId = createGuildID(BigInt(payload.guild_id));
 	const row = await caseLog.getGuild(guildId);
 	const {log_channel_id: logChannelId} = soverixCaseSettings(row);
@@ -159,6 +201,7 @@ async function writeLog(
 	const {event, counts, outcome, reason, actor_id: actorId, case_number: caseNumber} = payload;
 	const isWarning = event === 'warned';
 	const actor = isPublic ? null : await getUserRepository().findUnique(createUserID(BigInt(actorId)));
+	const source = isWarning && !isPublic ? await describeSource(deps, {guildId, caseNumber, logChannel, language}) : [];
 	const {warnings, warning_limit: limit} = outcome ?? {};
 	const total = warnings ? ` (${limit ? `${warnings}/${limit}` : warnings})` : '';
 	const timeout = describeSoverixTimeout(common, outcome);
@@ -172,6 +215,7 @@ async function writeLog(
 					`${isWarning ? texts.moderator : texts.voidedBy}: ${nameSoverixMember(actorId, actor)}`,
 					`${texts.reason}: ${escapeSoverixAutomationName(reason)}`,
 				]),
+		...source,
 		...(isWarning ? [`${texts.counts}: ${counts ? `${texts.yes}${total}` : texts.no}`] : []),
 		...(timeout ? [`${common.action}: ${timeout}`] : []),
 		...(notice && notice !== 'pending' ? [`${texts.notice}: ${texts[notice]}`] : []),

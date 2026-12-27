@@ -6,8 +6,8 @@ import {useRoleHierarchy} from '@app/features/permissions/hooks/useRoleHierarchy
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
-import {caseWarnModal} from '@app/features/soverix_automation/CaseForms';
 import {CaseHistoryModal} from '@app/features/soverix_automation/CaseHistoryModal';
+import {caseWarnModal} from '@app/features/soverix_automation/CaseWarnModal';
 import {useWordFilterMemberWarnings} from '@app/features/soverix_automation/WordFilterWarningsReset';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -40,11 +40,15 @@ export function useCaseMenu(guildId: string, user: User): Array<CaseMenuEntry> {
 	const opener = (render: () => ReturnType<typeof modal>) => (onClose: () => void) =>
 		ModalCommands.pushAfterBottomSheetClose(onClose, render());
 	const entries: Array<CaseMenuEntry> = [];
-	if (AutomationAccess.caseLog && access.view) {
+	const active = warnings
+		? ` (${warnings.count} ${automationText(warnings.count === 1 ? 'casesActiveOne' : 'casesActiveMany')})`
+		: '';
+	const hasHistory = AutomationAccess.caseLog && access.view;
+	if (hasHistory) {
 		entries.push({
 			id: 'history',
 			icon: ClockCounterClockwiseIcon,
-			label: automationText('casesHistory'),
+			label: `${automationText('casesHistory')}${active}`,
 			open: opener(() =>
 				modal(() => (
 					<CaseHistoryModal
@@ -66,8 +70,14 @@ export function useCaseMenu(guildId: string, user: User): Array<CaseMenuEntry> {
 			open: opener(() => caseWarnModal({guildId, userId: user.id, name})),
 		});
 	}
-	if (warnings) {
-		entries.push({id: 'warnings', icon: ShieldWarningIcon, label: warnings.label, open: opener(warnings.modal)});
+	// The history shows the active warnings too. Without a case log this is the only way to them.
+	if (warnings && !hasHistory) {
+		entries.push({
+			id: 'warnings',
+			icon: ShieldWarningIcon,
+			label: `${automationText('wordsWarningsMenu')} (${warnings.count})`,
+			open: opener(warnings.modal),
+		});
 	}
 	return entries;
 }

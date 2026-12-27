@@ -29,6 +29,7 @@ import {
 	getMessageSelectionRoot,
 } from '@app/features/messaging/utils/MessageSelectionCopyUtils';
 import {getEmojiNameWithColons, toReactionEmoji, useEmojiURL} from '@app/features/messaging/utils/ReactionUtils';
+import {CaseMessageMenuGroup} from '@app/features/soverix_automation/CaseMessageMenu';
 import {SubMenu as MenuItemSubmenu, useContextMenuClose} from '@app/features/ui/action_menu/ContextMenu';
 import contextMenuStyles from '@app/features/ui/action_menu/ContextMenu.module.css';
 import {CopyIdIcon, CopyLinkIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
@@ -835,6 +836,11 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 				{renderEmbeddedLinkGroup()}
 				{renderUtilityGroup()}
 				{renderDangerGroup()}
+				<CaseMessageMenuGroup
+					message={message}
+					onClose={onClose}
+					data-flx="ui.action-menu.message-context-menu.case-message-menu-group"
+				/>
 				{renderIdGroup()}
 			</>
 		);

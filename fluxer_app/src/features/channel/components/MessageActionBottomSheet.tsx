@@ -16,6 +16,7 @@ import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {getEmojiNameWithColons, toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
+import {useCaseMessageMenu} from '@app/features/soverix_automation/CaseMessageMenu';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {CopyLinkIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -109,10 +110,8 @@ export const MessageActionBottomSheet: React.FC<MessageActionBottomSheetProps> =
 			];
 		}, [handleCopyLink, handleOpenLink, i18n.locale, linkUrl]);
 		useReactionMenuImagePreload(quickReactionEmojis);
-		const visibleGroups = useMemo(
-			() => [...linkGroups, ...groups].filter((group) => group.items.length > 0),
-			[groups, linkGroups],
-		);
+		const caseGroups = useCaseMessageMenu(message, onClose);
+		const visibleGroups = [...linkGroups, ...groups, ...caseGroups].filter((group) => group.items.length > 0);
 		const quickReactionRow = quickReactionRowVisible ? (
 			<div
 				className={styles.quickReactionWrapper}

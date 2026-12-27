@@ -4,6 +4,7 @@ import type {ChannelID, GuildID} from '@app/api/BrandedTypes';
 import {guildIdToRoleId} from '@app/api/BrandedTypes';
 import {getChannelRepository, getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
+import type {GuildRole} from '@app/api/models/GuildRole';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 
 /*
@@ -32,4 +33,14 @@ export function canEveryoneViewSoverixChannel(channel: Channel, guildId: GuildID
 	const overwrite = channel.permissionOverwrites.get(guildIdToRoleId(guildId));
 	const permissions = overwrite ? (everyone & ~overwrite.deny) | overwrite.allow : everyone;
 	return (permissions & Permissions.VIEW_CHANNEL) !== 0n;
+}
+
+/** What somebody with only this role can do in a channel, before the other roles. */
+export function getSoverixRolePermissions(channel: Channel, guildId: GuildID, role: GuildRole, base: bigint): bigint {
+	let permissions = base;
+	for (const id of [guildIdToRoleId(guildId), role.id]) {
+		const overwrite = channel.permissionOverwrites.get(id);
+		if (overwrite) permissions = (permissions & ~overwrite.deny) | overwrite.allow;
+	}
+	return permissions;
 }

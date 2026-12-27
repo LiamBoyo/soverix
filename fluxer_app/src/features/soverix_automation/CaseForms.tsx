@@ -10,7 +10,6 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Textarea} from '@app/features/ui/components/form/FormInput';
-import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {SOVERIX_CASE_TEXT_MAX_LENGTH} from '@fluxer/constants/src/SoverixCaseConstants';
 import type {SoverixCase} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import {useLingui} from '@lingui/react';
@@ -18,26 +17,30 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useState} from 'react';
 
-/* What moderators write: a warning, a note, or another text for a case. */
+/* What moderators write: a note, or another text for a case. The form of a warning is in CaseWarnModal. */
 
-interface CaseTextModalProps {
+interface CaseFormModalProps {
 	title: string;
 	name: string;
 	label: AutomationTextKey;
-	note: AutomationTextKey;
-	initial?: string;
-	/** Offers what only a warning has: whether it counts, and whether the member is told. */
-	isWarning?: boolean;
+	note: string;
+	text: string;
+	onText: (text: string) => void;
+	/** Above and below the text. `saving`: nothing can be changed now. */
+	before?: React.ReactNode;
+	children?: (saving: boolean) => React.ReactNode;
+	/** The button says what the title says, and warns. */
+	danger?: boolean;
+	/** What the text needs before it can be saved is not there yet. */
+	waiting?: boolean;
 	/** Throws what the API answered. */
-	onSave: (text: string, counts: boolean, notify: boolean) => Promise<void>;
+	onSave: () => Promise<void>;
 }
 
-const CaseTextModal: React.FC<CaseTextModalProps> = observer(
-	({title, name, label, note, initial = '', isWarning = false, onSave}) => {
+/** Closes itself once it is saved. */
+export const CaseFormModal: React.FC<CaseFormModalProps> = observer(
+	({title, name, label, note, text, onText, before, children, danger = false, waiting = false, onSave}) => {
 		useLingui();
-		const [text, setText] = useState(initial);
-		const [counts, setCounts] = useState(true);
-		const [notify, setNotify] = useState(true);
 		const [error, setError] = useState<string | null>(null);
 		const [saving, setSaving] = useState(false);
 		const save = async () => {
@@ -45,7 +48,7 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 			setSaving(true);
 			setError(null);
 			try {
-				await onSave(text.trim(), counts, notify);
+				await onSave();
 				if (key === null) ModalCommands.pop();
 				else ModalCommands.popWithKey(key);
 			} catch (failure) {
@@ -59,42 +62,20 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 				<Modal.Content data-flx="soverix-automation.case-forms.content">
 					<Modal.ContentLayout data-flx="soverix-automation.case-forms.layout">
 						<strong data-flx="soverix-automation.case-forms.name">{name}</strong>
+						{before}
 						<Textarea
 							label={automationText(label)}
 							value={text}
-							onChange={(event) => setText(event.target.value)}
+							onChange={(event) => onText(event.target.value)}
 							maxLength={SOVERIX_CASE_TEXT_MAX_LENGTH}
 							minRows={3}
 							disabled={saving}
 							data-flx="soverix-automation.case-forms.text"
 						/>
 						<div className={styles.notice} role="note" data-flx="soverix-automation.case-forms.note">
-							{automationText(isWarning && !notify ? 'casesWarnSilentNote' : note)}
+							{note}
 						</div>
-						{isWarning && (
-							<Switch
-								label={automationText('casesWarnCounts')}
-								description={automationText('casesWarnCountsNote')}
-								value={counts}
-								onChange={setCounts}
-								disabled={saving}
-								data-flx="soverix-automation.case-forms.counts"
-							/>
-						)}
-						{isWarning && (
-							<Switch
-								label={automationText('casesWarnNotify')}
-								value={notify}
-								onChange={setNotify}
-								disabled={saving}
-								data-flx="soverix-automation.case-forms.notify"
-							/>
-						)}
-						{isWarning && counts && !notify && (
-							<div className={styles.notice} role="status" data-flx="soverix-automation.case-forms.silent-counts">
-								{automationText('casesWarnSilentCounts')}
-							</div>
-						)}
+						{children?.(saving)}
 						{error && (
 							<div className={styles.error} role="alert" data-flx="soverix-automation.case-forms.error">
 								{error}
@@ -112,13 +93,13 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 						{automationText('casesCancel')}
 					</Button>
 					<Button
-						variant={isWarning ? 'danger' : 'primary'}
+						variant={danger ? 'danger' : 'primary'}
 						onClick={() => void save()}
-						disabled={text.trim() === ''}
+						disabled={text.trim() === '' || waiting}
 						submitting={saving}
 						data-flx="soverix-automation.case-forms.save"
 					>
-						{isWarning ? title : automationText('casesSend')}
+						{danger ? title : automationText('casesSend')}
 					</Button>
 				</Modal.Footer>
 			</Modal.Root>
@@ -126,44 +107,41 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 	},
 );
 
-interface CaseTarget {
+interface CaseTextModalProps {
+	title: string;
+	name: string;
+	label: AutomationTextKey;
+	note: AutomationTextKey;
+	initial?: string;
+	onSave: (text: string) => Promise<void>;
+}
+
+const CaseTextModal: React.FC<CaseTextModalProps> = observer(({title, name, label, note, initial = '', onSave}) => {
+	useLingui();
+	const [text, setText] = useState(initial);
+	return (
+		<CaseFormModal
+			title={title}
+			name={name}
+			label={label}
+			note={automationText(note)}
+			text={text}
+			onText={setText}
+			onSave={() => onSave(text.trim())}
+			data-flx="soverix-automation.case-forms.text-modal"
+		/>
+	);
+});
+
+export interface CaseTarget {
 	guildId: string;
 	userId: string;
 	name: string;
 	onDone?: () => void;
 }
 
-const done = (...keys: Array<AutomationTextKey>) =>
+export const caseDone = (...keys: Array<AutomationTextKey>) =>
 	ToastCommands.createToast({type: 'success', children: keys.map((key) => automationText(key)).join(' ')});
-
-export const caseWarnModal = ({guildId, userId, name, onDone}: CaseTarget) =>
-	modal(() => (
-		<CaseTextModal
-			title={automationText('casesWarn')}
-			name={name}
-			label="casesWarnReason"
-			note="casesWarnReasonNote"
-			isWarning
-			onSave={async (reason, counts, notify) => {
-				const {
-					case: written,
-					outcome,
-					notified,
-				} = await AutomationApi.warnMember(guildId, userId, {
-					reason,
-					counts,
-					notify,
-				});
-				const extra: Array<AutomationTextKey> = [];
-				if (outcome?.timeout === 'applied') extra.push('casesWarnTimedOut');
-				if (notify && !notified) extra.push('casesWarnNotNotified');
-				if (!written) extra.push('casesWarnNotStored');
-				done('casesWarnDone', ...extra);
-				onDone?.();
-			}}
-			data-flx="soverix-automation.case-forms.warn"
-		/>
-	));
 
 export const caseNoteModal = ({guildId, userId, name, onDone}: CaseTarget) =>
 	modal(() => (
@@ -174,7 +152,7 @@ export const caseNoteModal = ({guildId, userId, name, onDone}: CaseTarget) =>
 			note="casesNoteTextNote"
 			onSave={async (text) => {
 				await AutomationApi.addCaseNote(guildId, userId, text);
-				done('casesNoteDone');
+				caseDone('casesNoteDone');
 				onDone?.();
 			}}
 			data-flx="soverix-automation.case-forms.add-note"
@@ -193,7 +171,7 @@ export const caseEditModal = (guildId: string, entry: SoverixCase, name: string,
 			initial={entry.text ?? ''}
 			onSave={async (text) => {
 				await AutomationApi.editCase(guildId, entry.number, text);
-				done('casesEditDone');
+				caseDone('casesEditDone');
 				onDone();
 			}}
 			data-flx="soverix-automation.case-forms.edit"
@@ -208,6 +186,9 @@ export const caseVoidModal = (guildId: string, entry: SoverixCase, name: string,
 				<div className={styles.section} data-flx="soverix-automation.case-forms.void-description">
 					<strong data-flx="soverix-automation.case-forms.void-name">{name}</strong>
 					<div data-flx="soverix-automation.case-forms.void-note">{automationText('casesVoidNote')}</div>
+					{(entry.quote || entry.quote_hidden) && (
+						<div data-flx="soverix-automation.case-forms.void-quote">{automationText('casesVoidQuote')}</div>
+					)}
 					{entry.kind !== 'note' && (
 						<div className={styles.notice} role="note" data-flx="soverix-automation.case-forms.void-running">
 							{automationText('casesVoidRunning')}
@@ -220,7 +201,7 @@ export const caseVoidModal = (guildId: string, entry: SoverixCase, name: string,
 			onPrimary={async () => {
 				try {
 					await AutomationApi.voidCase(guildId, entry.number);
-					done('casesVoidDone');
+					caseDone('casesVoidDone');
 				} catch (error) {
 					ToastCommands.createToast({type: 'error', children: automationErrorText(error)});
 				}

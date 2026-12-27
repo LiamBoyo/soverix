@@ -55,6 +55,12 @@ export const SOVERIX_CASE_MAX_ACCESS_ROLES = 25;
 
 export const SOVERIX_CASE_TEXT_MAX_LENGTH = 500;
 export const SOVERIX_CASE_PAGE_SIZE = 20;
+/** The ready reasons of a community. A case keeps the final text, never a reference to one of these. */
+export const SOVERIX_CASE_MAX_REASONS = 25;
+export const SOVERIX_CASE_REASON_MAX_LENGTH = 100;
+/** The part of a message that a warning quotes. */
+export const SOVERIX_CASE_QUOTE_MAX_LENGTH = 200;
+export const SOVERIX_CASE_QUOTE_MAX_FILES = 10;
 
 export const SoverixCaseErrorCodes = {
 	FEATURE_DISABLED: 'SOVERIX_CASES_DISABLED',
@@ -72,18 +78,21 @@ export const SoverixCaseErrorCodes = {
 	ROLE_FORBIDDEN: 'SOVERIX_CASES_ROLE_FORBIDDEN',
 	/** A shorter retention deletes cases, so it needs the access to void them. */
 	RETENTION_FORBIDDEN: 'SOVERIX_CASES_RETENTION_FORBIDDEN',
+	/** The message is gone, is not from this member, or the moderator cannot read it. */
+	MESSAGE_UNAVAILABLE: 'SOVERIX_CASES_MESSAGE_UNAVAILABLE',
 	/** A phrase or a link that the instance forbids. */
 	TEXT_BLOCKED: 'SOVERIX_CASES_TEXT_BLOCKED',
 } as const;
 
 /**
- * Audit log change keys. The first six are for GUILD_UPDATE, the others for MEMBER_UPDATE. A new note leaves no entry:
+ * Audit log change keys. The first seven are for GUILD_UPDATE, the others for MEMBER_UPDATE. A new note leaves no entry:
  * not everyone who reads the audit log may see the history.
  */
 export const SOVERIX_CASE_AUDIT_KEYS = {
 	enabled: 'soverix_cases_enabled',
 	retention_days: 'soverix_cases_retention_days',
 	log_channel_id: 'soverix_cases_log_channel_id',
+	reasons: 'soverix_cases_reasons',
 	warn: 'soverix_cases_warn_role_ids',
 	view: 'soverix_cases_view_role_ids',
 	manage: 'soverix_cases_manage_role_ids',

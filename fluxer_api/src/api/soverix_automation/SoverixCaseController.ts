@@ -10,6 +10,7 @@ import {
 	assertSoverixCasesEnabled,
 	editSoverixCase,
 	listSoverixCases,
+	previewSoverixWarning,
 	type SoverixCaseReader,
 	summarizeSoverixCases,
 	voidSoverixCase,
@@ -28,6 +29,7 @@ import {
 	SoverixCaseParam,
 	SoverixCaseSettingsRequest,
 	SoverixCaseTextRequest,
+	SoverixCaseWarnPreviewQuery,
 	SoverixCaseWarnRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import type {Context} from 'hono';
@@ -52,7 +54,8 @@ async function authorize(
 ): Promise<SoverixCaseReader> {
 	await assertSoverixCasesEnabled();
 	const reader = await authenticate(ctx, guildId);
-	return {...reader, access: await requireSoverixCaseAccess(reader.auth, guildId, reader.userId, key)};
+	const channels = ctx.get('channelService');
+	return {...reader, channels, access: await requireSoverixCaseAccess(reader.auth, guildId, reader.userId, key)};
 }
 
 /* No OpenAPI() metadata on purpose, see SoverixAutomationController. */
@@ -127,6 +130,22 @@ export function SoverixCaseController(app: HonoApp) {
 			const {guild_id, user_id} = ctx.req.valid('param');
 			const {guildId} = await authorize(ctx, createGuildID(guild_id), 'view');
 			return ctx.json(await summarizeSoverixCases(guildId, createUserID(user_id)));
+		},
+	);
+	// Before a warning: the ready reasons, whether it brings a timeout, and what a message would be quoted as.
+	app.get(
+		'/guilds/:guild_id/soverix-automation/cases/members/:user_id/warnings/preview',
+		RateLimitMiddleware(READ_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdUserIdParam),
+		Validator('query', SoverixCaseWarnPreviewQuery),
+		async (ctx) => {
+			const {guild_id, user_id} = ctx.req.valid('param');
+			const {channel_id, message_id} = ctx.req.valid('query');
+			const reader = await authorize(ctx, createGuildID(guild_id), 'warn');
+			const ref = channel_id !== undefined && message_id !== undefined ? {channel_id, message_id} : null;
+			return ctx.json(await previewSoverixWarning(reader, createUserID(user_id), ref));
 		},
 	);
 	app.post(

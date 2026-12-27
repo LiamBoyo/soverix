@@ -8,6 +8,7 @@ import {automationText} from '@app/features/soverix_automation/AutomationMessage
 import type {LinkableChannel} from '@app/features/soverix_automation/AutomationText';
 import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
 import {CaseList} from '@app/features/soverix_automation/CaseList';
+import {CaseReasonsEditor} from '@app/features/soverix_automation/CaseReasonsEditor';
 import type {CaseSettingsState} from '@app/features/soverix_automation/UseCaseSettings';
 import {WordFilterChips} from '@app/features/soverix_automation/WordFilterList';
 import {Button} from '@app/features/ui/button/Button';
@@ -137,8 +138,14 @@ export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({
 				data-flx="soverix-automation.case-settings-editor.log-channel"
 			/>
 			<div className={styles.muted} data-flx="soverix-automation.case-settings-editor.log-note">
-				{automationText('casesLogNote')}
+				{`${automationText('casesLogNote')} ${automationText('casesLogQuoteNote')}`}
 			</div>
+			<CaseReasonsEditor
+				reasons={draft.reasons ?? []}
+				disabled={disabled}
+				onChange={(reasons) => change({reasons})}
+				data-flx="soverix-automation.case-settings-editor.reasons"
+			/>
 			<div className={styles.test} data-flx="soverix-automation.case-settings-editor.access">
 				<h3 className={styles.cardTitle} data-flx="soverix-automation.case-settings-editor.access-title">
 					{automationText('casesAccess')}

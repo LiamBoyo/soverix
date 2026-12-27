@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createUserID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
 import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {defineTable} from '@app/api/database/CassandraTableDsl';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
@@ -15,7 +15,7 @@ import {
 	type SoverixCaseSource,
 } from '@fluxer/constants/src/SoverixCaseConstants';
 import {DELETED_USER_ID} from '@fluxer/constants/src/UserConstants';
-import type {SoverixCaseSettings} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
+import type {SoverixCaseQuote, SoverixCaseSettings} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 
 /* A case belongs to one community. Everything here takes the guild, so nothing can read across communities. */
 export interface SoverixCaseRow {
@@ -37,6 +37,10 @@ export interface SoverixCaseRow {
 	warning_id: string | null;
 	/** Missing in a case from before there was one. */
 	notice?: SoverixCaseNotice | null;
+	/** The message that the warning is about, in `channel_id`. Missing in an older case, like the quote. */
+	message_id?: MessageID | null;
+	/** SoverixCaseQuote as JSON. Read it with soverixCaseQuote. */
+	quote?: string | null;
 	created_at: Date;
 	edited_by: UserID | null;
 	edited_at: Date | null;
@@ -61,6 +65,8 @@ const Cases = defineTable<SoverixCaseRow, 'guild_id' | 'case_number', 'guild_id'
 		'counts',
 		'warning_id',
 		'notice',
+		'message_id',
+		'quote',
 		'created_at',
 		'edited_by',
 		'edited_at',
@@ -141,12 +147,18 @@ const userNewestFirst = (limit: number) =>
 const DEFAULTS: Omit<SoverixCaseSettings, 'enabled'> = {
 	retention_days: SOVERIX_CASE_DEFAULT_RETENTION_DAYS,
 	log_channel_id: null,
+	reasons: [],
 	access: {warn: [], view: [], manage: []},
 };
 
 export function soverixCaseSettings(row: SoverixCaseGuildRow | null): SoverixCaseSettings {
 	const stored: Partial<typeof DEFAULTS> = row ? JSON.parse(row.settings) : {};
 	return {...DEFAULTS, ...stored, access: {...DEFAULTS.access, ...stored.access}, enabled: row?.enabled ?? false};
+}
+
+/** A voided case has none. An API from before the quotes voids a case without deleting it. */
+export function soverixCaseQuote({quote, voided_at}: SoverixCaseRow): SoverixCaseQuote | null {
+	return quote && voided_at === null ? (JSON.parse(quote) as SoverixCaseQuote) : null;
 }
 
 const numberKey = (guildId: GuildID) => `svx:case:number:${guildId}`;
@@ -230,7 +242,14 @@ export class SoverixCaseRepository {
 	/** The index goes in first: a case without it could survive the deletion of an account. */
 	async save(row: SoverixCaseRow): Promise<void> {
 		await Promise.all(peopleOf(row).map((person) => upsertOne(CaseUsers.upsertAll(person))));
-		await upsertOne(Cases.upsertAll({...row, notice: row.notice ?? null}));
+		await upsertOne(
+			Cases.upsertAll({
+				...row,
+				notice: row.notice ?? null,
+				message_id: row.message_id ?? null,
+				quote: row.quote ?? null,
+			}),
+		);
 	}
 
 	async get(guildId: GuildID, caseNumber: number): Promise<SoverixCaseRow | null> {

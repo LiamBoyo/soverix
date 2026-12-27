@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Channels from '@app/features/channel/state/Channels';
+import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {caseEditModal, caseTitle, caseVoidModal} from '@app/features/soverix_automation/CaseForms';
+import {CaseQuote} from '@app/features/soverix_automation/CaseQuote';
 import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
 import {WordFilterChips} from '@app/features/soverix_automation/WordFilterList';
 import {Button} from '@app/features/ui/button/Button';
@@ -180,7 +182,7 @@ export const CaseList: React.FC<CaseListProps> = observer(({guildId, userId, onC
 			{cases?.map((entry) => {
 				const name = casePersonName(entry.member);
 				const act = (
-					key: 'casesEdit' | 'casesVoid' | 'casesFilterMember' | 'casesFilterActor',
+					key: 'casesEdit' | 'casesVoid' | 'casesOpenMessage' | 'casesFilterMember' | 'casesFilterActor',
 					onClick: () => void,
 				) => (
 					<Button
@@ -217,7 +219,21 @@ export const CaseList: React.FC<CaseListProps> = observer(({guildId, userId, onC
 								{line}
 							</div>
 						))}
+						{entry.quote && <CaseQuote quote={entry.quote} data-flx="soverix-automation.case-list.case-quote" />}
+						{entry.quote_hidden && (
+							<div className={styles.muted} data-flx="soverix-automation.case-list.case-quote-hidden">
+								{automationText('casesQuoteHidden')}
+							</div>
+						)}
 						<div className={styles.row} data-flx="soverix-automation.case-list.case-actions">
+							{/* Not in the settings: leaving them would lose what is not saved. */}
+							{userId !== undefined &&
+								entry.channel_id &&
+								entry.message_id &&
+								act('casesOpenMessage', () => {
+									ModalCommands.popAll();
+									goToMessage(entry.channel_id!, entry.message_id!);
+								})}
 							{entry.editable &&
 								act('casesEdit', () => ModalCommands.push(caseEditModal(guildId, entry, name, changed)))}
 							{entry.voidable &&

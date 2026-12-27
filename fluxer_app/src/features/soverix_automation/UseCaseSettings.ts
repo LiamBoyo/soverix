@@ -2,6 +2,7 @@
 
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import CaseAccess from '@app/features/soverix_automation/CaseAccess';
+import {cleanCaseReasons} from '@app/features/soverix_automation/CaseReasons';
 import type {SoverixCaseAccessKey} from '@fluxer/constants/src/SoverixCaseConstants';
 import type {
 	SoverixCaseSettings,
@@ -23,10 +24,12 @@ export interface CaseSettingsState {
 	save: () => Promise<void>;
 }
 
-const toBody = ({enabled, retention_days, log_channel_id, access, reset_access = []}: CaseSettingsDraft) => ({
+const toBody = ({enabled, retention_days, log_channel_id, reasons, access, reset_access = []}: CaseSettingsDraft) => ({
 	enabled,
 	retention_days,
 	log_channel_id,
+	// Missing in the answer of an older API.
+	reasons: cleanCaseReasons(reasons ?? []),
 	access: {warn: [...access.warn].sort(), view: [...access.view].sort(), manage: [...access.manage].sort()},
 	reset_access: [...reset_access].sort(),
 });

@@ -36,6 +36,28 @@ export const CASE_TEXTS = {
 		en: 'The Soverix system account writes here when a moderator gives a warning or voids one: who, whom, why, and whether the member was notified.',
 		hu: 'A Soverix rendszerfiók ide írja ki, ha egy moderátor figyelmeztetést ad vagy érvénytelenít: ki, kit, miért, és hogy a tag megkapta-e az értesítést.',
 	},
+	casesLogQuoteNote: {
+		en: 'The quote of a message is only included when every role that reads the log can also see the original channel.',
+		hu: 'Az üzenet idézete csak akkor kerül bele, ha a naplót olvasó összes rang az eredeti csatornát is látja.',
+	},
+	casesReasons: {en: 'Ready reasons', hu: 'Kész indokok'},
+	casesReasonsNote: {
+		en: 'Moderators can put these into the reason of a warning with one click, and add to them. Changing the list does not change earlier cases.',
+		hu: 'A moderátorok egy kattintással beilleszthetik ezeket a figyelmeztetés indokába, és kiegészíthetik. A lista módosítása a korábbi eseteken nem változtat.',
+	},
+	casesReasonAdd: {en: 'Add a reason', hu: 'Indok hozzáadása'},
+	casesReasonSamples: {en: 'Load examples', hu: 'Minták betöltése'},
+	casesReasonUp: {en: 'Move up', hu: 'Mozgatás feljebb'},
+	casesReasonDown: {en: 'Move down', hu: 'Mozgatás lejjebb'},
+	casesReasonRemove: {en: 'Remove', hu: 'Törlés'},
+	casesReasonSample_spam: {en: 'Spam', hu: 'Spam'},
+	casesReasonSample_insult: {en: 'Offensive language', hu: 'Sértő beszéd'},
+	casesReasonSample_harassment: {en: 'Harassment', hu: 'Zaklatás'},
+	casesReasonSample_advertising: {en: 'Advertising', hu: 'Reklám'},
+	casesReasonSample_offtopic: {
+		en: 'Content that does not belong in the channel',
+		hu: 'Nem a csatornába illő tartalom',
+	},
 	casesWarn_log_public: {
 		en: 'Everyone can read the log channel, because @everyone may view it. The reason and the name of the moderator are left out.',
 		hu: 'A naplócsatornát mindenki olvashatja, mert az @everyone megtekintheti. Az indok és a moderátor neve ezért kimarad belőle.',
@@ -94,6 +116,13 @@ export const CASE_TEXTS = {
 	casesRuleEscalation: {en: 'several warnings', hu: 'több figyelmeztetés'},
 	casesChannel: {en: 'Channel:', hu: 'Csatorna:'},
 	casesReason: {en: 'Reason:', hu: 'Indok:'},
+	casesQuoteHidden: {
+		en: 'You do not have access to the quote.',
+		hu: 'Az idézethez nincs hozzáférésed.',
+	},
+	casesQuoteFile_image: {en: '[image]', hu: '[kép]'},
+	casesQuoteFile_file: {en: '[file]', hu: '[fájl]'},
+	casesOpenMessage: {en: 'Go to the message', hu: 'Ugrás az üzenethez'},
 	casesUntil: {en: 'Until:', hu: 'Eddig:'},
 	casesLength: {en: 'Length:', hu: 'Hossza:'},
 	casesCleared: {en: 'Warnings cleared:', hu: 'Nullázott figyelmeztetések:'},
@@ -121,12 +150,38 @@ export const CASE_TEXTS = {
 	casesKind_note: {en: 'Note', hu: 'Megjegyzés'},
 	casesKind_reset: {en: 'Warnings reset', hu: 'Figyelmeztetések nullázása'},
 	casesHistory: {en: 'History', hu: 'Előzmények'},
+	casesActiveOne: {en: 'active warning', hu: 'aktív figyelmeztetés'},
+	casesActiveMany: {en: 'active warnings', hu: 'aktív figyelmeztetés'},
 	casesHistoryVoided: {en: 'Voided:', hu: 'Érvénytelenített:'},
 	casesHistoryOff: {
 		en: 'The case log is turned off in this community, so nothing new is added.',
 		hu: 'Az eset-napló ebben a közösségben ki van kapcsolva, ezért új eset nem kerül bele.',
 	},
 	casesWarn: {en: 'Give a warning', hu: 'Figyelmeztetés adása'},
+	casesWarnForMessage: {en: 'Warn for this', hu: 'Figyelmeztetés ezért'},
+	casesWarnQuote: {en: 'Attach the quote', hu: 'Idézet csatolása'},
+	casesWarnQuoteNote: {
+		en: 'It stays in the case even if the message is deleted. Only those who can see the channel can read it.',
+		hu: 'Az esetben akkor is megmarad, ha az üzenetet törlik. Csak az olvashatja, aki a csatornát is látja.',
+	},
+	casesWarnNoQuote: {
+		en: 'There is nothing to quote in this message, so only its link is attached.',
+		hu: 'Ebben az üzenetben nincs mit idézni, ezért csak a linkje kerül az esethez.',
+	},
+	casesWarnNoMessage: {
+		en: 'The message is no longer available. You can still give the warning, without a link and a quote.',
+		hu: 'Az üzenet már nem érhető el. A figyelmeztetés így is kiadható, link és idézet nélkül.',
+	},
+	casesWarnTellsQuote: {
+		en: 'They also get the link to the message, and the quote.',
+		hu: 'Az üzenet linkjét és az idézetet is megkapja.',
+	},
+	casesWarnTellsLink: {en: 'They also get the link to the message.', hu: 'Az üzenet linkjét is megkapja.'},
+	casesPreviewCount: {en: 'Active warnings with this one:', hu: 'Aktív figyelmeztetései ezzel együtt:'},
+	casesPreviewTimeout: {
+		en: 'This one times the member out.',
+		hu: 'Ezzel a tag ideiglenes korlátozást kap.',
+	},
 	casesWarnReason: {en: 'Reason', hu: 'Indok'},
 	casesWarnReasonNote: {
 		en: 'The member will see this. Soverix sends it to them in a message, without your name.',
@@ -177,6 +232,7 @@ export const CASE_TEXTS = {
 		en: 'The case stays in the list, marked as void. A warning that is still active stops counting. It is recorded in the audit log.',
 		hu: 'Az eset a listában marad, érvénytelennek jelölve. A hozzá tartozó, még élő figyelmeztetés többé nem számít. Bekerül az audit logba.',
 	},
+	casesVoidQuote: {en: 'The quote is deleted from the case.', hu: 'Az idézet törlődik az esetből.'},
 	casesVoidRunning: {
 		en: 'A timeout or ban that is running does not end by this. Remove it separately.',
 		hu: 'A futó korlátozást vagy kitiltást ez nem oldja fel, azt külön kell megszüntetni.',
@@ -206,6 +262,10 @@ export const CASE_TEXTS = {
 		en: 'This case is void already, or cannot be changed.',
 		hu: 'Ez az eset már érvénytelen, vagy nem módosítható.',
 	},
+	casesErrorMessage: {
+		en: 'This message is no longer available, or it is not from this member.',
+		hu: 'Ez az üzenet már nem érhető el, vagy nem ettől a tagtól származik.',
+	},
 	casesErrorRole: {en: 'One of the roles cannot be chosen.', hu: 'Az egyik rang nem választható.'},
 	casesErrorText: {
 		en: 'The text contains an expression or link that is forbidden on the whole instance.',
@@ -222,6 +282,9 @@ export const CASE_TEXTS = {
 		hu: 'Az eset-napló naplócsatornája ez lett: {channel}',
 	},
 	audit_cases_log_none: {en: 'Removed the case log channel', hu: 'Törölte az eset-napló naplócsatornáját'},
+	audit_cases_reason_added: {en: 'Added a ready reason: {text}', hu: 'Új kész indok: {text}'},
+	audit_cases_reason_removed: {en: 'Removed a ready reason: {text}', hu: 'Törölt kész indok: {text}'},
+	audit_cases_reason_order: {en: 'Reordered the ready reasons', hu: 'Átrendezte a kész indokokat'},
 	audit_cases_warn_added: {
 		en: 'Allowed {role} to give warnings',
 		hu: 'Kézi figyelmeztetést adhat ez a rang: {role}',

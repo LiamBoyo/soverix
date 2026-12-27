@@ -207,3 +207,26 @@
 	color: var(--text-secondary);
 	white-space: pre-wrap;
 }
+
+.quote {
+	min-width: 0;
+	max-height: 8rem;
+	margin: 0;
+	padding: 0.25rem 0.75rem;
+	overflow-y: auto;
+	border-inline-start: 0.25rem solid var(--text-tertiary);
+	color: var(--text-secondary);
+	overflow-wrap: anywhere;
+}
+
+.reasonRow {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.reasonRow > :first-child {
+	flex: 1;
+	min-width: 0;
+}

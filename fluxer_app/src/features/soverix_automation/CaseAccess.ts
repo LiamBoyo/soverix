@@ -63,11 +63,11 @@ const CaseAccess = new CaseAccessStore();
 export default CaseAccess;
 
 /** For an observer. null while it is not known, and when no module that gives warnings is on. */
-export function useCaseAccess(guildId: string): SoverixCaseAccessResponse | null {
+export function useCaseAccess(guildId: string | null): SoverixCaseAccessResponse | null {
 	const available = AutomationAccess.wordFilter || AutomationAccess.protection || AutomationAccess.caseLog;
 	useEffect(() => AutomationAccess.ensure(), []);
 	useEffect(() => {
-		if (available) CaseAccess.ensure(guildId);
+		if (available && guildId) CaseAccess.ensure(guildId);
 	}, [guildId, available]);
-	return available ? CaseAccess.get(guildId) : null;
+	return available && guildId ? CaseAccess.get(guildId) : null;
 }

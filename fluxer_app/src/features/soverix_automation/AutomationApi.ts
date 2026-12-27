@@ -27,6 +27,7 @@ import type {
 	SoverixCaseSettingsResponse,
 	SoverixCaseSummary,
 	SoverixCaseVoidResponse,
+	SoverixCaseWarnPreview,
 	SoverixCaseWarnResponse,
 } from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import type {
@@ -49,6 +50,12 @@ import type {
 const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-automation`;
 
 const casesPath = (guildId: string) => `${guildPath(guildId)}/cases`;
+
+/** The message that a warning is about. */
+export interface CaseMessage {
+	channel_id: string;
+	message_id: string;
+}
 
 /** See SoverixCaseListQuery. */
 interface CaseQuery {
@@ -133,8 +140,17 @@ export const AutomationApi = {
 		(await http.get<SoverixCasePage>(casesPath(guildId), {query: {...query}})).body,
 	caseSummary: async (guildId: string, userId: string) =>
 		(await http.get<SoverixCaseSummary>(`${casesPath(guildId)}/members/${userId}`)).body,
-	warnMember: async (guildId: string, userId: string, body: {reason: string; counts: boolean; notify: boolean}) =>
-		(await http.post<SoverixCaseWarnResponse>(`${casesPath(guildId)}/members/${userId}/warnings`, {body})).body,
+	warnPreview: async (guildId: string, userId: string, message: CaseMessage | null) =>
+		(
+			await http.get<SoverixCaseWarnPreview>(`${casesPath(guildId)}/members/${userId}/warnings/preview`, {
+				query: {...message},
+			})
+		).body,
+	warnMember: async (
+		guildId: string,
+		userId: string,
+		body: {reason: string; counts: boolean; notify: boolean; message?: CaseMessage & {quote: boolean}},
+	) => (await http.post<SoverixCaseWarnResponse>(`${casesPath(guildId)}/members/${userId}/warnings`, {body})).body,
 	addCaseNote: async (guildId: string, userId: string, text: string) =>
 		(await http.post<SoverixCase>(`${casesPath(guildId)}/members/${userId}/notes`, {body: {text}})).body,
 	editCase: async (guildId: string, number: number, text: string) =>
@@ -157,6 +173,7 @@ const ERROR_TEXT: Readonly<Record<string, AutomationTextKey>> = {
 	[SoverixAutoRoleErrorCodes.ROLE_FORBIDDEN]: 'rolesErrorForbidden',
 	[SoverixAutoRoleErrorCodes.ROLE_UNAVAILABLE]: 'rolesErrorUnavailable',
 	[SoverixCaseErrorCodes.FEATURE_DISABLED]: 'casesErrorDisabled',
+	[SoverixCaseErrorCodes.MESSAGE_UNAVAILABLE]: 'casesErrorMessage',
 	[SoverixCaseErrorCodes.NOT_ENABLED]: 'casesErrorNotEnabled',
 	[SoverixCaseErrorCodes.NOT_EDITABLE]: 'casesErrorVoided',
 	[SoverixCaseErrorCodes.NOT_VOIDABLE]: 'casesErrorVoided',

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createUserID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {GuildAuditLogChange} from '@app/api/guild/GuildAuditLogTypes';
 import {Logger} from '@app/api/Logger';
@@ -8,6 +8,7 @@ import {soverixAutomationRepository as automation} from '@app/api/soverix_automa
 import {soverixCaseRepository as caseLog, type SoverixCaseRow} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import type {SoverixCaseKind, SoverixCaseNotice, SoverixCaseSource} from '@fluxer/constants/src/SoverixCaseConstants';
+import type {SoverixCaseQuote} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 
 /*
  * Every kick, ban and timeout goes through the audit log of upstream, whoever does it and however. That is where they
@@ -37,6 +38,8 @@ export interface NewSoverixCase {
 	counts?: boolean;
 	warningId?: string | null;
 	notice?: SoverixCaseNotice | null;
+	messageId?: MessageID | null;
+	quote?: SoverixCaseQuote | null;
 }
 
 /** Whether the community collects cases right now. */
@@ -63,6 +66,8 @@ export async function createSoverixCase(input: NewSoverixCase): Promise<SoverixC
 		counts: input.counts ?? false,
 		warning_id: input.warningId ?? null,
 		notice: input.notice ?? null,
+		message_id: input.messageId ?? null,
+		quote: input.quote ? JSON.stringify(input.quote) : null,
 		created_at: new Date(),
 		edited_by: null,
 		edited_at: null,

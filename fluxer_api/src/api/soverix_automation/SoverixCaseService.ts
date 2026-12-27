@@ -1,39 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {randomUUID} from 'node:crypto';
-import {createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import {Logger} from '@app/api/Logger';
 import {getGuildAuditLogService, getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
+import {findSoverixGuildChannel} from '@app/api/soverix_automation/SoverixAutomationChannels';
 import {assertSoverixAutomationEnabled} from '@app/api/soverix_automation/SoverixAutomationService';
 import {
 	assertBelowInSoverixCases,
 	isBelowInSoverixCases,
+	isSoverixGuildOwner,
 	type SoverixCaseAccess,
 	type SoverixGuildAuth,
 } from '@app/api/soverix_automation/SoverixCaseAccess';
 import {
+	caseMessageUnavailableError,
 	caseNotEditableError,
 	caseNotVoidableError,
 	casesDisabledError,
 	casesNotEnabledError,
 	caseTargetInvalidError,
-	caseTextBlockedError,
 	caseUnknownError,
 } from '@app/api/soverix_automation/SoverixCaseErrors';
 import {createSoverixCase, isSoverixCaseLogOn, recordSoverixCase} from '@app/api/soverix_automation/SoverixCaseHooks';
 import {queueSoverixCaseNotice} from '@app/api/soverix_automation/SoverixCaseNotice';
 import {
+	canReadSoverixSource,
+	describeSoverixQuote,
+	previewSoverixCaseSource,
+	type SoverixCaseSource,
+	takeSoverixCaseSource,
+} from '@app/api/soverix_automation/SoverixCaseQuote';
+import {
 	soverixCaseRepository as caseLog,
 	type SoverixCaseRow,
+	soverixCaseQuote,
 	soverixCaseSettings,
 } from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixCaseCutoff} from '@app/api/soverix_automation/SoverixCaseRetention';
-import {countSoverixManualWarning} from '@app/api/soverix_automation/SoverixWordFilterSanctions';
+import {assertSoverixCaseText} from '@app/api/soverix_automation/SoverixCaseText';
+import {describeSoverixMessageUrl} from '@app/api/soverix_automation/SoverixWordFilterLog';
+import {
+	countSoverixManualWarning,
+	wouldTimeOutSoverixMember,
+} from '@app/api/soverix_automation/SoverixWordFilterSanctions';
 import {getSoverixWordFilter} from '@app/api/soverix_automation/SoverixWordFilterService';
-import {removeSoverixWarning} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
+import {getSoverixMemberWarnings, removeSoverixWarning} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
 import {systemDmsHidden} from '@app/api/user/services/SystemDmMessage';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
@@ -50,10 +65,12 @@ import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownG
 import type {
 	SoverixCase,
 	SoverixCaseListQuery,
+	SoverixCaseMessageRef,
 	SoverixCasePage,
 	SoverixCasePerson,
 	SoverixCaseSummary,
 	SoverixCaseVoidResponse,
+	SoverixCaseWarnPreview,
 	SoverixCaseWarnRequest,
 	SoverixCaseWarnResponse,
 } from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
@@ -67,6 +84,7 @@ export interface SoverixCaseReader {
 	guildId: GuildID;
 	userId: UserID;
 	access: SoverixCaseAccess;
+	channels: ChannelService;
 }
 
 const SCAN_BATCH = 100;
@@ -87,10 +105,17 @@ async function cutoffOf(guildId: GuildID): Promise<Date> {
 	return soverixCaseCutoff(soverixCaseSettings(await caseLog.getGuild(guildId)).retention_days);
 }
 
+/** Whether the reader may read quotes from this channel. Of one that is gone, those who could see every channel. */
+async function canReadQuotes({auth, guildId, userId, channels}: SoverixCaseReader, id: ChannelID): Promise<boolean> {
+	if (await findSoverixGuildChannel(guildId, id)) return await canReadSoverixSource(channels, userId, id);
+	return isSoverixGuildOwner(auth, userId) || ((await auth.getMyPermissions()) & Permissions.ADMINISTRATOR) !== 0n;
+}
+
 export async function mapSoverixCases(
-	{auth, guildId, userId, access}: SoverixCaseReader,
+	reader: SoverixCaseReader,
 	rows: ReadonlyArray<SoverixCaseRow>,
 ): Promise<Array<SoverixCase>> {
+	const {auth, guildId, userId, access} = reader;
 	const deletedId = createUserID(DELETED_USER_ID);
 	const people = rows.flatMap((row) => [row.user_id, row.actor_id, row.edited_by, row.voided_by]);
 	const ids = [...new Set(people)].filter((id): id is UserID => id !== null && id !== deletedId);
@@ -105,11 +130,17 @@ export async function mapSoverixCases(
 	const below = new Map(
 		await Promise.all(targets.map(async (id) => [id, await isBelowInSoverixCases(auth, guildId, userId, id)] as const)),
 	);
+	const sources = new Set(rows.flatMap((row) => (soverixCaseQuote(row) && row.channel_id ? [row.channel_id] : [])));
+	const readable = new Map(
+		await Promise.all([...sources].map(async (id) => [id, await canReadQuotes(reader, id)] as const)),
+	);
 	const managesGuild =
 		((await auth.getMyPermissions()) & (Permissions.MANAGE_GUILD | Permissions.ADMINISTRATOR)) !== 0n;
 	return rows.map((row) => {
 		const open =
 			row.voided_at === null && SOVERIX_CASE_VOIDABLE_KINDS.includes(row.kind) && below.get(row.user_id) === true;
+		const quote = soverixCaseQuote(row);
+		const hidden = quote !== null && !(row.channel_id && readable.get(row.channel_id));
 		return {
 			number: row.case_number,
 			kind: row.kind,
@@ -118,6 +149,9 @@ export async function mapSoverixCases(
 			actor: row.actor_id === null ? null : person(row.actor_id),
 			rule: row.rule,
 			channel_id: row.channel_id?.toString() ?? null,
+			message_id: hidden ? null : (row.message_id?.toString() ?? null),
+			quote: hidden ? null : quote,
+			quote_hidden: hidden,
 			text: row.text,
 			amount: row.amount,
 			until: row.until?.toISOString() ?? null,
@@ -195,21 +229,6 @@ export async function summarizeSoverixCases(guildId: GuildID, userId: UserID): P
 	}
 }
 
-/** The instance rules for what people write. The member reads the reason in a message of Soverix. */
-function assertTextAllowed({guildId, userId}: SoverixCaseReader, text: string): void {
-	try {
-		contentModerationService.scanText(text, {
-			userId,
-			guildId,
-			channelId: null,
-			messageId: null,
-			surface: 'message_content',
-		});
-	} catch {
-		throw caseTextBlockedError();
-	}
-}
-
 async function findTarget({auth, guildId, userId}: SoverixCaseReader, targetId: UserID): Promise<User> {
 	if (targetId === SYSTEM_USER_ID || targetId === createUserID(DELETED_USER_ID)) throw caseTargetInvalidError();
 	const user = await getUserRepository().findUnique(targetId);
@@ -222,6 +241,8 @@ const DM_TEXTS = {
 	en: {
 		title: (guild: string) => `You got a warning in the community **${guild}**.`,
 		reason: 'Reason',
+		message: 'Your message',
+		quote: 'Quote',
 		timeout: 'Because of your warnings you are timed out there. Length',
 		minute: 'min',
 		hour: 'h',
@@ -230,6 +251,8 @@ const DM_TEXTS = {
 	hu: {
 		title: (guild: string) => `Figyelmeztetést kaptál a(z) **${guild}** közösségben.`,
 		reason: 'Indok',
+		message: 'Az üzeneted',
+		quote: 'Idézet',
 		timeout: 'A figyelmeztetéseid miatt ott ideiglenes korlátozást is kaptál. Hossza',
 		minute: 'perc',
 		hour: 'óra',
@@ -243,14 +266,22 @@ async function writeNotice(
 	target: User,
 	reason: string,
 	outcome: SoverixWordFilterOutcome | null,
+	source: SoverixCaseSource | null,
 ): Promise<string | null> {
 	if (await systemDmsHidden()) return null;
 	const guild = await getGuildRepository().findUnique(guildId);
-	const texts = DM_TEXTS[target.locale?.startsWith('hu') ? 'hu' : 'en'];
+	const language = target.locale?.startsWith('hu') ? 'hu' : 'en';
+	const texts = DM_TEXTS[language];
 	const lines = [
 		texts.title(escapeSoverixAutomationName(guild?.name ?? guildId.toString())),
 		`${texts.reason}: ${escapeSoverixAutomationName(reason)}`,
 	];
+	if (source) {
+		lines.push(`${texts.message}: ${describeSoverixMessageUrl(guildId, source.channelId, source.messageId)}`);
+		if (source.quote) {
+			lines.push(`${texts.quote}: ${escapeSoverixAutomationName(describeSoverixQuote(source.quote, language))}`);
+		}
+	}
 	if (outcome?.timeout === 'applied' && outcome.timeout_minutes) {
 		const {count, unit} = splitSoverixMinutes(outcome.timeout_minutes);
 		lines.push(`${texts.timeout}: ${count} ${texts[unit]}.`);
@@ -265,11 +296,12 @@ async function announceWarning(
 	{reason, counts, notify}: SoverixCaseWarnRequest,
 	row: SoverixCaseRow | null,
 	outcome: SoverixWordFilterOutcome | null,
+	source: SoverixCaseSource | null,
 ): Promise<{row: SoverixCaseRow | null; notified: boolean}> {
 	let message: string | null = null;
 	let queued = false;
 	try {
-		if (notify) message = await writeNotice(guildId, target, reason, outcome);
+		if (notify) message = await writeNotice(guildId, target, reason, outcome, source);
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'Could not write the message about a warning');
 	}
@@ -319,6 +351,31 @@ async function recordAudit(
 	});
 }
 
+/** What the dialog of a warning shows. Who may only warn learns nothing about the earlier warnings, but the timeout. */
+export async function previewSoverixWarning(
+	reader: SoverixCaseReader,
+	targetId: UserID,
+	ref: SoverixCaseMessageRef | null,
+): Promise<SoverixCaseWarnPreview> {
+	const {guildId, access} = reader;
+	await assertCollecting(guildId);
+	if ((await findTarget(reader, targetId)).isBot) throw caseTargetInvalidError();
+	const {escalation} = await getSoverixWordFilter(guildId);
+	const {enabled, warnings: limit, timeout_minutes: minutes} = escalation;
+	const [row, {count}, source] = await Promise.all([
+		caseLog.getGuild(guildId),
+		getSoverixMemberWarnings(guildId, targetId, escalation),
+		ref && previewSoverixCaseSource(reader, targetId, ref),
+	]);
+	const isLast = enabled && count + 1 >= limit;
+	return {
+		reasons: soverixCaseSettings(row).reasons,
+		active: access.view ? {count, limit: enabled ? limit : null, timeout_minutes: minutes} : null,
+		times_out: isLast && (await wouldTimeOutSoverixMember(guildId, targetId, minutes)),
+		message: source && {quote: source.quote},
+	};
+}
+
 /** A warning by hand. When the case cannot be written, everything else still happens. */
 export async function warnSoverixMember(
 	reader: SoverixCaseReader,
@@ -326,12 +383,15 @@ export async function warnSoverixMember(
 	request: SoverixCaseWarnRequest,
 ): Promise<SoverixCaseWarnResponse> {
 	const {guildId, userId, access} = reader;
-	const {reason, counts, notify} = request;
+	const {reason, counts, notify, message} = request;
 	await assertCollecting(guildId);
 	const target = await findTarget(reader, targetId);
 	if (target.isBot) throw caseTargetInvalidError();
 	if (!(await getGuildRepository().getMember(guildId, targetId))) throw new UnknownGuildMemberError();
-	assertTextAllowed(reader, reason);
+	assertSoverixCaseText(reader, reason);
+	const found = message ? await takeSoverixCaseSource(reader, targetId, message) : null;
+	if (message && !found) throw caseMessageUnavailableError();
+	const source = found && {...found, quote: message?.quote ? found.quote : null};
 	const warningId = randomUUID();
 	const row = await recordSoverixCase({
 		guildId,
@@ -343,11 +403,14 @@ export async function warnSoverixMember(
 		counts,
 		warningId: counts ? warningId : null,
 		notice: notify ? 'pending' : 'off',
+		channelId: source?.channelId,
+		messageId: source?.messageId,
+		quote: source?.quote,
 	});
 	const {escalation} = await getSoverixWordFilter(guildId);
 	const outcome = counts ? await countSoverixManualWarning(guildId, targetId, escalation, warningId) : null;
 	await recordAudit(reader, targetId, [{key: AUDIT_KEYS.warned, new_value: row?.case_number ?? 0}], reason);
-	const {row: told, notified} = await announceWarning(reader, target, request, row, outcome);
+	const {row: told, notified} = await announceWarning(reader, target, request, row, outcome, source);
 	// Who may only warn learns nothing about the earlier warnings.
 	const shown = outcome && !access.view ? {...outcome, warnings: null, warning_limit: null} : outcome;
 	return {case: told && (await mapOne(reader, told)), outcome: shown, notified};
@@ -366,7 +429,7 @@ export async function addSoverixCaseNote(
 		(await getGuildRepository().getMember(guildId, targetId)) !== null ||
 		(await caseLog.listNewestOf(guildId, targetId, 'member', Number.MAX_SAFE_INTEGER, 1)).length > 0;
 	if (!isKnown) throw new UnknownGuildMemberError();
-	assertTextAllowed(reader, text);
+	assertSoverixCaseText(reader, text);
 	return await mapOne(
 		reader,
 		await createSoverixCase({guildId, kind: 'note', source: 'moderator', userId: targetId, actorId: userId, text}),
@@ -392,7 +455,7 @@ export async function editSoverixCase(
 	// The words of somebody else, or an automatic case.
 	if (row.actor_id !== userId) await auth.checkPermission(Permissions.MANAGE_GUILD);
 	if (row.text === text) return await mapOne(reader, row);
-	assertTextAllowed(reader, text);
+	assertSoverixCaseText(reader, text);
 	const edited = {...row, text, edited_by: userId, edited_at: new Date()};
 	await caseLog.save(edited);
 	const isNote = row.kind === 'note';
@@ -409,7 +472,7 @@ export async function voidSoverixCase(reader: SoverixCaseReader, caseNumber: num
 	const row = await getOpenCase(reader, caseNumber);
 	if (row.voided_at || !SOVERIX_CASE_VOIDABLE_KINDS.includes(row.kind)) throw caseNotVoidableError();
 	await assertBelowInSoverixCases(auth, guildId, userId, row.user_id);
-	const voided = {...row, voided_by: userId, voided_at: new Date()};
+	const voided = {...row, quote: null, voided_by: userId, voided_at: new Date()};
 	let removed = false;
 	if (row.warning_id) {
 		const {escalation} = await getSoverixWordFilter(guildId);

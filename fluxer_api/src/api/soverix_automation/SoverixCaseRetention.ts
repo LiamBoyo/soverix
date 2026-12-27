@@ -5,6 +5,7 @@ import {Logger} from '@app/api/Logger';
 import {
 	soverixCaseRepository as caseLog,
 	type SoverixCaseGuildRow,
+	soverixCaseQuote,
 	soverixCaseSettings,
 } from '@app/api/soverix_automation/SoverixCaseRepository';
 import {clearSoverixWarnings} from '@app/api/soverix_automation/SoverixWordFilterWarnings';
@@ -77,6 +78,8 @@ export async function exportSoverixCases(userId: UserID): Promise<Array<Record<s
 		source: row.source,
 		rule: row.rule,
 		channel_id: row.channel_id?.toString() ?? null,
+		message_id: row.message_id?.toString() ?? null,
+		quote: soverixCaseQuote(row),
 		text: row.text,
 		amount: row.amount,
 		until: row.until?.toISOString() ?? null,

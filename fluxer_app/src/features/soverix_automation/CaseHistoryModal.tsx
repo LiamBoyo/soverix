@@ -6,12 +6,16 @@ import styles from '@app/features/soverix_automation/Automation.module.css';
 import {AutomationApi} from '@app/features/soverix_automation/AutomationApi';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
-import {caseNoteModal, caseWarnModal} from '@app/features/soverix_automation/CaseForms';
+import {caseNoteModal} from '@app/features/soverix_automation/CaseForms';
 import {CaseList} from '@app/features/soverix_automation/CaseList';
+import {caseWarnModal} from '@app/features/soverix_automation/CaseWarnModal';
+import {warningLines, warningsResetModal} from '@app/features/soverix_automation/WordFilterWarningsReset';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
+import {modal} from '@app/features/ui/commands/ModalCommands';
 import {SOVERIX_CASE_KINDS} from '@fluxer/constants/src/SoverixCaseConstants';
 import type {SoverixCaseSummary} from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
+import type {SoverixWordFilterMemberWarnings} from '@fluxer/schema/src/domains/guild/SoverixWordFilterSchemas';
 import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -30,6 +34,7 @@ export const CaseHistoryModal: React.FC<CaseHistoryModalProps> = observer(({guil
 	useLingui();
 	const access = useCaseAccess(guildId);
 	const [summary, setSummary] = useState<SoverixCaseSummary | null>(null);
+	const [warnings, setWarnings] = useState<SoverixWordFilterMemberWarnings | null>(null);
 	const [version, setVersion] = useState(0);
 	const reload = () => setVersion((current) => current + 1);
 	const [summaryVersion, setSummaryVersion] = useState(0);
@@ -39,6 +44,10 @@ export const CaseHistoryModal: React.FC<CaseHistoryModalProps> = observer(({guil
 			(loaded) => active && setSummary(loaded),
 			// The list below tells what is wrong.
 			() => active && setSummary(null),
+		);
+		AutomationApi.memberWarnings(guildId, userId).then(
+			(loaded) => active && setWarnings(loaded),
+			() => active && setWarnings(null),
 		);
 		return () => {
 			active = false;
@@ -62,6 +71,35 @@ export const CaseHistoryModal: React.FC<CaseHistoryModalProps> = observer(({guil
 					{counts.length > 0 && (
 						<div className={styles.muted} data-flx="soverix-automation.case-history-modal.summary">
 							{counts.join(' · ')}
+						</div>
+					)}
+					{warnings && warnings.count > 0 && (
+						<div className={styles.notice} data-flx="soverix-automation.case-history-modal.active">
+							<div data-flx="soverix-automation.case-history-modal.active-text">
+								<strong data-flx="soverix-automation.case-history-modal.active-title">
+									{automationText('wordsWarnings')}
+								</strong>
+								{warningLines(warnings).map((line) => (
+									<div key={line} data-flx="soverix-automation.case-history-modal.active-line">
+										{line}
+									</div>
+								))}
+							</div>
+							{access?.manage && (
+								<Button
+									variant="secondary"
+									small
+									fitContent
+									onClick={() =>
+										ModalCommands.push(
+											modal(() => warningsResetModal({guildId, userId, name, warnings, onReset: reload})),
+										)
+									}
+									data-flx="soverix-automation.case-history-modal.reset"
+								>
+									{automationText('wordsReset')}
+								</Button>
+							)}
 						</div>
 					)}
 					{access && !access.enabled && (
