@@ -13,10 +13,10 @@ import {
 	formatNoticeTimeUtc,
 	isPermanentSuspensionEnd,
 } from '@app/api/enforcement/NoticeDates';
-import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {getLegalUrls} from '@app/api/instance/LegalUrls';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import type {User} from '@app/api/models/User';
+import {resolveAppealsEmail, resolveSoverixAppealsFormUrl} from '@app/api/soverix_appeals/SoverixAppealContact';
 import {isAccountClosed} from '@app/api/user/UserHelpers';
 import {
 	ENFORCEMENT_APPEAL_WINDOW_DAYS,
@@ -116,12 +116,14 @@ function appealOf(ctx: NoticeContext, from: Date | null, accountHasEmail: boolea
 	if (!ctx.appealsEmail) {
 		return null;
 	}
+	const formUrl = resolveSoverixAppealsFormUrl();
 	return {
 		email: ctx.appealsEmail,
 		deadline: from
 			? formatNoticeDate(new Date(from.getTime() + ms(`${ENFORCEMENT_APPEAL_WINDOW_DAYS} days`)), ctx.locale)
 			: null,
 		account_has_email: accountHasEmail,
+		...(formUrl ? {soverix_form_url: formUrl} : {}),
 	};
 }
 
@@ -439,7 +441,7 @@ function noticeContext(locale: string | null): NoticeContext {
 	return {
 		locale,
 		hosted: !Config.instance.selfHosted,
-		appealsEmail: resolveContactEmails().appealsEmail,
+		appealsEmail: resolveAppealsEmail(),
 		productName: getInstanceProductName(),
 	};
 }

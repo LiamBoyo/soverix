@@ -6,6 +6,7 @@ import {describeRule} from '@app/api/enforcement/EnforcementNotice';
 import {formatNoticeTimeUtc} from '@app/api/enforcement/NoticeDates';
 import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
+import {resolveSoverixAppealsEmail} from '@app/api/soverix_appeals/SoverixAppealContact';
 import {ENFORCEMENT_RULES, enforcementReasonOf} from '@fluxer/constants/src/EnforcementReasons';
 import {IpBannedError} from '@fluxer/errors/src/domains/moderation/IpBannedError';
 
@@ -24,14 +25,15 @@ function shownReason(reasonCode: number | null, locale: string) {
 
 export function createNetworkBlockError(block: NetworkBlock, locale: string): IpBannedError {
 	const contacts = resolveContactEmails();
+	const soverixEmail = resolveSoverixAppealsEmail();
 	const reason = shownReason(block.reasonCode, locale);
 	return new IpBannedError({
 		ipAddress: block.ipAddress,
 		kind: block.kind,
 		expiresAt: block.expiresAt,
 		expiresAtText: block.expiresAt ? formatNoticeTimeUtc(block.expiresAt, locale) : null,
-		appealEmail: reason ? contacts.appealsEmail : contacts.supportEmail,
-		appealsSupported: !Config.instance.selfHosted,
+		appealEmail: (reason ? contacts.appealsEmail : contacts.supportEmail) ?? soverixEmail,
+		appealsSupported: !Config.instance.selfHosted || soverixEmail !== null,
 		reason,
 		productName: getInstanceProductName(),
 		listedNetwork: block.listed,

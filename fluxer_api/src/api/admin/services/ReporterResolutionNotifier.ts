@@ -5,17 +5,18 @@ import {trySendAdminNotification} from '@app/api/admin/services/AdminNotificatio
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {listActiveFeatureLimits} from '@app/api/enforcement/FeatureLimitState';
-import {resolveContactEmails} from '@app/api/instance/ContactEmails';
 import {getInstanceProductName} from '@app/api/instance/ProductName';
 import {Logger} from '@app/api/Logger';
 import {getEnforcementDecisionRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {type IARSubmission, ReportType} from '@app/api/report/ReportModels';
+import {resolveAppealsEmail, usesSoverixAppealsEmail} from '@app/api/soverix_appeals/SoverixAppealContact';
 import {type SystemDmDeps, systemDmBody, trySendSystemDm} from '@app/api/user/services/SystemDmMessage';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import type {ReportItemOutcome} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {emailLinkUrls, renderEmailTemplateText, reportResolvedSlots} from '@pkgs/email/src/EmailService';
 import type {ReportReference} from '@pkgs/email/src/email_i18n/EmailI18nTypes';
+import {soverixReportNote} from '@pkgs/email/src/SoverixReportNote';
 
 interface ReporterResolutionNotifierDeps {
 	apiContext: ApiContext;
@@ -197,12 +198,18 @@ export class ReporterResolutionNotifier {
 			return false;
 		}
 		const reportId = report.reportId.toString();
+		const variables = {...reportReference(report), outcome, appeals_email: resolveAppealsEmail()};
 		const text = renderEmailTemplateText(
 			'report_resolved',
 			reporter.locale,
-			{...reportReference(report), outcome, appeals_email: resolveContactEmails().appealsEmail},
+			variables,
 			getInstanceProductName(),
-			(template) => reportResolvedSlots(template, reportId, comment),
+			(template) => ({
+				...reportResolvedSlots(template, reportId, comment),
+				...(usesSoverixAppealsEmail()
+					? soverixReportNote('report_resolved', reporter.locale, template, variables, getInstanceProductName())
+					: {}),
+			}),
 			{
 				format: 'markdown',
 				urls: emailLinkUrls({appBaseUrl: Config.endpoints.webApp, marketingBaseUrl: Config.endpoints.marketing}),

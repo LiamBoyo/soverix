@@ -76,6 +76,7 @@ import {ReadStateRequestService} from '@app/api/read_state/ReadStateRequestServi
 import {ReadStateService} from '@app/api/read_state/ReadStateService';
 import {ReportRepository} from '@app/api/report/ReportRepository';
 import {getGuildSearchService} from '@app/api/SearchFactory';
+import {resolveSoverixAppealsEmail} from '@app/api/soverix_appeals/SoverixAppealContact';
 import {ThemeService} from '@app/api/theme/ThemeService';
 import {EntranceSoundPlayService} from '@app/api/user/entrance_sound/EntranceSoundPlayService';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
@@ -215,6 +216,7 @@ function createEmailServiceForConfig(
 		appBaseUrl: emailConfigSource.appBaseUrl,
 		apiBaseUrl: Config.endpoints.apiPublic,
 		appealsEmail: contactEmails.appealsEmail,
+		soverixAppealsEmail: resolveSoverixAppealsEmail(),
 		privacyEmail: contactEmails.privacyEmail,
 		safetyEmail: contactEmails.safetyEmail,
 		supportEmail: contactEmails.supportEmail,

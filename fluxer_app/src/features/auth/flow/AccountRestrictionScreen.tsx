@@ -19,6 +19,7 @@ import {BACK_TO_SIGN_IN_DESCRIPTOR, TRY_AGAIN_DESCRIPTOR} from '@app/features/i1
 import {getLocaleDirection} from '@app/features/i18n/utils/LocaleDirection';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
+import {SoverixAppealOptions} from '@app/features/soverix_appeals/SoverixAppealOptions';
 import {Button} from '@app/features/ui/button/Button';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -287,12 +288,22 @@ function NoticeView({
 					heading={i18n._(HOW_TO_APPEAL_DESCRIPTOR)}
 					data-flx="auth.flow.account-restriction-screen.notice-view.section--4"
 				>
-					<p className={styles.text} data-flx="auth.flow.account-restriction-screen.notice.appeal">
-						<AppealSentence
-							appeal={notice.appeal}
-							data-flx="auth.flow.account-restriction-screen.notice-view.appeal-sentence"
+					{notice.appeal.soverix_form_url ? (
+						<SoverixAppealOptions
+							email={notice.appeal.email}
+							formUrl={notice.appeal.soverix_form_url}
+							deadline={notice.appeal.deadline}
+							hasDecisionId={notice.decision_id != null}
+							data-flx="auth.flow.account-restriction-screen.notice-view.soverix-appeal-options"
 						/>
-					</p>
+					) : (
+						<p className={styles.text} data-flx="auth.flow.account-restriction-screen.notice.appeal">
+							<AppealSentence
+								appeal={notice.appeal}
+								data-flx="auth.flow.account-restriction-screen.notice-view.appeal-sentence"
+							/>
+						</p>
+					)}
 					<Lines
 						lines={notice.redress}
 						className={styles.fineText}

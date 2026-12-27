@@ -8,6 +8,8 @@ export interface EmailConfig {
 	appBaseUrl: string;
 	apiBaseUrl: string;
 	appealsEmail: string | null;
+	/** Named in the report emails when appealsEmail is not set. Never a reply address. */
+	soverixAppealsEmail?: string | null;
 	privacyEmail: string | null;
 	safetyEmail: string | null;
 	supportEmail: string | null;

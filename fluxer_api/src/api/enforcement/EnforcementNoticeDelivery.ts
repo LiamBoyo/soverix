@@ -97,6 +97,7 @@ function renderNotice(
 	variables: EmailTemplateVariables['enforcement_notice'],
 	locale: string | null,
 	format: NoticeFormat,
+	takesReplies = true,
 ): string | null {
 	return renderEmailTemplateText(
 		'enforcement_notice',
@@ -107,7 +108,7 @@ function renderNotice(
 		{
 			format: format === 'system_dm' ? 'markdown' : 'plain',
 			urls: noticeLinkUrls(),
-			reply: format === 'email' ? 'yes' : 'no',
+			reply: format === 'email' && takesReplies ? 'yes' : 'no',
 		},
 	);
 }
@@ -145,7 +146,8 @@ export class EnforcementNoticeDelivery {
 		networksBlockedUntil: Date | null,
 	): Promise<EnforcementNoticeRecord | null> {
 		const recipient = await this.findRecipient(decision);
-		const email = (await getInstanceConfigRepository().getEffectiveEmailConfig()).enabled ? recipient?.email : null;
+		const emailConfig = await getInstanceConfigRepository().getEffectiveEmailConfig();
+		const email = emailConfig.enabled ? recipient?.email : null;
 		const systemDm = sendsSystemDm(decision) && !(await systemDmsHidden());
 		if (!recipient || (!email && !systemDm)) {
 			return {status: 'undelivered', channels: new Set(), locale: recipient?.locale ?? null, text: null, sentAt: null};
@@ -162,7 +164,8 @@ export class EnforcementNoticeDelivery {
 			recipient.locale,
 		);
 		const variables = noticeVariables(decision, notice, 'email', recipient.locale);
-		const rendered = renderNotice(variables, recipient.locale, 'email');
+		const takesReplies = !Config.instance.selfHosted || Boolean(emailConfig.replyToEmail);
+		const rendered = renderNotice(variables, recipient.locale, 'email', takesReplies);
 		const dmText = renderNoticeText(decision, notice, recipient.locale);
 		if (rendered === null || dmText === null) {
 			Logger.error({decisionId: decision.decision_id.toString()}, 'Failed to render an enforcement notice');

@@ -33,6 +33,7 @@ export const EnforcementNotice = z.object({
 			email: z.string().describe('Address that takes appeals'),
 			deadline: z.string().nullable().describe('Last day to appeal, already formatted for the reader'),
 			account_has_email: z.boolean().describe('Whether the account has an email address to write from'),
+			soverix_form_url: z.string().nullable().optional().describe('Form that takes appeals as well'),
 		})
 		.nullable()
 		.describe('How to appeal, null when the instance offers no appeal route'),

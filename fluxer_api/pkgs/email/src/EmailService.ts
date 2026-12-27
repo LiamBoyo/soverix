@@ -37,6 +37,7 @@ import type {
 	PlutoniumPurchaseTerms,
 } from '@pkgs/email/src/IEmailService';
 import {isEmailDelivered} from '@pkgs/email/src/IEmailService';
+import {soverixReportNote} from '@pkgs/email/src/SoverixReportNote';
 import {ms} from 'itty-time';
 
 const PAYMENT_DISPUTE_REVIEW_LOCALE = 'en-US';
@@ -617,22 +618,34 @@ export class EmailService implements IEmailService {
 			return this.sendTemplatedEmail(email, 'enforcement_ended', locale, variables, {slots: enforcementEndedSlots});
 		},
 		report_resolved: async (email, {reportId, publicComment, outcome, reference}, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'report_resolved',
-				locale,
-				{...reference, outcome, appeals_email: this.config.appealsEmail},
-				{slots: (template) => reportResolvedSlots(template, reportId, publicComment)},
-			);
+			const variables = {
+				...reference,
+				outcome,
+				appeals_email: this.config.appealsEmail ?? this.config.soverixAppealsEmail ?? null,
+			};
+			return this.sendTemplatedEmail(email, 'report_resolved', locale, variables, {
+				slots: (template) => ({
+					...reportResolvedSlots(template, reportId, publicComment),
+					...(!this.config.appealsEmail && this.config.soverixAppealsEmail
+						? soverixReportNote('report_resolved', locale, template, variables, this.config.productName)
+						: {}),
+				}),
+			});
 		},
 		dsa_report_resolved: async (email, {reportId, publicComment, outcome, reference}, locale) => {
-			return this.sendTemplatedEmail(
-				email,
-				'dsa_report_resolved',
-				locale,
-				{...reference, outcome, appeals_email: this.config.appealsEmail},
-				{slots: (template) => reportResolvedSlots(template, reportId, publicComment)},
-			);
+			const variables = {
+				...reference,
+				outcome,
+				appeals_email: this.config.appealsEmail ?? this.config.soverixAppealsEmail ?? null,
+			};
+			return this.sendTemplatedEmail(email, 'dsa_report_resolved', locale, variables, {
+				slots: (template) => ({
+					...reportResolvedSlots(template, reportId, publicComment),
+					...(!this.config.appealsEmail && this.config.soverixAppealsEmail
+						? soverixReportNote('dsa_report_resolved', locale, template, variables, this.config.productName)
+						: {}),
+				}),
+			});
 		},
 		report_received: async (email, {reportId, targetKind}, locale) => {
 			return this.sendTemplatedEmail(
