@@ -3,6 +3,7 @@
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import type {AccountEntryResult} from '@app/features/auth/commands/AccountEntryCommands';
 import * as AccountEntryCommands from '@app/features/auth/commands/AccountEntryCommands';
+import {showAccountRestriction} from '@app/features/auth/commands/AuthenticationCommands';
 import {AgeBlockedNotice} from '@app/features/auth/components/AgeBlockedNotice';
 import loginStyles from '@app/features/auth/components/pages/LoginPage.module.css';
 import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
@@ -176,6 +177,7 @@ export function AuthIdentifierFirstStep({
 			try {
 				await work();
 			} catch (caught) {
+				if (showAccountRestriction(caught)) return;
 				setError(getAuthErrorMessage(caught, i18n));
 			} finally {
 				setSubmitting(false);
