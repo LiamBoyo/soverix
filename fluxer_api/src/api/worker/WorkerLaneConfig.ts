@@ -85,6 +85,7 @@ const LANE_CONFIG = {
 			'savedMessageIndex',
 			'soverixAutomationTick',
 			'soverixAutoRoleTick',
+			'soverixCaseNotice',
 			'soverixCasePurge',
 			'soverixGuildTagSync',
 			'soverixProtectionLog',

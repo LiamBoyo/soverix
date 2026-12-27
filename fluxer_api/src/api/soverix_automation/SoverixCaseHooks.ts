@@ -7,7 +7,7 @@ import {Logger} from '@app/api/Logger';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {soverixCaseRepository as caseLog, type SoverixCaseRow} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
-import type {SoverixCaseKind, SoverixCaseSource} from '@fluxer/constants/src/SoverixCaseConstants';
+import type {SoverixCaseKind, SoverixCaseNotice, SoverixCaseSource} from '@fluxer/constants/src/SoverixCaseConstants';
 
 /*
  * Every kick, ban and timeout goes through the audit log of upstream, whoever does it and however. That is where they
@@ -36,6 +36,7 @@ export interface NewSoverixCase {
 	until?: Date | null;
 	counts?: boolean;
 	warningId?: string | null;
+	notice?: SoverixCaseNotice | null;
 }
 
 /** Whether the community collects cases right now. */
@@ -61,6 +62,7 @@ export async function createSoverixCase(input: NewSoverixCase): Promise<SoverixC
 		until: input.until ?? null,
 		counts: input.counts ?? false,
 		warning_id: input.warningId ?? null,
+		notice: input.notice ?? null,
 		created_at: new Date(),
 		edited_by: null,
 		edited_at: null,

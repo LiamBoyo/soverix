@@ -334,9 +334,9 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							<AutomationCard
 								module="cases"
 								enabled={cases.draft?.enabled ?? false}
-								channelName={null}
+								channelName={links.find((channel) => channel.id === cases.draft?.log_channel_id)?.name ?? null}
 								unsaved={cases.changed}
-								attention={false}
+								attention={Boolean(cases.saved?.enabled && cases.saved.warnings.includes('log_missing'))}
 								focused={lastOpen === 'cases'}
 								onOpen={() => show('cases')}
 								data-flx="soverix-automation.automation-settings-tab.cases-card"
@@ -393,6 +393,7 @@ const AutomationSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 						<CaseSettingsEditor
 							guildId={guildId}
 							state={cases}
+							targets={targets}
 							disabled={saving}
 							data-flx="soverix-automation.automation-settings-tab.cases"
 						/>

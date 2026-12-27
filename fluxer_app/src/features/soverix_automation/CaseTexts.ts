@@ -32,6 +32,14 @@ export const CASE_TEXTS = {
 		en: 'Only those who can void cases may choose a shorter time.',
 		hu: 'Rövidebb időt csak az választhat, aki eseteket is érvényteleníthet.',
 	},
+	casesLogNote: {
+		en: 'The Soverix system account writes here when a moderator gives a warning or voids one: who, whom, why, and whether the member was notified.',
+		hu: 'A Soverix rendszerfiók ide írja ki, ha egy moderátor figyelmeztetést ad vagy érvénytelenít: ki, kit, miért, és hogy a tag megkapta-e az értesítést.',
+	},
+	casesWarn_log_public: {
+		en: 'Everyone can read the log channel, because @everyone may view it. The reason and the name of the moderator are left out.',
+		hu: 'A naplócsatornát mindenki olvashatja, mert az @everyone megtekintheti. Az indok és a moderátor neve ezért kimarad belőle.',
+	},
 	casesAccess: {en: 'Access', hu: 'Hozzáférés'},
 	casesAccessNote: {
 		en: 'The owner and everyone with the administrator permission can always do everything here. You can only add or remove roles below your own.',
@@ -93,6 +101,15 @@ export const CASE_TEXTS = {
 		en: 'It does not count towards the automatic timeout.',
 		hu: 'Az automatikus korlátozásba nem számít bele.',
 	},
+	casesNotice: {en: 'Notification:', hu: 'Értesítés:'},
+	casesNotice_pending: {en: 'on its way', hu: 'küldés alatt'},
+	casesNotice_sent: {en: 'the member received it', hu: 'a tag megkapta'},
+	casesNotice_failed: {en: 'it could not be sent', hu: 'nem sikerült elküldeni'},
+	casesNotice_unknown: {
+		en: 'sending was interrupted, it may not have arrived',
+		hu: 'a küldés megszakadt, lehet, hogy nem érkezett meg',
+	},
+	casesNotice_off: {en: 'turned off', hu: 'kikapcsolva'},
 	casesEditedBy: {en: 'Edited:', hu: 'Módosította:'},
 	casesVoidedBy: {en: 'Voided:', hu: 'Érvénytelenítette:'},
 	casesKind_warning: {en: 'Warning', hu: 'Figyelmeztetés'},
@@ -119,6 +136,15 @@ export const CASE_TEXTS = {
 	casesWarnCountsNote: {
 		en: 'It counts together with the warnings of the word filter and the message protection.',
 		hu: 'A szófigyelő és az üzenetvédelem figyelmeztetéseivel együtt számít.',
+	},
+	casesWarnNotify: {en: 'Notify the member', hu: 'A tag értesítése'},
+	casesWarnSilentNote: {
+		en: 'The member gets no message. The warning is still part of their data export, and an automatic timeout is visible to them.',
+		hu: 'A tag nem kap üzenetet. A figyelmeztetés az adatexportjában így is benne van, és az automatikus korlátozást is észreveszi.',
+	},
+	casesWarnSilentCounts: {
+		en: 'The member does not know about this warning, but it counts towards the timeout.',
+		hu: 'A tag nem tud erről a figyelmeztetésről, de beleszámít a korlátozásba.',
 	},
 	casesWarnDone: {en: 'Warning given.', hu: 'A figyelmeztetés kiadva.'},
 	casesWarnTimedOut: {
@@ -191,6 +217,11 @@ export const CASE_TEXTS = {
 		en: 'The case log keeps cases for {length}',
 		hu: 'Az esetek megőrzési ideje ez lett: {length}',
 	},
+	audit_cases_log_channel: {
+		en: 'Set the case log channel to {channel}',
+		hu: 'Az eset-napló naplócsatornája ez lett: {channel}',
+	},
+	audit_cases_log_none: {en: 'Removed the case log channel', hu: 'Törölte az eset-napló naplócsatornáját'},
 	audit_cases_warn_added: {
 		en: 'Allowed {role} to give warnings',
 		hu: 'Kézi figyelmeztetést adhat ez a rang: {role}',

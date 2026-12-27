@@ -5,7 +5,6 @@ import {createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import {Logger} from '@app/api/Logger';
-import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildAuditLogService, getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {assertSoverixAutomationEnabled} from '@app/api/soverix_automation/SoverixAutomationService';
@@ -25,6 +24,7 @@ import {
 	caseUnknownError,
 } from '@app/api/soverix_automation/SoverixCaseErrors';
 import {createSoverixCase, isSoverixCaseLogOn, recordSoverixCase} from '@app/api/soverix_automation/SoverixCaseHooks';
+import {queueSoverixCaseNotice} from '@app/api/soverix_automation/SoverixCaseNotice';
 import {
 	soverixCaseRepository as caseLog,
 	type SoverixCaseRow,
@@ -122,6 +122,7 @@ export async function mapSoverixCases(
 			amount: row.amount,
 			until: row.until?.toISOString() ?? null,
 			counts: row.counts,
+			notice: row.notice ?? null,
 			created_at: row.created_at.toISOString(),
 			edited:
 				row.edited_by !== null && row.edited_at ? {by: person(row.edited_by), at: row.edited_at.toISOString()} : null,
@@ -236,31 +237,70 @@ const DM_TEXTS = {
 	},
 } as const;
 
-/** Tells the member. Never who gave the warning. Never throws: the warning is given already. */
-async function notify(
+/** What the member reads. Never who gave the warning. Null: nobody can get a message of Soverix here. */
+async function writeNotice(
 	guildId: GuildID,
 	target: User,
 	reason: string,
 	outcome: SoverixWordFilterOutcome | null,
-): Promise<boolean> {
-	try {
-		if (await systemDmsHidden()) return false;
-		const guild = await getGuildRepository().findUnique(guildId);
-		const texts = DM_TEXTS[target.locale?.startsWith('hu') ? 'hu' : 'en'];
-		const lines = [
-			texts.title(escapeSoverixAutomationName(guild?.name ?? guildId.toString())),
-			`${texts.reason}: ${escapeSoverixAutomationName(reason)}`,
-		];
-		if (outcome?.timeout === 'applied' && outcome.timeout_minutes) {
-			const {count, unit} = splitSoverixMinutes(outcome.timeout_minutes);
-			lines.push(`${texts.timeout}: ${count} ${texts[unit]}.`);
-		}
-		await getWorkerService().addJob('sendSystemDm', {content: lines.join('\n'), user_ids: [target.id.toString()]});
-		return true;
-	} catch (error) {
-		Logger.error({error, guildId: guildId.toString()}, 'Could not tell a member about a warning');
-		return false;
+): Promise<string | null> {
+	if (await systemDmsHidden()) return null;
+	const guild = await getGuildRepository().findUnique(guildId);
+	const texts = DM_TEXTS[target.locale?.startsWith('hu') ? 'hu' : 'en'];
+	const lines = [
+		texts.title(escapeSoverixAutomationName(guild?.name ?? guildId.toString())),
+		`${texts.reason}: ${escapeSoverixAutomationName(reason)}`,
+	];
+	if (outcome?.timeout === 'applied' && outcome.timeout_minutes) {
+		const {count, unit} = splitSoverixMinutes(outcome.timeout_minutes);
+		lines.push(`${texts.timeout}: ${count} ${texts[unit]}.`);
 	}
+	return lines.join('\n');
+}
+
+/** The worker tells the member, then writes the log. Never throws: the warning is given already. */
+async function announceWarning(
+	{guildId, userId}: SoverixCaseReader,
+	target: User,
+	{reason, counts, notify}: SoverixCaseWarnRequest,
+	row: SoverixCaseRow | null,
+	outcome: SoverixWordFilterOutcome | null,
+): Promise<{row: SoverixCaseRow | null; notified: boolean}> {
+	let message: string | null = null;
+	let queued = false;
+	try {
+		if (notify) message = await writeNotice(guildId, target, reason, outcome);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Could not write the message about a warning');
+	}
+	const expected = message === null ? 'failed' : 'pending';
+	const notice = notify ? expected : 'off';
+	try {
+		await queueSoverixCaseNotice({
+			event: 'warned',
+			guild_id: guildId.toString(),
+			user_id: target.id.toString(),
+			actor_id: userId.toString(),
+			case_number: row?.case_number ?? null,
+			reason,
+			counts,
+			outcome,
+			message,
+			notice,
+		});
+		queued = true;
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Could not queue the message about a warning');
+	}
+	const notified = queued && message !== null;
+	if (!row || !notify || notified) return {row, notified};
+	const failed: SoverixCaseRow = {...row, notice: 'failed'};
+	try {
+		await caseLog.save(failed);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Could not store that a member was not told about a warning');
+	}
+	return {row: failed, notified};
 }
 
 async function recordAudit(
@@ -283,9 +323,10 @@ async function recordAudit(
 export async function warnSoverixMember(
 	reader: SoverixCaseReader,
 	targetId: UserID,
-	{reason, counts}: SoverixCaseWarnRequest,
+	request: SoverixCaseWarnRequest,
 ): Promise<SoverixCaseWarnResponse> {
 	const {guildId, userId, access} = reader;
+	const {reason, counts, notify} = request;
 	await assertCollecting(guildId);
 	const target = await findTarget(reader, targetId);
 	if (target.isBot) throw caseTargetInvalidError();
@@ -301,14 +342,15 @@ export async function warnSoverixMember(
 		text: reason,
 		counts,
 		warningId: counts ? warningId : null,
+		notice: notify ? 'pending' : 'off',
 	});
 	const {escalation} = await getSoverixWordFilter(guildId);
 	const outcome = counts ? await countSoverixManualWarning(guildId, targetId, escalation, warningId) : null;
 	await recordAudit(reader, targetId, [{key: AUDIT_KEYS.warned, new_value: row?.case_number ?? 0}], reason);
-	const notified = await notify(guildId, target, reason, outcome);
+	const {row: told, notified} = await announceWarning(reader, target, request, row, outcome);
 	// Who may only warn learns nothing about the earlier warnings.
 	const shown = outcome && !access.view ? {...outcome, warnings: null, warning_limit: null} : outcome;
-	return {case: row && (await mapOne(reader, row)), outcome: shown, notified};
+	return {case: told && (await mapOne(reader, told)), outcome: shown, notified};
 }
 
 /** For a member, or for somebody who left and has a history here. */
@@ -375,5 +417,23 @@ export async function voidSoverixCase(reader: SoverixCaseReader, caseNumber: num
 	}
 	await caseLog.save(voided);
 	await recordAudit(reader, row.user_id, [{key: AUDIT_KEYS.voided, new_value: caseNumber}]);
+	if (row.kind === 'warning' && row.source === 'moderator') {
+		try {
+			await queueSoverixCaseNotice({
+				event: 'voided',
+				guild_id: guildId.toString(),
+				user_id: row.user_id.toString(),
+				actor_id: userId.toString(),
+				case_number: caseNumber,
+				reason: row.text ?? '',
+				counts: row.counts,
+				outcome: null,
+				message: null,
+				notice: null,
+			});
+		} catch (error) {
+			Logger.warn({error, guildId: guildId.toString()}, 'Could not queue the log entry of a voided warning');
+		}
+	}
 	return {case: await mapOne(reader, voided), warning_removed: removed};
 }

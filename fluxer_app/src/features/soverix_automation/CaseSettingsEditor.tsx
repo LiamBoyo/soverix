@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
 import styles from '@app/features/soverix_automation/Automation.module.css';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
+import type {LinkableChannel} from '@app/features/soverix_automation/AutomationText';
 import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
 import {CaseList} from '@app/features/soverix_automation/CaseList';
 import type {CaseSettingsState} from '@app/features/soverix_automation/UseCaseSettings';
@@ -47,10 +49,12 @@ export function findCaseLeaks(
 interface CaseSettingsEditorProps {
 	guildId: string;
 	state: CaseSettingsState;
+	/** Channels that can hold the log. */
+	targets: ReadonlyArray<LinkableChannel>;
 	disabled: boolean;
 }
 
-export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({guildId, state, disabled}) => {
+export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({guildId, state, targets, disabled}) => {
 	useLingui();
 	const reader = useCaseAccess(guildId);
 	const {saved, draft, loadError, change} = state;
@@ -109,6 +113,32 @@ export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({
 					{automationText('casesRetentionShorter')}
 				</div>
 			)}
+			{/* The warnings are about the saved settings. */}
+			{draft.log_channel_id === saved.log_channel_id &&
+				saved.warnings.map((warning) => (
+					<div
+						key={warning}
+						className={styles.notice}
+						role="status"
+						data-flx="soverix-automation.case-settings-editor.warning"
+					>
+						{automationText(warning === 'log_public' ? 'casesWarn_log_public' : 'wordsWarn_log_missing')}
+					</div>
+				))}
+			<Combobox<string | null>
+				label={automationText('wordsLog')}
+				value={draft.log_channel_id}
+				options={targets.map(({id, name}) => ({value: id as string | null, label: name}))}
+				onChange={(log_channel_id) => change({log_channel_id})}
+				placeholder={automationText('chooseChannel')}
+				renderOption={renderChannelOption}
+				isClearable
+				disabled={disabled}
+				data-flx="soverix-automation.case-settings-editor.log-channel"
+			/>
+			<div className={styles.muted} data-flx="soverix-automation.case-settings-editor.log-note">
+				{automationText('casesLogNote')}
+			</div>
 			<div className={styles.test} data-flx="soverix-automation.case-settings-editor.access">
 				<h3 className={styles.cardTitle} data-flx="soverix-automation.case-settings-editor.access-title">
 					{automationText('casesAccess')}

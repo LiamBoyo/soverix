@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {randomUUID} from 'node:crypto';
-import {type ChannelID, createMessageID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createMessageID, type GuildID, type MessageID, type UserID} from '@app/api/BrandedTypes';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
@@ -56,6 +56,8 @@ interface RenderedMessage {
 
 interface ReadyMessage extends RenderedMessage {
 	channel: Channel;
+	/** Only for a message that may be tried again. */
+	messageId?: MessageID;
 }
 
 /** Fills in the text for this user. Throws when the result is blocked by the phrase bans. */
@@ -88,7 +90,7 @@ export function renderSoverixAutomationMessage(
 export async function sendSoverixAutomationMessage(channelService: ChannelService, message: ReadyMessage) {
 	return await channelService.messages.send.sendSystemMessage({
 		channel: message.channel,
-		messageId: createMessageID(await getSnowflakeService().generateForChannel(message.channel.id)),
+		messageId: message.messageId ?? createMessageID(await getSnowflakeService().generateForChannel(message.channel.id)),
 		authorId: SYSTEM_USER_ID,
 		type: MessageTypes.DEFAULT,
 		content: message.content,

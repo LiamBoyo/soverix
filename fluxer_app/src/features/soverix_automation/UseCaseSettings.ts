@@ -23,9 +23,10 @@ export interface CaseSettingsState {
 	save: () => Promise<void>;
 }
 
-const toBody = ({enabled, retention_days, access, reset_access = []}: CaseSettingsDraft) => ({
+const toBody = ({enabled, retention_days, log_channel_id, access, reset_access = []}: CaseSettingsDraft) => ({
 	enabled,
 	retention_days,
+	log_channel_id,
 	access: {warn: [...access.warn].sort(), view: [...access.view].sort(), manage: [...access.manage].sort()},
 	reset_access: [...reset_access].sort(),
 });

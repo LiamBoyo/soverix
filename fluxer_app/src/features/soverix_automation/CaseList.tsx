@@ -63,6 +63,7 @@ function caseLines(entry: SoverixCase): Array<string> {
 			: line(isReset ? 'casesCleared' : 'casesLength', isReset ? `${amount}` : durationText(amount))),
 		...line('casesUntil', until && getFormattedDateTime(until)),
 		...(kind === 'warning' && !entry.counts ? [automationText('casesNotCounted')] : []),
+		...line('casesNotice', entry.notice && automationText(`casesNotice_${entry.notice}`)),
 		...(entry.edited ? line('casesEditedBy', by(entry.edited)) : []),
 		...(entry.voided ? line('casesVoidedBy', by(entry.voided)) : []),
 	];

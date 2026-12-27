@@ -32,6 +32,13 @@ export type SoverixCaseSource = (typeof SOVERIX_CASE_SOURCES)[number];
 /** The rule of a timeout that several warnings brought. */
 export const SOVERIX_CASE_ESCALATION_RULE = 'escalation';
 
+/**
+ * What became of the message to the member about a warning by hand. pending: the worker has not sent it yet. unknown:
+ * the worker was interrupted while it was sending, and it never sends twice. off: the moderator did not want one.
+ */
+export const SOVERIX_CASE_NOTICES = ['pending', 'sent', 'failed', 'unknown', 'off'] as const;
+export type SoverixCaseNotice = (typeof SOVERIX_CASE_NOTICES)[number];
+
 /** In days. Notes are kept as long as everything else. */
 export const SOVERIX_CASE_RETENTION_DAYS = [90, 180, 365] as const;
 export type SoverixCaseRetentionDays = (typeof SOVERIX_CASE_RETENTION_DAYS)[number];
@@ -70,12 +77,13 @@ export const SoverixCaseErrorCodes = {
 } as const;
 
 /**
- * Audit log change keys. The first five are for GUILD_UPDATE, the others for MEMBER_UPDATE. A new note leaves no entry:
+ * Audit log change keys. The first six are for GUILD_UPDATE, the others for MEMBER_UPDATE. A new note leaves no entry:
  * not everyone who reads the audit log may see the history.
  */
 export const SOVERIX_CASE_AUDIT_KEYS = {
 	enabled: 'soverix_cases_enabled',
 	retention_days: 'soverix_cases_retention_days',
+	log_channel_id: 'soverix_cases_log_channel_id',
 	warn: 'soverix_cases_warn_role_ids',
 	view: 'soverix_cases_view_role_ids',
 	manage: 'soverix_cases_manage_role_ids',

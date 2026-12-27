@@ -14,6 +14,7 @@ import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import {getChannelRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import type {User} from '@app/api/models/User';
 import {
 	canEveryoneViewSoverixChannel,
 	findSoverixAutomationChannel,
@@ -151,21 +152,27 @@ export function isSoverixTextBanned(text: string, guildId: GuildID, channelId: C
 
 type LogTexts = (typeof SOVERIX_LOG_TEXTS)['en' | 'hu'];
 
+/** What came of the timeout. Null: there was none. */
+export function describeSoverixTimeout(
+	texts: LogTexts,
+	outcome: SoverixWordFilterOutcome | null | undefined,
+): string | null {
+	const {timeout, timeout_minutes} = outcome ?? {};
+	if (!timeout) return null;
+	if (timeout !== 'applied') return texts[timeout];
+	if (!timeout_minutes) return null;
+	const {count, unit} = splitSoverixMinutes(timeout_minutes);
+	return `${texts.timeout} (${count} ${texts[unit]})`;
+}
+
 /** `done`: what happened to the message. The sanction follows it. */
 export function describeSoverixSanction(
 	texts: LogTexts,
 	done: string,
 	outcome: SoverixWordFilterOutcome | null | undefined,
 ): string {
-	const parts = [done];
-	const {timeout, timeout_minutes} = outcome ?? {};
-	if (timeout === 'applied' && timeout_minutes) {
-		const {count, unit} = splitSoverixMinutes(timeout_minutes);
-		parts.push(`${texts.timeout} (${count} ${texts[unit]})`);
-	} else if (timeout && timeout !== 'applied') {
-		parts.push(texts[timeout]);
-	}
-	return parts.join(', ');
+	const timeout = describeSoverixTimeout(texts, outcome);
+	return timeout ? `${done}, ${timeout}` : done;
 }
 
 /** `Warning: 2/3`. */
@@ -175,6 +182,11 @@ export function describeSoverixWarnings(
 ): Array<string> {
 	const {warnings, warning_limit: limit} = outcome ?? {};
 	return warnings ? [`${texts.warning}: ${limit ? `${warnings}/${limit}` : warnings}`] : [];
+}
+
+/** A link with the name next to it. It mentions nobody. */
+export function nameSoverixMember(userId: string, user: User | null): string {
+	return `<@${userId}>${user ? ` (${escapeSoverixAutomationName(user.username)})` : ''}`;
 }
 
 /** Where a log entry goes, in which language, and how it names the member. Null when the log channel is gone. */
@@ -195,7 +207,7 @@ export async function openSoverixLog(
 		logChannel,
 		// The language of whoever set the filter up: a community has none of its own.
 		language: editor?.locale?.startsWith('hu') ? ('hu' as const) : ('en' as const),
-		member: `<@${userId}>${author ? ` (${escapeSoverixAutomationName(author.username)})` : ''}`,
+		member: nameSoverixMember(userId, author),
 		isPublic: canEveryoneViewSoverixChannel(logChannel, guildId, await getSoverixEveryonePermissions(guildId)),
 	};
 }

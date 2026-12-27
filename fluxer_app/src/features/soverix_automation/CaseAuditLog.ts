@@ -9,6 +9,7 @@ import {
 	readBoolean,
 	readChange,
 	readNumber,
+	readSnowflake,
 	readString,
 	readStringArray,
 } from '@app/features/guild/utils/guild_tabs/audit_log/AuditLogValues';
@@ -37,6 +38,16 @@ export function addCaseRows(entry: GuildAuditLogEntryResponse, add: AddRow): voi
 		add(KEYS.retention_days, 'neutral', 'audit_cases_retention', {
 			length: text(automationText(`casesRetention_${known}`)),
 		});
+	}
+	const logChannel = readChange(entry, KEYS.log_channel_id);
+	if (logChannel) {
+		const id = readSnowflake(logChannel.newValue);
+		if (id === null) add(KEYS.log_channel_id, 'remove', 'audit_cases_log_none');
+		else {
+			add(KEYS.log_channel_id, 'neutral', 'audit_cases_log_channel', {
+				channel: {kind: 'channel', id, recordedName: null, fallback: 'channel'},
+			});
+		}
 	}
 	for (const key of SOVERIX_CASE_ACCESS_KEYS) {
 		const change = readChange(entry, KEYS[key]);

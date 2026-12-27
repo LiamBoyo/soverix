@@ -8,6 +8,7 @@ import {
 	SOVERIX_CASE_TEXT_MAX_LENGTH,
 	type SoverixCaseAccessKey,
 	type SoverixCaseKind,
+	type SoverixCaseNotice,
 	type SoverixCaseRetentionDays,
 	type SoverixCaseSource,
 } from '@fluxer/constants/src/SoverixCaseConstants';
@@ -23,6 +24,8 @@ const Text = z.string().trim().min(1).max(SOVERIX_CASE_TEXT_MAX_LENGTH);
 export const SoverixCaseSettingsRequest = z.object({
 	enabled: z.boolean(),
 	retention_days: z.literal([...SOVERIX_CASE_RETENTION_DAYS]),
+	/** Missing: it stays as it is. An older client does not know it. */
+	log_channel_id: SnowflakeType.nullable().optional(),
 	access: z.object({warn: RoleIds, view: RoleIds, manage: RoleIds}),
 	/** The locked rows that go back to the default on purpose. Without it an empty one stays locked. */
 	reset_access: z.array(z.enum(SOVERIX_CASE_ACCESS_KEYS)).max(SOVERIX_CASE_ACCESS_KEYS.length).default([]),
@@ -51,6 +54,8 @@ export const SoverixCaseWarnRequest = z.object({
 	reason: Text,
 	/** Whether it counts for the automatic timeout, together with the warnings of the filters. */
 	counts: z.boolean().default(true),
+	/** Whether the member gets a message about it. */
+	notify: z.boolean().default(true),
 });
 export type SoverixCaseWarnRequest = z.infer<typeof SoverixCaseWarnRequest>;
 
@@ -60,6 +65,8 @@ export type SoverixCaseTextRequest = z.infer<typeof SoverixCaseTextRequest>;
 export interface SoverixCaseSettings {
 	enabled: boolean;
 	retention_days: SoverixCaseRetentionDays;
+	/** Where the warnings by hand are written, and when one is voided. */
+	log_channel_id: string | null;
 	/** Role ids. */
 	access: Record<SoverixCaseAccessKey, Array<string>>;
 }
@@ -67,7 +74,9 @@ export interface SoverixCaseSettings {
 export interface SoverixCaseSettingsResponse extends SoverixCaseSettings {
 	/** The rows whose roles were all deleted: only the owner and administrators have access until they are set again. */
 	locked_access: Array<SoverixCaseAccessKey>;
-	/** The roles that can read a log channel of a filter or the audit log. The offences are visible there too. */
+	/** log_missing: the log channel is gone. log_public: @everyone can read it, so the entries say less. */
+	warnings: Array<'log_missing' | 'log_public'>;
+	/** The roles that can read a log channel or the audit log. The offences are visible there too. */
 	log_readers: Array<{role_id: string; audit_log: boolean; channel_ids: Array<string>; can_time_out: boolean}>;
 	/** The roles the reader may add or remove. */
 	manageable_role_ids: Array<string>;
@@ -105,6 +114,8 @@ export interface SoverixCase {
 	until: string | null;
 	/** For a warning: whether it counts for the automatic timeout. */
 	counts: boolean;
+	/** null: no warning by hand, or an older one. */
+	notice: SoverixCaseNotice | null;
 	created_at: string;
 	edited: {by: SoverixCasePerson; at: string} | null;
 	voided: {by: SoverixCasePerson; at: string} | null;
@@ -130,7 +141,7 @@ export interface SoverixCaseWarnResponse {
 	case: SoverixCase | null;
 	/** null: it does not count, or it could not be counted. */
 	outcome: SoverixWordFilterOutcome | null;
-	/** Whether a direct message is on its way. */
+	/** Whether a direct message is on its way. The notice of the case tells later whether it arrived. */
 	notified: boolean;
 }
 

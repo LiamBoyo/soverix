@@ -19,7 +19,12 @@ import {
 } from '@app/api/soverix_automation/SoverixCaseErrors';
 import {soverixCaseRepository as caseLog, soverixCaseSettings} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {getSoverixProtection} from '@app/api/soverix_automation/SoverixProtectionService';
-import {getSoverixWordFilter, uniqueSoverixIds} from '@app/api/soverix_automation/SoverixWordFilterService';
+import {
+	assertSoverixLogChannel,
+	findSoverixLogProblems,
+	getSoverixWordFilter,
+	uniqueSoverixIds,
+} from '@app/api/soverix_automation/SoverixWordFilterService';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {SOVERIX_CASE_ACCESS_KEYS, SOVERIX_CASE_AUDIT_KEYS} from '@fluxer/constants/src/SoverixCaseConstants';
@@ -63,9 +68,12 @@ function permissionsIn(channel: Channel, guildId: GuildID, role: GuildRole, base
 async function listLogReaders(
 	guildId: GuildID,
 	roles: ReadonlyArray<GuildRole>,
+	cases: SoverixCaseSettings,
 ): Promise<SoverixCaseSettingsResponse['log_readers']> {
 	const [words, protection] = await Promise.all([getSoverixWordFilter(guildId), getSoverixProtection(guildId)]);
-	const ids = new Set([words, protection].flatMap(({enabled, log_channel_id: id}) => (enabled && id ? [id] : [])));
+	const ids = new Set(
+		[words, protection, cases].flatMap(({enabled, log_channel_id: id}) => (enabled && id ? [id] : [])),
+	);
 	const channels = await Promise.all(
 		[...ids].map((id) => findSoverixAutomationChannel(guildId, createChannelID(BigInt(id)))),
 	);
@@ -99,26 +107,34 @@ export async function mapSoverixCaseSettings(
 ): Promise<SoverixCaseSettingsResponse> {
 	const settings = soverixCaseSettings(await caseLog.getGuild(guildId));
 	const roles = await getGuildRepository().listRoles(guildId);
-	const [readers, manageable, {manage}] = await Promise.all([
-		listLogReaders(guildId, roles),
+	const [readers, manageable, {manage}, warnings] = await Promise.all([
+		listLogReaders(guildId, roles, settings),
 		listManageable(auth, guildId, userId, roles),
 		getSoverixCaseAccess(auth, guildId, userId),
+		findSoverixLogProblems(guildId, settings.log_channel_id),
 	]);
 	const access = withoutDeletedRoles(settings.access, guildId, roles);
 	return {
 		...settings,
 		access,
 		locked_access: lockedSoverixCaseAccess(settings.access, access),
+		warnings,
 		log_readers: readers,
 		manageable_role_ids: [...manageable],
 		can_shorten: manage,
 	};
 }
 
-function auditSnapshot({enabled, retention_days, access}: SoverixCaseSettings): Record<string, unknown> {
+function auditSnapshot({
+	enabled,
+	retention_days,
+	log_channel_id,
+	access,
+}: SoverixCaseSettings): Record<string, unknown> {
 	return {
 		[SOVERIX_CASE_AUDIT_KEYS.enabled]: enabled,
 		[SOVERIX_CASE_AUDIT_KEYS.retention_days]: retention_days,
+		[SOVERIX_CASE_AUDIT_KEYS.log_channel_id]: log_channel_id,
 		...Object.fromEntries(SOVERIX_CASE_ACCESS_KEYS.map((key) => [SOVERIX_CASE_AUDIT_KEYS[key], access[key]])),
 	};
 }
@@ -138,8 +154,13 @@ export async function updateSoverixCaseSettings(
 		view: uniqueSoverixIds(request.access.view),
 		manage: uniqueSoverixIds(request.access.manage),
 	};
-	const {reset_access: resetKeys, ...settings} = request;
-	const next = {...settings, access: withoutDeletedRoles(asked, guildId, roles)};
+	const {reset_access: resetKeys, log_channel_id: logChannelId, ...settings} = request;
+	const next = {
+		...settings,
+		log_channel_id: logChannelId === undefined ? stored.log_channel_id : (logChannelId?.toString() ?? null),
+		access: withoutDeletedRoles(asked, guildId, roles),
+	};
+	await assertSoverixLogChannel(guildId, userId, stored, next);
 	const locked = lockedSoverixCaseAccess(stored.access, previous.access);
 	const manageable = await listManageable(auth, guildId, userId, roles);
 	for (const key of SOVERIX_CASE_ACCESS_KEYS) {

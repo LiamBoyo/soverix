@@ -11,6 +11,7 @@ import {
 import {
 	SOVERIX_CASE_DEFAULT_RETENTION_DAYS,
 	type SoverixCaseKind,
+	type SoverixCaseNotice,
 	type SoverixCaseSource,
 } from '@fluxer/constants/src/SoverixCaseConstants';
 import {DELETED_USER_ID} from '@fluxer/constants/src/UserConstants';
@@ -34,6 +35,8 @@ export interface SoverixCaseRow {
 	counts: boolean;
 	/** The id of the warning in Valkey, see addSoverixWarning. */
 	warning_id: string | null;
+	/** Missing in a case from before there was one. */
+	notice?: SoverixCaseNotice | null;
 	created_at: Date;
 	edited_by: UserID | null;
 	edited_at: Date | null;
@@ -57,6 +60,7 @@ const Cases = defineTable<SoverixCaseRow, 'guild_id' | 'case_number', 'guild_id'
 		'until',
 		'counts',
 		'warning_id',
+		'notice',
 		'created_at',
 		'edited_by',
 		'edited_at',
@@ -136,6 +140,7 @@ const userNewestFirst = (limit: number) =>
 
 const DEFAULTS: Omit<SoverixCaseSettings, 'enabled'> = {
 	retention_days: SOVERIX_CASE_DEFAULT_RETENTION_DAYS,
+	log_channel_id: null,
 	access: {warn: [], view: [], manage: []},
 };
 
@@ -225,7 +230,7 @@ export class SoverixCaseRepository {
 	/** The index goes in first: a case without it could survive the deletion of an account. */
 	async save(row: SoverixCaseRow): Promise<void> {
 		await Promise.all(peopleOf(row).map((person) => upsertOne(CaseUsers.upsertAll(person))));
-		await upsertOne(Cases.upsertAll(row));
+		await upsertOne(Cases.upsertAll({...row, notice: row.notice ?? null}));
 	}
 
 	async get(guildId: GuildID, caseNumber: number): Promise<SoverixCaseRow | null> {

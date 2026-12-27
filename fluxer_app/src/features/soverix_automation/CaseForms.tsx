@@ -26,17 +26,18 @@ interface CaseTextModalProps {
 	label: AutomationTextKey;
 	note: AutomationTextKey;
 	initial?: string;
-	/** Offers the choice whether the warning counts. */
-	withCounts?: boolean;
+	/** Offers what only a warning has: whether it counts, and whether the member is told. */
+	isWarning?: boolean;
 	/** Throws what the API answered. */
-	onSave: (text: string, counts: boolean) => Promise<void>;
+	onSave: (text: string, counts: boolean, notify: boolean) => Promise<void>;
 }
 
 const CaseTextModal: React.FC<CaseTextModalProps> = observer(
-	({title, name, label, note, initial = '', withCounts = false, onSave}) => {
+	({title, name, label, note, initial = '', isWarning = false, onSave}) => {
 		useLingui();
 		const [text, setText] = useState(initial);
 		const [counts, setCounts] = useState(true);
+		const [notify, setNotify] = useState(true);
 		const [error, setError] = useState<string | null>(null);
 		const [saving, setSaving] = useState(false);
 		const save = async () => {
@@ -44,7 +45,7 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 			setSaving(true);
 			setError(null);
 			try {
-				await onSave(text.trim(), counts);
+				await onSave(text.trim(), counts, notify);
 				if (key === null) ModalCommands.pop();
 				else ModalCommands.popWithKey(key);
 			} catch (failure) {
@@ -68,9 +69,9 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 							data-flx="soverix-automation.case-forms.text"
 						/>
 						<div className={styles.notice} role="note" data-flx="soverix-automation.case-forms.note">
-							{automationText(note)}
+							{automationText(isWarning && !notify ? 'casesWarnSilentNote' : note)}
 						</div>
-						{withCounts && (
+						{isWarning && (
 							<Switch
 								label={automationText('casesWarnCounts')}
 								description={automationText('casesWarnCountsNote')}
@@ -79,6 +80,20 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 								disabled={saving}
 								data-flx="soverix-automation.case-forms.counts"
 							/>
+						)}
+						{isWarning && (
+							<Switch
+								label={automationText('casesWarnNotify')}
+								value={notify}
+								onChange={setNotify}
+								disabled={saving}
+								data-flx="soverix-automation.case-forms.notify"
+							/>
+						)}
+						{isWarning && counts && !notify && (
+							<div className={styles.notice} role="status" data-flx="soverix-automation.case-forms.silent-counts">
+								{automationText('casesWarnSilentCounts')}
+							</div>
 						)}
 						{error && (
 							<div className={styles.error} role="alert" data-flx="soverix-automation.case-forms.error">
@@ -97,13 +112,13 @@ const CaseTextModal: React.FC<CaseTextModalProps> = observer(
 						{automationText('casesCancel')}
 					</Button>
 					<Button
-						variant={withCounts ? 'danger' : 'primary'}
+						variant={isWarning ? 'danger' : 'primary'}
 						onClick={() => void save()}
 						disabled={text.trim() === ''}
 						submitting={saving}
 						data-flx="soverix-automation.case-forms.save"
 					>
-						{withCounts ? title : automationText('casesSend')}
+						{isWarning ? title : automationText('casesSend')}
 					</Button>
 				</Modal.Footer>
 			</Modal.Root>
@@ -128,12 +143,20 @@ export const caseWarnModal = ({guildId, userId, name, onDone}: CaseTarget) =>
 			name={name}
 			label="casesWarnReason"
 			note="casesWarnReasonNote"
-			withCounts
-			onSave={async (reason, counts) => {
-				const {case: written, outcome, notified} = await AutomationApi.warnMember(guildId, userId, {reason, counts});
+			isWarning
+			onSave={async (reason, counts, notify) => {
+				const {
+					case: written,
+					outcome,
+					notified,
+				} = await AutomationApi.warnMember(guildId, userId, {
+					reason,
+					counts,
+					notify,
+				});
 				const extra: Array<AutomationTextKey> = [];
 				if (outcome?.timeout === 'applied') extra.push('casesWarnTimedOut');
-				if (!notified) extra.push('casesWarnNotNotified');
+				if (notify && !notified) extra.push('casesWarnNotNotified');
 				if (!written) extra.push('casesWarnNotStored');
 				done('casesWarnDone', ...extra);
 				onDone?.();

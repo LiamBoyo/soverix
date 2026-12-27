@@ -133,7 +133,7 @@ export const AutomationApi = {
 		(await http.get<SoverixCasePage>(casesPath(guildId), {query: {...query}})).body,
 	caseSummary: async (guildId: string, userId: string) =>
 		(await http.get<SoverixCaseSummary>(`${casesPath(guildId)}/members/${userId}`)).body,
-	warnMember: async (guildId: string, userId: string, body: {reason: string; counts: boolean}) =>
+	warnMember: async (guildId: string, userId: string, body: {reason: string; counts: boolean; notify: boolean}) =>
 		(await http.post<SoverixCaseWarnResponse>(`${casesPath(guildId)}/members/${userId}/warnings`, {body})).body,
 	addCaseNote: async (guildId: string, userId: string, text: string) =>
 		(await http.post<SoverixCase>(`${casesPath(guildId)}/members/${userId}/notes`, {body: {text}})).body,

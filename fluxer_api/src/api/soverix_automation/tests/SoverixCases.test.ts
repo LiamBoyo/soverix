@@ -18,6 +18,7 @@ import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import {onSoverixAutomationGuildDeleted} from '@app/api/soverix_automation/SoverixAutomationHooks';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
+import type {SoverixCaseNoticePayload} from '@app/api/soverix_automation/SoverixCaseNotice';
 import {soverixCaseRepository as caseLog, type SoverixCaseRow} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {deleteSoverixCaseData, purgeSoverixCases} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {setSoverixProtectionSwitch} from '@app/api/soverix_automation/SoverixProtectionService';
@@ -273,9 +274,10 @@ describe('Soverix case log', () => {
 			});
 			expect(await activeWarnings()).toBe(0);
 			expect((await list()).cases[0]).toMatchObject({kind: 'timeout', rule: 'escalation', source: 'system'});
-			const [job] = worker.byTask('sendSystemDm');
-			const payload = job!.payload as {content: string; user_ids: Array<string>};
-			expect(payload.user_ids).toEqual([member.userId]);
+			const [job] = worker.byTask('soverixCaseNotice');
+			const {message, user_id: told} = job!.payload as never as SoverixCaseNoticePayload;
+			const payload = {content: message};
+			expect(told).toBe(member.userId);
 			expect(payload.content).toContain('Test Guild');
 			expect(payload.content).toContain('\\<\\@1\\> \\*\\*x\\*\\*');
 			expect(payload.content).toContain('60 min');
@@ -311,7 +313,7 @@ describe('Soverix case log', () => {
 		test('a note tells nobody, and the audit log does not know it', async () => {
 			const {json} = await note();
 			expect(json).toMatchObject({kind: 'note', text: 'Beszéltem vele', actor: {user_id: owner.userId}});
-			expect(worker.byTask('sendSystemDm')).toEqual([]);
+			expect(worker.byTask('soverixCaseNotice')).toEqual([]);
 			await edit(1, 'masik szoveg');
 			const log = JSON.stringify((await audits(AuditLogActionType.MEMBER_UPDATE)).map(({changes}) => changes));
 			expect(log).toContain('soverix_case_edited');
