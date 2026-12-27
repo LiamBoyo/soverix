@@ -39,7 +39,8 @@ export const SOVERIX_CASE_DEFAULT_RETENTION_DAYS: SoverixCaseRetentionDays = 365
 
 /**
  * Who may do what, by role. warn: give a warning. view: cases, active warnings and notes. manage: reset warnings and
- * void cases, it includes the other two. An empty one falls back to the permission to time out members.
+ * void cases, it includes the other two. One that was never set or was emptied on
+ * purpose falls back to the permission to time out members. One whose roles were all deleted stays closed.
  */
 export const SOVERIX_CASE_ACCESS_KEYS = ['warn', 'view', 'manage'] as const;
 export type SoverixCaseAccessKey = (typeof SOVERIX_CASE_ACCESS_KEYS)[number];

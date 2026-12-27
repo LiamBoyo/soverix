@@ -467,6 +467,73 @@ describe('Soverix case log', () => {
 			// A page that was open since before.
 			const saved = await save(settings({}, {warn: [roles.jr], view: [roles.jr, roles.mod], manage: [roles.sr]}));
 			expect(saved.json.access).toEqual({warn: [], view: [roles.mod], manage: [roles.sr]});
+			expect(saved.json.locked_access).toEqual(['warn']);
+		});
+
+		describe('a row whose roles were all deleted', () => {
+			const read = async () => (await call<SoverixCaseSettingsResponse>(owner, 'get', `${base()}/settings`)).json;
+			const remove = (id: string) =>
+				createBuilder(harness, owner.token).delete(`/guilds/${guildId}/roles/${id}`).expect(204).execute();
+
+			beforeEach(async () => {
+				const {id} = await createRole(harness, owner.token, guildId, {
+					name: 'timeouts',
+					permissions: Permissions.MODERATE_MEMBERS.toString(),
+				});
+				await addMemberRole(harness, owner.token, guildId, member.userId, id);
+			});
+
+			test('stays closed for those who can time out members, not for the owner and administrators', async () => {
+				await save(settings({}, {warn: [roles.jr], view: [roles.jr, roles.mod], manage: [roles.jr]}));
+				await remove(roles.jr);
+				expect(await read()).toMatchObject({access: {warn: [], manage: []}, locked_access: ['warn', 'manage']});
+				expect(await accessOf(member)).toMatchObject({warn: false, view: false, manage: false});
+				expect((await warn(member, jr)).status).toBe(403);
+				expect((await call(member, 'delete', warningsPath(jr))).status).toBe(403);
+				await remove(roles.mod);
+				expect((await read()).locked_access).toEqual(['warn', 'view', 'manage']);
+				expect((await call(member, 'get', base())).status).toBe(403);
+				expect(await accessOf(owner)).toMatchObject({warn: true, view: true, manage: true});
+				const {id} = await createRole(harness, owner.token, guildId, {
+					name: 'admin',
+					permissions: Permissions.ADMINISTRATOR.toString(),
+				});
+				await addMemberRole(harness, owner.token, guildId, mod.userId, id);
+				expect(await accessOf(mod)).toMatchObject({warn: true, view: true, manage: true});
+			});
+
+			test('no other change opens it, only new roles or an explicit reset do', async () => {
+				await save(settings({}, {view: [roles.jr], manage: [roles.sr]}));
+				await remove(roles.jr);
+				expect((await save(settings({retention_days: 180}, {manage: [roles.sr]}))).json.locked_access).toEqual([
+					'view',
+				]);
+				// A page from before the role was deleted.
+				await save(settings({}, {view: [roles.jr], manage: [roles.sr]}));
+				expect(await accessOf(member)).toMatchObject({warn: true, view: false});
+				const chosen = await save(settings({}, {view: [roles.mod], manage: [roles.sr]}));
+				expect(chosen.json.locked_access).toEqual([]);
+				expect(await accessOf(mod)).toMatchObject({view: true});
+				await remove(roles.mod);
+				const reset = await save({...settings({}, {manage: [roles.sr]}), reset_access: ['view']});
+				expect(reset.json).toMatchObject({access: {view: []}, locked_access: []});
+				expect(await accessOf(member)).toMatchObject({view: true});
+				const log = (await audits(AuditLogActionType.GUILD_UPDATE)).map(({changes}) => JSON.stringify(changes));
+				expect(log.some((entry) => entry.includes('view_role_ids') && entry.includes(roles.mod))).toBe(true);
+				expect((await audits(AuditLogActionType.GUILD_UPDATE))[0]!.changes).toEqual([
+					expect.objectContaining({key: 'soverix_cases_view_role_ids', old_value: [roles.mod], new_value: []}),
+				]);
+			});
+
+			test('a row that was emptied on purpose follows the permission again', async () => {
+				await save(settings({}, {view: [roles.jr], manage: [roles.sr]}));
+				expect(await accessOf(member)).toMatchObject({view: false});
+				expect((await save(settings({}, {manage: [roles.sr]}))).json.locked_access).toEqual([]);
+				expect(await accessOf(member)).toMatchObject({view: true});
+				// Deleting the role afterwards changes nothing.
+				await remove(roles.jr);
+				expect(await accessOf(member)).toMatchObject({view: true});
+			});
 		});
 
 		test('no community sees the cases of another one', async () => {

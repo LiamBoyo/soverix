@@ -2,33 +2,38 @@
 
 import {AutomationApi, automationErrorText} from '@app/features/soverix_automation/AutomationApi';
 import CaseAccess from '@app/features/soverix_automation/CaseAccess';
+import type {SoverixCaseAccessKey} from '@fluxer/constants/src/SoverixCaseConstants';
 import type {
 	SoverixCaseSettings,
 	SoverixCaseSettingsResponse,
 } from '@fluxer/schema/src/domains/guild/SoverixCaseSchemas';
 import {useCallback, useEffect, useState} from 'react';
 
+/** `reset_access`: the locked rows that go back to the default. */
+export type CaseSettingsDraft = SoverixCaseSettings & {reset_access?: Array<SoverixCaseAccessKey>};
+
 export interface CaseSettingsState {
 	saved: SoverixCaseSettingsResponse | null;
-	draft: SoverixCaseSettings | null;
+	draft: CaseSettingsDraft | null;
 	changed: boolean;
 	loadError: string | null;
-	change: (patch: Partial<SoverixCaseSettings>) => void;
+	change: (patch: Partial<CaseSettingsDraft>) => void;
 	reset: () => void;
 	/** Throws what the API answered. */
 	save: () => Promise<void>;
 }
 
-const toBody = ({enabled, retention_days, access}: SoverixCaseSettings) => ({
+const toBody = ({enabled, retention_days, access, reset_access = []}: CaseSettingsDraft) => ({
 	enabled,
 	retention_days,
 	access: {warn: [...access.warn].sort(), view: [...access.view].sort(), manage: [...access.manage].sort()},
+	reset_access: [...reset_access].sort(),
 });
 
 /** The settings tab holds this, like UseWordFilter. */
 export function useCaseSettings(guildId: string, available: boolean): CaseSettingsState {
 	const [saved, setSaved] = useState<SoverixCaseSettingsResponse | null>(null);
-	const [edited, setEdited] = useState<SoverixCaseSettings | null>(null);
+	const [edited, setEdited] = useState<CaseSettingsDraft | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	useEffect(() => {
 		if (!available) return;
@@ -46,7 +51,7 @@ export function useCaseSettings(guildId: string, available: boolean): CaseSettin
 		};
 	}, [guildId, available]);
 	const change = useCallback(
-		(patch: Partial<SoverixCaseSettings>) =>
+		(patch: Partial<CaseSettingsDraft>) =>
 			setEdited((current) => {
 				const base = current ?? saved;
 				return base && {...base, ...patch};

@@ -8,6 +8,7 @@ import {findSoverixAutomationChannel} from '@app/api/soverix_automation/SoverixA
 import {
 	getSoverixCaseAccess,
 	isSoverixGuildOwner,
+	lockedSoverixCaseAccess,
 	type SoverixGuildAuth,
 	withoutDeletedRoles,
 } from '@app/api/soverix_automation/SoverixCaseAccess';
@@ -103,9 +104,11 @@ export async function mapSoverixCaseSettings(
 		listManageable(auth, guildId, userId, roles),
 		getSoverixCaseAccess(auth, guildId, userId),
 	]);
+	const access = withoutDeletedRoles(settings.access, guildId, roles);
 	return {
 		...settings,
-		access: withoutDeletedRoles(settings.access, guildId, roles),
+		access,
+		locked_access: lockedSoverixCaseAccess(settings.access, access),
 		log_readers: readers,
 		manageable_role_ids: [...manageable],
 		can_shorten: manage,
@@ -135,7 +138,9 @@ export async function updateSoverixCaseSettings(
 		view: uniqueSoverixIds(request.access.view),
 		manage: uniqueSoverixIds(request.access.manage),
 	};
-	const next = {...request, access: withoutDeletedRoles(asked, guildId, roles)};
+	const {reset_access: resetKeys, ...settings} = request;
+	const next = {...settings, access: withoutDeletedRoles(asked, guildId, roles)};
+	const locked = lockedSoverixCaseAccess(stored.access, previous.access);
 	const manageable = await listManageable(auth, guildId, userId, roles);
 	for (const key of SOVERIX_CASE_ACCESS_KEYS) {
 		// One that was deleted since the page was opened just falls out.
@@ -146,12 +151,22 @@ export async function updateSoverixCaseSettings(
 		const forbidden = changed.find((id) => !manageable.has(id));
 		if (forbidden) throw caseRoleForbiddenError({role_id: forbidden});
 	}
+	// What is written. A row that is empty because of deleted roles keeps their ids and stays closed, whatever else is
+	// saved. It only opens for the default when somebody asks for that, or gets new roles.
+	const kept = {...next.access};
+	for (const key of SOVERIX_CASE_ACCESS_KEYS) {
+		if (next.access[key].length > 0) continue;
+		if (locked.includes(key) ? !resetKeys.includes(key) : asked[key].length > 0) kept[key] = stored.access[key];
+	}
+	const written = {...next, access: kept};
+	const before = {...previous, access: {...previous.access}};
+	for (const key of locked) before.access[key] = stored.access[key];
 	if (next.retention_days < previous.retention_days && !(await getSoverixCaseAccess(auth, guildId, userId)).manage) {
 		throw caseRetentionForbiddenError();
 	}
 	const auditLog = getGuildAuditLogService();
-	const changes = auditLog.computeChanges(auditSnapshot(previous), auditSnapshot(next));
+	const changes = auditLog.computeChanges(auditSnapshot(before), auditSnapshot(written));
 	if (changes.length === 0) return;
-	await caseLog.saveGuild(guildId, userId, next);
+	await caseLog.saveGuild(guildId, userId, written);
 	await auditLog.record({guildId, userId, action: AuditLogActionType.GUILD_UPDATE, targetId: guildId, changes});
 }

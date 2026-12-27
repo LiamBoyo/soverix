@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	SOVERIX_CASE_ACCESS_KEYS,
 	SOVERIX_CASE_KINDS,
 	SOVERIX_CASE_MAX_ACCESS_ROLES,
 	SOVERIX_CASE_RETENTION_DAYS,
@@ -23,6 +24,8 @@ export const SoverixCaseSettingsRequest = z.object({
 	enabled: z.boolean(),
 	retention_days: z.literal([...SOVERIX_CASE_RETENTION_DAYS]),
 	access: z.object({warn: RoleIds, view: RoleIds, manage: RoleIds}),
+	/** The locked rows that go back to the default on purpose. Without it an empty one stays locked. */
+	reset_access: z.array(z.enum(SOVERIX_CASE_ACCESS_KEYS)).max(SOVERIX_CASE_ACCESS_KEYS.length).default([]),
 });
 export type SoverixCaseSettingsRequest = z.infer<typeof SoverixCaseSettingsRequest>;
 /** What a client sends: snowflakes as strings. */
@@ -62,6 +65,8 @@ export interface SoverixCaseSettings {
 }
 
 export interface SoverixCaseSettingsResponse extends SoverixCaseSettings {
+	/** The rows whose roles were all deleted: only the owner and administrators have access until they are set again. */
+	locked_access: Array<SoverixCaseAccessKey>;
 	/** The roles that can read a log channel of a filter or the audit log. The offences are visible there too. */
 	log_readers: Array<{role_id: string; audit_log: boolean; channel_ids: Array<string>; can_time_out: boolean}>;
 	/** The roles the reader may add or remove. */

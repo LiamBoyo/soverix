@@ -32,6 +32,16 @@ export function withoutDeletedRoles(
 	return {warn: keep('warn'), view: keep('view'), manage: keep('manage')};
 }
 
+/**
+ * The rows whose roles were all deleted. Their ids stay stored, that is how they differ from a row that was never set or
+ * that somebody emptied. Only the owner and administrators get in until somebody sets the row again.
+ */
+export const lockedSoverixCaseAccess = (
+	stored: SoverixCaseSettings['access'],
+	existing: SoverixCaseSettings['access'],
+): Array<SoverixCaseAccessKey> =>
+	SOVERIX_CASE_ACCESS_KEYS.filter((key) => stored[key].length > 0 && existing[key].length === 0);
+
 export const isSoverixGuildOwner = ({guildData}: SoverixGuildAuth, userId: UserID) =>
 	guildData.owner_id === userId.toString();
 
@@ -55,8 +65,9 @@ export async function getSoverixCaseAccess(
 	]);
 	const access = withoutDeletedRoles(chosen, guildId, roles);
 	const own = new Set([...(member?.roleIds ?? [])].map(String));
+	// By what is stored: a row that lost all its roles stays closed.
 	const has = (key: SoverixCaseAccessKey) =>
-		access[key].length === 0 ? fallback : access[key].some((id) => own.has(id));
+		chosen[key].length === 0 ? fallback : access[key].some((id) => own.has(id));
 	const manage = has('manage');
 	return {warn: manage || has('warn'), view: manage || has('view'), manage};
 }

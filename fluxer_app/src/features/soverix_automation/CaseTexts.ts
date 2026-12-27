@@ -51,6 +51,11 @@ export const CASE_TEXTS = {
 		en: 'No role is chosen: everyone who can time out members has this.',
 		hu: 'Nincs rang kiválasztva: mindenki eléri, akinek a tagok ideiglenes korlátozásához van joga.',
 	},
+	casesAccessLocked: {
+		en: 'Every role chosen here was deleted. Until you choose another one, only the owner and administrators have this.',
+		hu: 'Az itt kiválasztott összes rangot törölték. Amíg nem választasz másikat, ezt csak a tulajdonos és az adminisztrátorok érik el.',
+	},
+	casesAccessUnlock: {en: 'Use the default rule', hu: 'Alapszabály használata'},
 	casesAccessLeak: {
 		en: 'These roles can give warnings but cannot see the history. They still see offences here:',
 		hu: 'Ezek a rangok figyelmeztethetnek, de az előzményeket nem láthatják. A szabálysértéseket itt mégis látják:',

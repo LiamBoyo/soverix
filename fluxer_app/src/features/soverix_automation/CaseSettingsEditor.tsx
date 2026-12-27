@@ -8,6 +8,7 @@ import {useCaseAccess} from '@app/features/soverix_automation/CaseAccess';
 import {CaseList} from '@app/features/soverix_automation/CaseList';
 import type {CaseSettingsState} from '@app/features/soverix_automation/UseCaseSettings';
 import {WordFilterChips} from '@app/features/soverix_automation/WordFilterList';
+import {Button} from '@app/features/ui/button/Button';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -15,6 +16,7 @@ import {
 	SOVERIX_CASE_ACCESS_KEYS,
 	SOVERIX_CASE_MAX_ACCESS_ROLES,
 	SOVERIX_CASE_RETENTION_DAYS,
+	type SoverixCaseAccessKey,
 	type SoverixCaseRetentionDays,
 } from '@fluxer/constants/src/SoverixCaseConstants';
 import type {
@@ -31,10 +33,13 @@ type LogReader = SoverixCaseSettingsResponse['log_readers'][number];
 export function findCaseLeaks(
 	{warn, view, manage}: SoverixCaseSettings['access'],
 	readers: ReadonlyArray<LogReader>,
+	/** The rows that are closed until somebody sets them again. */
+	locked: ReadonlyArray<SoverixCaseAccessKey> = [],
 ): Array<LogReader> {
+	const follows = (key: SoverixCaseAccessKey, ids: ReadonlyArray<string>) => ids.length === 0 && !locked.includes(key);
 	return readers.filter(({role_id: id, can_time_out: canTimeOut}) => {
 		if (!warn.includes(id)) return false;
-		const byDefault = canTimeOut && (view.length === 0 || manage.length === 0);
+		const byDefault = canTimeOut && (follows('view', view) || follows('manage', manage));
 		return !byDefault && !view.includes(id) && !manage.includes(id);
 	});
 }
@@ -61,7 +66,9 @@ export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({
 	const roles = Guilds.getGuildRoles(guildId);
 	const manageable = new Set(saved.manageable_role_ids);
 	const roleName = (id: string) => roles.find((role) => role.id === id)?.name ?? automationText('wordsUnknown');
-	const leaks = findCaseLeaks(draft.access, saved.log_readers);
+	const resetKeys = draft.reset_access ?? [];
+	const locked = saved.locked_access.filter((key) => draft.access[key].length === 0 && !resetKeys.includes(key));
+	const leaks = findCaseLeaks(draft.access, saved.log_readers, locked);
 	return (
 		<section className={styles.section} data-flx="soverix-automation.case-settings-editor.section">
 			<div data-flx="soverix-automation.case-settings-editor.header">
@@ -131,7 +138,26 @@ export const CaseSettingsEditor: React.FC<CaseSettingsEditorProps> = observer(({
 								onRemove={(id) => set(ids.filter((other) => other !== id))}
 								data-flx="soverix-automation.case-settings-editor.access-chips"
 							/>
-							{ids.length === 0 && (
+							{locked.includes(key) && (
+								<div
+									className={styles.notice}
+									role="status"
+									data-flx="soverix-automation.case-settings-editor.access-locked"
+								>
+									{automationText('casesAccessLocked')}
+									<Button
+										variant="secondary"
+										small
+										fitContent
+										onClick={() => change({reset_access: [...resetKeys, key]})}
+										disabled={disabled}
+										data-flx="soverix-automation.case-settings-editor.access-unlock"
+									>
+										{automationText('casesAccessUnlock')}
+									</Button>
+								</div>
+							)}
+							{ids.length === 0 && !locked.includes(key) && (
 								<div className={styles.muted} data-flx="soverix-automation.case-settings-editor.access-empty">
 									{automationText('casesAccessEmpty')}
 								</div>
