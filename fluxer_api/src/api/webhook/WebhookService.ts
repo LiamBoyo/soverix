@@ -46,6 +46,10 @@ import {
 	allowsSoverixServiceWebhook,
 	assertSoverixWordFilterAllowsWebhook,
 } from '@app/api/soverix_automation/SoverixWordFilterHooks';
+import {
+	assertSoverixWebhookNameAllowed,
+	assertSoverixWebhookUsernameAllowed,
+} from '@app/api/soverix_names/SoverixNameHooks';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import {inputValidationErrorFromZodIssues} from '@app/api/Validator';
 import {transform as GitHubTransform} from '@app/api/webhook/transformers/GitHubTransformer';
@@ -286,6 +290,7 @@ export class WebhookService {
 			messageId: null,
 			surface: 'webhook',
 		});
+		await assertSoverixWebhookNameAllowed(channel.guildId, data.name);
 		const webhookId = createWebhookID(await this.snowflakeService.generate());
 		const webhook = await this.repository.create({
 			webhookId,
@@ -466,6 +471,7 @@ export class WebhookService {
 			messageId: null,
 			surface: 'webhook',
 		});
+		await assertSoverixWebhookUsernameAllowed(webhook.guildId, data.username);
 		const forumPost = this.resolveForumPost(channel, data);
 		if (channel.isThreadOnly()) {
 			if (service && threadId === undefined) throw new WebhookServiceForumUnsupportedError();
@@ -877,6 +883,7 @@ export class WebhookService {
 			messageId: null,
 			surface: 'webhook',
 		});
+		await assertSoverixWebhookNameAllowed(webhook.guildId, data.name, webhook.name);
 		const name = data.name !== undefined ? data.name : webhook.name;
 		const avatarHash =
 			data.avatar !== undefined

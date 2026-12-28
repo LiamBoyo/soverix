@@ -18,6 +18,7 @@ import type {Application} from '@app/api/models/Application';
 import type {User} from '@app/api/models/User';
 import type {BotAuthService} from '@app/api/oauth/BotAuthService';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
+import {assertSoverixApplicationNamesAllowed} from '@app/api/soverix_names/SoverixNameHooks';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import {enforceFluxerTagChangeRateLimit} from '@app/api/user/FluxerTagChangeRateLimit';
@@ -139,9 +140,7 @@ export class ApplicationService {
 		const applicationId: ApplicationID = (await this.apiContext.services.snowflake.generate()) as ApplicationID;
 		const botUserId = applicationIdToUserId(applicationId);
 		const {username, discriminator} = await this.generateBotUsername(args.name);
-		if (profileSubstringBlocklistCache.containsBannedSubstring('username', username)) {
-			throw new ContentBlockedError();
-		}
+		await assertSoverixApplicationNamesAllowed(owner.id, [args.name, username]);
 		Logger.info(
 			{
 				applicationId: applicationId.toString(),
@@ -223,6 +222,9 @@ export class ApplicationService {
 			messageId: null,
 			surface: 'app_asset',
 		});
+		if (args.name !== application.name) {
+			await assertSoverixApplicationNamesAllowed(application.ownerUserId, [args.name]);
+		}
 		if (args.redirectUris) {
 			for (const uri of args.redirectUris) {
 				contentModerationService.scanUrl(uri, {
@@ -417,9 +419,7 @@ export class ApplicationService {
 			if (result.discriminator !== botUser.discriminator) {
 				updates.discriminator = result.discriminator;
 			}
-			if (profileSubstringBlocklistCache.containsBannedSubstring('username', result.username)) {
-				throw new ContentBlockedError();
-			}
+			await assertSoverixApplicationNamesAllowed(application.ownerUserId, [result.username]);
 			if (result.username !== botUser.username || result.discriminator !== botUser.discriminator) {
 				await enforceFluxerTagChangeRateLimit({
 					rateLimitService: this.apiContext.services.rateLimit,

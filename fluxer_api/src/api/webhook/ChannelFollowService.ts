@@ -15,6 +15,7 @@ import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService'
 import {Logger} from '@app/api/Logger';
 import type {Channel} from '@app/api/models/Channel';
 import type {Webhook} from '@app/api/models/Webhook';
+import {isSoverixFollowerNameAllowed, neutralSoverixFollowerName} from '@app/api/soverix_names/SoverixNameHooks';
 import * as RandomUtils from '@app/api/utils/RandomUtils';
 import type {WebhookRepository} from '@app/api/webhook/WebhookRepository';
 import type {WebhookService} from '@app/api/webhook/WebhookService';
@@ -126,7 +127,7 @@ export class ChannelFollowService {
 				channelId: targetChannel.id,
 				guildFeatures: targetGuild.features,
 			});
-			const name = this.resolveFollowerWebhookName({
+			const name = await this.resolveFollowerWebhookName({
 				sourceGuild,
 				source,
 				userId,
@@ -200,7 +201,7 @@ export class ChannelFollowService {
 		return `channel-follower-stats:${channelId}`;
 	}
 
-	private resolveFollowerWebhookName({
+	private async resolveFollowerWebhookName({
 		sourceGuild,
 		source,
 		userId,
@@ -210,14 +211,14 @@ export class ChannelFollowService {
 		source: Channel;
 		userId: UserID;
 		targetChannel: GuildChannel;
-	}): string {
+	}): Promise<string> {
 		const channelName = source.name ?? '';
 		const candidates = [`${sourceGuild.name} #${channelName}`, `#${channelName}`];
-		let lastError: unknown = null;
 		for (const candidate of candidates) {
 			const truncated = truncateToLength(candidate, FOLLOWER_WEBHOOK_NAME_MAX_LENGTH);
+			let name: string;
 			try {
-				const name = WebhookNameType.parse(truncated);
+				name = WebhookNameType.parse(truncated);
 				contentModerationService.scanText(name, {
 					userId,
 					guildId: targetChannel.guildId,
@@ -225,12 +226,12 @@ export class ChannelFollowService {
 					messageId: null,
 					surface: 'webhook',
 				});
-				return name;
-			} catch (error) {
-				lastError = error;
+			} catch {
+				continue;
 			}
+			if (await isSoverixFollowerNameAllowed(sourceGuild.owner_id, name)) return name;
 		}
-		throw lastError;
+		return neutralSoverixFollowerName(userId);
 	}
 
 	private async sendFollowSystemMessage({

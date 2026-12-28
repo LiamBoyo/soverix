@@ -53,6 +53,7 @@ import {
 } from '@app/api/soverix_automation/SoverixAutomationHooks';
 import {assertSoverixWordFilterAllowsNickname} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
+import {isSoverixSenderNickname} from '@app/api/soverix_names/SoverixNameHooks';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
@@ -327,7 +328,9 @@ export class GuildMemberOperationsService {
 		}
 		const preparedAssets: PreparedMemberAssets = {avatar: null, banner: null};
 		if (effectiveData.nick !== undefined) {
-			this.enforceProfileSubstringBlocklist(targetUser, 'nickname', effectiveData.nick);
+			if (!(await isSoverixSenderNickname(targetUser, effectiveData.nick))) {
+				this.enforceProfileSubstringBlocklist(targetUser, 'nickname', effectiveData.nick);
+			}
 			if (userId === targetId) {
 				await assertSoverixWordFilterAllowsNickname({
 					user: targetUser,

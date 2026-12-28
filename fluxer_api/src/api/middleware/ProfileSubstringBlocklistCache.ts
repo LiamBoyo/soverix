@@ -4,6 +4,7 @@ import {AdminRepository} from '@app/api/admin/AdminRepository';
 import {BANNED_PROFILE_SUBSTRINGS_REFRESH_CHANNEL} from '@app/api/constants/ContentModeration';
 import type {BannedProfileSubstringScope} from '@app/api/database/types/AdminArchiveTypes';
 import {Logger} from '@app/api/Logger';
+import {isSoverixReservedName} from '@app/api/soverix_names/SoverixReservedNames';
 import {PhraseMatcherSet} from '@app/api/utils/PhraseMatcherSet';
 import {RefreshedCache} from '@app/api/utils/RefreshedCache';
 
@@ -42,6 +43,9 @@ export class ProfileSubstringBlocklistCache extends RefreshedCache {
 		return matcher && matcher.size > 0 ? [matcher] : [];
 	}
 	containsBannedSubstring(scope: ProfileScope, text: string): boolean {
+		return this.containsListedSubstring(scope, text) || (PROFILE_NAME_SCOPES.has(scope) && isSoverixReservedName(text));
+	}
+	containsListedSubstring(scope: ProfileScope, text: string): boolean {
 		return !!text && this.getMatchersForCheck(scope).some((matcher) => matcher.containsBannedPhrase(text));
 	}
 	isSubstringBanned(scope: ProfileScope, substring: string): boolean {

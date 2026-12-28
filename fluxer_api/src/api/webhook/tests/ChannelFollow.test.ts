@@ -138,14 +138,13 @@ describe('Channel follow', () => {
 		expect(webhooks.find((candidate) => candidate.id === followed.webhook_id)?.name).toBe('#news');
 	});
 
-	test('rejects the follow when the fallback name also fails moderation', async () => {
+	test('uses a neutral name when the fallback name also fails moderation (Soverix)', async () => {
 		const {a, b} = world;
 		phraseBlocklistCache.add('news');
-		await followRequest(harness, b.owner.token, a.ann.id, b.t1.id)
-			.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.CONTENT_BLOCKED)
-			.execute();
+		await follow(harness, b.owner.token, a.ann.id, b.t1.id);
 		phraseBlocklistCache.remove('news');
-		expect(await getChannelWebhooks(harness, b.t1.id, b.owner.token)).toHaveLength(0);
+		const webhooks = await getChannelWebhooks(harness, b.t1.id, b.owner.token);
+		expect(webhooks.map((webhook) => webhook.name)).toEqual(['Announcements']);
 	});
 
 	test('posts a CHANNEL_FOLLOW_ADD system message whose reference has no message id', async () => {

@@ -12,9 +12,9 @@ export const SOVERIX_SENDERS = ['the system account', 'Sovi'] as const;
 export type SoverixTestSender = (typeof SOVERIX_SENDERS)[number];
 
 export async function createSystemBot(harness: ApiTestHarness) {
-	const bot = await createTestBotAccount(harness, {appName: 'Sovi'});
+	const bot = await createTestBotAccount(harness);
 	const id = createUserID(BigInt(bot.botUserId));
-	await getUserRepository().patchUpsert(id, {system: true});
+	await getUserRepository().patchUpsert(id, {system: true, username: 'Sovi'});
 	return {...bot, id};
 }
 
