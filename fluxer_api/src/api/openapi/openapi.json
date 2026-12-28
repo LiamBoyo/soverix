@@ -32352,6 +32352,10 @@
 						],
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
 					},
+					"pending_deletion_at": {
+						"description": "ISO8601 timestamp of when the account is scheduled to be permanently deleted, if a deletion is pending",
+						"type": ["string", "null"]
+					},
 					"mature_content_unlocked": {
 						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
 						"type": "boolean"
@@ -33894,7 +33898,7 @@
 					},
 					"include_dms_closed": {
 						"default": true,
-						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms — set include_dms=false and include_dms_closed=true to target closed DMs only.",
+						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms. Set include_dms=false and include_dms_closed=true to target closed DMs only.",
 						"type": "boolean"
 					},
 					"include_group_dms": {
@@ -34291,7 +34295,7 @@
 					},
 					"include_dms_closed": {
 						"default": true,
-						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms — set include_dms=false and include_dms_closed=true to target closed DMs only.",
+						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms. Set include_dms=false and include_dms_closed=true to target closed DMs only.",
 						"type": "boolean"
 					},
 					"include_group_dms": {
@@ -36423,6 +36427,10 @@
 							{"type": "null"}
 						],
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
+					},
+					"pending_deletion_at": {
+						"description": "ISO8601 timestamp of when the account is scheduled to be permanently deleted, if a deletion is pending",
+						"type": ["string", "null"]
 					},
 					"mature_content_unlocked": {
 						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
@@ -42529,6 +42537,10 @@
 					"redirect_uri": {
 						"description": "OAuth redirect URI to use for the SSO provider callback",
 						"type": ["string", "null"]
+					},
+					"registration_url_code": {
+						"description": "Admin-issued registration URL code, applied if this sign-in creates an account",
+						"type": ["string", "null"]
 					}
 				}
 			},
@@ -43930,7 +43942,11 @@
 					"status_page_url": {"description": "Optional public status page URL", "type": ["string", "null"]},
 					"status_page_instatus": {
 						"type": "boolean",
-						"description": "Whether the server detected that the status page is an Instatus page that clients can read current incidents from"
+						"description": "Whether the server detected an Instatus style summary at the status page that older clients read current incidents from"
+					},
+					"status_page_format": {
+						"anyOf": [{"type": "string", "enum": ["fluxer", "instatus"]}, {"type": "null"}],
+						"description": "Status page format the server detected, which tells clients where to read current incidents from, or null when clients only link to the status page"
 					},
 					"status_page_incident_history_url": {
 						"description": "Optional public status page incident history URL",
@@ -43993,6 +44009,7 @@
 					"theme_color",
 					"status_page_url",
 					"status_page_instatus",
+					"status_page_format",
 					"status_page_incident_history_url",
 					"premium_product_name",
 					"premium_info_url",
@@ -50666,7 +50683,7 @@
 					},
 					"content_type": {
 						"default": "",
-						"description": "MIME type of the primary media (top-level url). Empty string means \"unknown / image/gif\" — clients should treat it as image/gif for backward compat.",
+						"description": "MIME type of the primary media (top-level url). Empty string means \"unknown / image/gif\", and clients should treat it as image/gif for backward compat.",
 						"type": "string"
 					},
 					"placeholder": {

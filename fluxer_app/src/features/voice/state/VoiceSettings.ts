@@ -20,6 +20,7 @@ import {
 	type ScreenShareBitrateBudget,
 	type ScreenShareCursor,
 } from '@app/features/voice/utils/ScreenShareOptions';
+import type {ScreenShareDeviceAudioSource} from '@app/features/voice/utils/StreamSettingsUpdatePolicy';
 import {
 	getScreenShareBitrateCeilingBps,
 	getVideoQualityCaps,
@@ -30,7 +31,7 @@ import {
 	DEFAULT_VOICE_PROCESSING_MODE,
 	type VoiceProcessingMode,
 } from '@app/features/voice/utils/VoiceProcessingProfile';
-import {clampVoiceVolumePercent} from '@app/features/voice/utils/VoiceVolumeUtils';
+import {clampVoiceVolumePercent, cubicStoredVoiceVolumePercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {
 	DEFAULT_FLUXER_VOICE_INPUT_CHANNELS,
@@ -140,7 +141,9 @@ export type VoiceSettingsUpdate = Partial<{
 	screenShareAudioSourceMode: 'none' | 'system' | 'specific';
 	screenShareAudioIncludeSources: Array<Record<string, string>>;
 	screenShareAudioExcludeSources: Array<Record<string, string>>;
-	screenShareDeviceAudioUsesMicrophone: boolean;
+	screenShareDeviceAudioSource: ScreenShareDeviceAudioSource;
+	screenShareDeviceAudioIncludeSources: Array<Record<string, string>>;
+	screenShareDeviceAudioExcludeSources: Array<Record<string, string>>;
 }>;
 
 function parseVoiceSettingsStorage(raw: string | null): Record<string, unknown> {
@@ -188,6 +191,42 @@ function applyLegacyVenmicKeyMigration(parsed: Record<string, unknown>): boolean
 			delete parsed[from];
 			changed = true;
 		}
+	}
+	return changed;
+}
+
+function selectLegacyDeviceAudioSource(parsed: Record<string, unknown>): ScreenShareDeviceAudioSource {
+	if (parsed.screenShareDeviceAudioUsesMicrophone === true) return 'microphone';
+	const includeSources = parsed.screenShareAudioIncludeSources;
+	if (parsed.screenShareAudioSourceMode === 'specific' && Array.isArray(includeSources) && includeSources.length > 0) {
+		return 'apps';
+	}
+	const chosenAudioDeviceId = parsed.screenShareAudioDeviceId;
+	if (typeof chosenAudioDeviceId === 'string' && chosenAudioDeviceId !== '' && chosenAudioDeviceId !== 'default') {
+		return 'microphone';
+	}
+	return 'device';
+}
+
+function copyLegacySourceList(value: unknown): Array<unknown> {
+	return Array.isArray(value) ? [...value] : [];
+}
+
+function applyScreenShareDeviceAudioSourceMigrationV1(parsed: Record<string, unknown>): boolean {
+	let changed = false;
+	if (parsed.screenShareDeviceAudioSource === undefined) {
+		parsed.screenShareDeviceAudioSource = selectLegacyDeviceAudioSource(parsed);
+		delete parsed.screenShareDeviceAudioUsesMicrophone;
+		changed = true;
+	}
+	if (parsed.screenShareDeviceAudioIncludeSources === undefined) {
+		parsed.screenShareDeviceAudioIncludeSources =
+			parsed.screenShareDeviceAudioSource === 'apps' ? copyLegacySourceList(parsed.screenShareAudioIncludeSources) : [];
+		changed = true;
+	}
+	if (parsed.screenShareDeviceAudioExcludeSources === undefined) {
+		parsed.screenShareDeviceAudioExcludeSources = copyLegacySourceList(parsed.screenShareAudioExcludeSources);
+		changed = true;
 	}
 	return changed;
 }
@@ -308,6 +347,20 @@ function applyOutputVolumeRecalibrationMigrationV1(parsed: Record<string, unknow
 		parsed.outputVolume = 100;
 	}
 	parsed.outputVolumeRecalibratedV1 = true;
+	return true;
+}
+
+function applyVolumeCurveCubicMigrationV1(parsed: Record<string, unknown>): boolean {
+	if (parsed.volumeCurveCubicV1 === true) {
+		return false;
+	}
+	for (const key of ['inputVolume', 'outputVolume'] as const) {
+		const value = parsed[key];
+		if (typeof value === 'number') {
+			parsed[key] = cubicStoredVoiceVolumePercent(value);
+		}
+	}
+	parsed.volumeCurveCubicV1 = true;
 	return true;
 }
 
@@ -503,6 +556,7 @@ class VoiceSettings {
 	screenShareAudioConsentMigratedV1 = false;
 	screenShareAudioDefaultOnMigratedV1 = false;
 	outputVolumeRecalibratedV1 = false;
+	volumeCurveCubicV1 = false;
 	backgroundImageId = NONE_BACKGROUND_ID;
 	backgroundImages: Array<BackgroundImage> = [];
 	backgroundBlurStrength = CAMERA_EFFECT_STRENGTH_DEFAULT;
@@ -546,7 +600,9 @@ class VoiceSettings {
 	screenShareAudioSourceMode: 'none' | 'system' | 'specific' = 'system';
 	screenShareAudioIncludeSources: Array<Record<string, string>> = [];
 	screenShareAudioExcludeSources: Array<Record<string, string>> = [];
-	screenShareDeviceAudioUsesMicrophone = false;
+	screenShareDeviceAudioSource: ScreenShareDeviceAudioSource = 'device';
+	screenShareDeviceAudioIncludeSources: Array<Record<string, string>> = [];
+	screenShareDeviceAudioExcludeSources: Array<Record<string, string>> = [];
 
 	prioritizeSpeakingParticipants = false;
 	normalizeIncomingVoices = true;
@@ -611,7 +667,9 @@ class VoiceSettings {
 				getScreenShareAudioSourceMode: false,
 				getScreenShareAudioIncludeSources: false,
 				getScreenShareAudioExcludeSources: false,
-				getScreenShareDeviceAudioUsesMicrophone: false,
+				getScreenShareDeviceAudioSource: false,
+				getScreenShareDeviceAudioIncludeSources: false,
+				getScreenShareDeviceAudioExcludeSources: false,
 				notifyListeners: false,
 			},
 			{autoBind: true},
@@ -637,6 +695,7 @@ class VoiceSettings {
 			changed = applyManualAudioSourcesOptOutResetMigrationV1(parsed) || changed;
 			changed = applyScreenShareContentHintDefaultMigrationV1(parsed) || changed;
 			changed = applyOutputVolumeRecalibrationMigrationV1(parsed) || changed;
+			changed = applyVolumeCurveCubicMigrationV1(parsed) || changed;
 			changed = applyVideoQualityNormalisationMigration(parsed) || changed;
 			changed = applyScreenShareAv1OptOutMigrationV1(parsed) || changed;
 			changed = applyScreenShareHevcOptOutMigrationV1(parsed) || changed;
@@ -644,6 +703,7 @@ class VoiceSettings {
 			changed = applyScreenShareBackupCodecModeRetiredMigrationV1(parsed) || changed;
 			changed = applyLegacyNoiseSuppressionNoneMigrationV1(parsed) || changed;
 			changed = applyDeepFilterDefaultRetiredMigrationV1(parsed) || changed;
+			changed = applyScreenShareDeviceAudioSourceMigrationV1(parsed) || changed;
 			if (applyFluxerVoiceNoiseModeMigrationV1(parsed)) {
 				AppStorage.removeItem('NoiseCalibrations');
 				changed = true;
@@ -652,6 +712,7 @@ class VoiceSettings {
 				AppStorage.setItem('VoiceSettings', JSON.stringify(parsed));
 			}
 			this.outputVolumeRecalibratedV1 = parsed.outputVolumeRecalibratedV1 === true;
+			this.volumeCurveCubicV1 = parsed.volumeCurveCubicV1 === true;
 			this.screenShareAv1OptOutMigratedV1 = parsed.screenShareAv1OptOutMigratedV1 === true;
 			this.screenShareHevcOptOutMigratedV1 = parsed.screenShareHevcOptOutMigratedV1 === true;
 			this.manualAudioSourcesOptOutResetMigratedV1 = parsed.manualAudioSourcesOptOutResetMigratedV1 === true;
@@ -699,6 +760,7 @@ class VoiceSettings {
 				'screenShareAudioConsentMigratedV1',
 				'screenShareAudioDefaultOnMigratedV1',
 				'outputVolumeRecalibratedV1',
+				'volumeCurveCubicV1',
 				'backgroundImageId',
 				'backgroundImages',
 				'backgroundBlurStrength',
@@ -743,7 +805,9 @@ class VoiceSettings {
 				'screenShareAudioSourceMode',
 				'screenShareAudioIncludeSources',
 				'screenShareAudioExcludeSources',
-				'screenShareDeviceAudioUsesMicrophone',
+				'screenShareDeviceAudioSource',
+				'screenShareDeviceAudioIncludeSources',
+				'screenShareDeviceAudioExcludeSources',
 
 				'prioritizeSpeakingParticipants',
 				'normalizeIncomingVoices',
@@ -1095,8 +1159,16 @@ class VoiceSettings {
 		return this.screenShareAudioExcludeSources;
 	}
 
-	getScreenShareDeviceAudioUsesMicrophone(): boolean {
-		return this.screenShareDeviceAudioUsesMicrophone;
+	getScreenShareDeviceAudioSource(): ScreenShareDeviceAudioSource {
+		return this.screenShareDeviceAudioSource;
+	}
+
+	getScreenShareDeviceAudioIncludeSources(): Array<Record<string, string>> {
+		return this.screenShareDeviceAudioIncludeSources;
+	}
+
+	getScreenShareDeviceAudioExcludeSources(): Array<Record<string, string>> {
+		return this.screenShareDeviceAudioExcludeSources;
 	}
 
 	getEffectiveScreenShareAudioSourceMode(): 'none' | 'system' | 'specific' {
@@ -1219,8 +1291,12 @@ class VoiceSettings {
 			this.screenShareAudioIncludeSources = validated.screenShareAudioIncludeSources;
 		if (validated.screenShareAudioExcludeSources !== undefined)
 			this.screenShareAudioExcludeSources = validated.screenShareAudioExcludeSources;
-		if (validated.screenShareDeviceAudioUsesMicrophone !== undefined)
-			this.screenShareDeviceAudioUsesMicrophone = validated.screenShareDeviceAudioUsesMicrophone;
+		if (validated.screenShareDeviceAudioSource !== undefined)
+			this.screenShareDeviceAudioSource = validated.screenShareDeviceAudioSource;
+		if (validated.screenShareDeviceAudioIncludeSources !== undefined)
+			this.screenShareDeviceAudioIncludeSources = validated.screenShareDeviceAudioIncludeSources;
+		if (validated.screenShareDeviceAudioExcludeSources !== undefined)
+			this.screenShareDeviceAudioExcludeSources = validated.screenShareDeviceAudioExcludeSources;
 
 		this.notifyListeners();
 	}
@@ -1367,8 +1443,13 @@ class VoiceSettings {
 				validateSourceList(data.screenShareAudioIncludeSources) ?? this.screenShareAudioIncludeSources,
 			screenShareAudioExcludeSources:
 				validateSourceList(data.screenShareAudioExcludeSources) ?? this.screenShareAudioExcludeSources,
-			screenShareDeviceAudioUsesMicrophone:
-				data.screenShareDeviceAudioUsesMicrophone ?? this.screenShareDeviceAudioUsesMicrophone,
+			screenShareDeviceAudioSource: validateDeviceAudioSource(
+				data.screenShareDeviceAudioSource ?? this.screenShareDeviceAudioSource,
+			),
+			screenShareDeviceAudioIncludeSources:
+				validateSourceList(data.screenShareDeviceAudioIncludeSources) ?? this.screenShareDeviceAudioIncludeSources,
+			screenShareDeviceAudioExcludeSources:
+				validateSourceList(data.screenShareDeviceAudioExcludeSources) ?? this.screenShareDeviceAudioExcludeSources,
 		};
 	}
 }
@@ -1420,6 +1501,10 @@ function validateScreenshareResolution(value: unknown): ScreenshareResolution {
 
 function validateStreamingMode(mode: unknown): StreamingMode {
 	return mode === 'gaming' || mode === 'screenshare' || mode === 'custom' ? mode : 'screenshare';
+}
+
+function validateDeviceAudioSource(source: unknown): ScreenShareDeviceAudioSource {
+	return source === 'microphone' || source === 'system' || source === 'apps' ? source : 'device';
 }
 
 function validateAudioSourceMode(mode: unknown): 'none' | 'system' | 'specific' {
