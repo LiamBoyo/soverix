@@ -2,7 +2,7 @@
 
 import type {Guild} from '@app/features/guild/models/Guild';
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
-import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
+import {type ServerHomeTextKey, serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import {ServerHomeView} from '@app/features/soverix_server_home/ServerHomeView';
 import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
 import type {SoverixHomeBlock, SoverixHomeCover} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
@@ -20,6 +20,12 @@ const RANKED: ReadonlyArray<[name: string, share: number]> = [
 	['Bence', 25],
 ];
 const NEW = ['Kitti', 'Áron', 'Milo'];
+const TEAM: ReadonlyArray<[name: string, title: ServerHomeTextKey]> = [
+	['Dóri', 'sampleFounder'],
+	['Olivér', 'sampleAdmin'],
+	['Csenge', 'sampleModerator'],
+	['Robi', 'sampleEvents'],
+];
 const DAY_MS = 86_400_000;
 
 const samplePerson = (name: string) => ({id: `sample-${name}`, name, user: null});
@@ -65,6 +71,7 @@ export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({gu
 								joined: getFormattedShortDate(Date.now() - index * DAY_MS),
 							})),
 						}}
+						team={TEAM.map(([name, title]) => ({...samplePerson(name), title: serverHomeText(title)}))}
 						data-flx="soverix-server-home.server-home-preview.view"
 					/>
 				</div>

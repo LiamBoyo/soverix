@@ -28,6 +28,28 @@ export interface SoverixDmDeps {
 	readStateService: Parameters<typeof incrementDmMentionCounts>[0]['readStateService'];
 }
 
+/** For the tasks of the worker. */
+export async function sendSoverixDmFromWorker(recipientId: UserID, content: string): Promise<boolean> {
+	const {getWorkerDependencies} = await import('@app/api/worker/WorkerContext');
+	const {UserChannelService} = await import('@app/api/user/services/UserChannelService');
+	const deps = getWorkerDependencies();
+	const {channelService, userCacheService, userRepository, readStateService} = deps;
+	const userChannelService = new UserChannelService(
+		userRepository,
+		channelService,
+		deps.channelRepository,
+		deps.gatewayService,
+		deps.snowflakeService,
+		deps.userPermissionUtils,
+		deps.limitConfigService,
+	);
+	return await sendSoverixDm(
+		{channelService, userChannelService, userCacheService, userRepository, readStateService},
+		recipientId,
+		content,
+	);
+}
+
 /** A system account cannot be blocked, but the bot could be before it became one. Its message would stay hidden. */
 async function chooseSender(users: UserRepository, recipientId: UserID): Promise<UserID> {
 	const senderId = await resolveSoverixSenderId();

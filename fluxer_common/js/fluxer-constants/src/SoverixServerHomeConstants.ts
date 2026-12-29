@@ -3,16 +3,22 @@
 /** The home page of a community (Soverix server home). Shared by the API and the web client. */
 
 /** In the order a new page has them. */
-export const SOVERIX_HOME_BLOCK_TYPES = ['hero', 'notice', 'ranking', 'newcomers', 'links'] as const;
+export const SOVERIX_HOME_BLOCK_TYPES = ['hero', 'notice', 'ranking', 'newcomers', 'links', 'team'] as const;
 export type SoverixHomeBlockType = (typeof SOVERIX_HOME_BLOCK_TYPES)[number];
 
 export const isSoverixHomeBlockType = (type: string): type is SoverixHomeBlockType =>
 	(SOVERIX_HOME_BLOCK_TYPES as ReadonlyArray<string>).includes(type);
 
+/** Off on a new page too: they are empty until somebody fills them in. */
+export const SOVERIX_HOME_OPTIONAL_BLOCKS: ReadonlySet<SoverixHomeBlockType> = new Set(['team']);
+
 export const SOVERIX_HOME_NOTICE_MAX_LENGTH = 1000;
 export const SOVERIX_HOME_MAX_LINKS = 8;
 export const SOVERIX_HOME_LINK_LABEL_MAX_LENGTH = 60;
 export const SOVERIX_HOME_LINK_URL_MAX_LENGTH = 500;
+
+export const SOVERIX_HOME_MAX_TEAM = 12;
+export const SOVERIX_HOME_TEAM_TITLE_MAX_LENGTH = 40;
 
 /** Rolling, whole UTC days: today and the six days before. */
 export const SOVERIX_HOME_DAYS = 7;
@@ -42,6 +48,8 @@ export const SOVERIX_HOME_AUDIT_KEYS = {
 	blocks: 'soverix_home_blocks',
 	notice: 'soverix_home_notice',
 	links: 'soverix_home_links',
+	/** Only that it changed: neither who nor what. */
+	team: 'soverix_home_team',
 	cover: 'soverix_home_cover',
 } as const;
 
@@ -52,6 +60,10 @@ export const SoverixHomeErrorCodes = {
 	ROLE_UNAVAILABLE: 'SOVERIX_HOME_ROLE_UNAVAILABLE',
 	LINK_NOT_HTTPS: 'SOVERIX_HOME_LINK_NOT_HTTPS',
 	CHANNEL_UNAVAILABLE: 'SOVERIX_HOME_CHANNEL_UNAVAILABLE',
+	/** Not a member, a bot, or somebody who does not want to appear. It never says which. */
+	TEAM_MEMBER_UNAVAILABLE: 'SOVERIX_HOME_TEAM_MEMBER_UNAVAILABLE',
+	/** The title contains a reserved name. */
+	TITLE_RESERVED: 'SOVERIX_HOME_TITLE_RESERVED',
 	/** Wrong format, too large or too narrow. */
 	COVER_UNUSABLE: 'SOVERIX_HOME_COVER_UNUSABLE',
 } as const;

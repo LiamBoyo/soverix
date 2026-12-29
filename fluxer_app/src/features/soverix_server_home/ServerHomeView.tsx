@@ -16,9 +16,12 @@ import {type ServerHomeTextKey, serverHomeText} from '@app/features/soverix_serv
 import {
 	type HomeNewPerson,
 	type HomeRankedPerson,
+	type HomeTeamPerson,
 	ServerHomeNewcomers,
 	ServerHomeOwnRank,
 	ServerHomeRanking,
+	ServerHomeTeam,
+	toHomePerson,
 } from '@app/features/soverix_server_home/ServerHomePeople';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
@@ -61,6 +64,8 @@ interface ServerHomeViewProps {
 	cover: SoverixHomeCover | null | undefined;
 	ranking: HomeRanking;
 	newcomers: HomeNewcomers;
+	/** Instead of the team of the block, for the preview. */
+	team?: ReadonlyArray<HomeTeamPerson>;
 	/** Called before the page leads to a channel. */
 	onLeave?: () => void;
 }
@@ -213,9 +218,12 @@ const LinkButton: React.FC<{guildId: string; link: SoverixHomeLink; onLeave?: ()
 	},
 );
 
+const toTeam = (block: SoverixHomeBlock): Array<HomeTeamPerson> =>
+	(block.team ?? []).flatMap(({title, member}) => (member ? [{...toHomePerson(member), title}] : []));
+
 /** The page itself, also in the preview of the settings. */
 export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
-	({guild, blocks, cover, ranking, newcomers, onLeave}) => {
+	({guild, blocks, cover, ranking, newcomers, team, onLeave}) => {
 		useLingui();
 		const render = (block: SoverixHomeBlock) => {
 			switch (block.type) {
@@ -288,6 +296,16 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 									data-flx="soverix-server-home.server-home-view.newcomers-status"
 								/>
 							)}
+						</Section>
+					);
+				case 'team':
+					return (
+						<Section title="teamTitle" data-flx="soverix-server-home.server-home-view.team">
+							<ServerHomeTeam
+								guildId={guild.id}
+								people={team ?? toTeam(block)}
+								data-flx="soverix-server-home.server-home-view.team-list"
+							/>
 						</Section>
 					);
 				case 'links':

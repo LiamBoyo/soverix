@@ -52,6 +52,22 @@ const HomePeople = defineTable<SoverixHomePersonRow, 'user_id'>({
 	primaryKey: ['user_id'],
 });
 
+/** Somebody took themselves out of the team of a community, which cannot add them again until they allow it. */
+export interface SoverixHomeLeftTeamRow {
+	user_id: UserID;
+	guild_id: GuildID;
+	/** At that time, for when the user is no member any more. */
+	guild_name: string;
+	left_at: Date;
+}
+
+const HomeLeftTeams = defineTable<SoverixHomeLeftTeamRow, 'user_id' | 'guild_id', 'user_id'>({
+	name: 'soverix_server_home_left_teams',
+	columns: ['user_id', 'guild_id', 'guild_name', 'left_at'],
+	primaryKey: ['user_id', 'guild_id'],
+	partitionKey: ['user_id'],
+});
+
 interface ConfigRow {
 	key: string;
 	value: string;
@@ -68,6 +84,11 @@ const FETCH_HOME = Homes.select({where: Homes.where.eq('guild_id'), limit: 1});
 const FETCH_COVER = HomeCovers.select({where: HomeCovers.where.eq('guild_id'), limit: 1});
 const LIST_COVERS = HomeCovers.select();
 const FETCH_PERSON = HomePeople.select({where: HomePeople.where.eq('user_id'), limit: 1});
+const FETCH_LEFT_TEAM = HomeLeftTeams.select({
+	where: [HomeLeftTeams.where.eq('user_id'), HomeLeftTeams.where.eq('guild_id')],
+	limit: 1,
+});
+const LIST_LEFT_TEAMS = HomeLeftTeams.select({where: HomeLeftTeams.where.eq('user_id')});
 const FETCH_CONFIG = HomeConfig.select({where: HomeConfig.where.eq('key'), limit: 1});
 
 export class SoverixServerHomeRepository {
@@ -109,6 +130,26 @@ export class SoverixServerHomeRepository {
 
 	async deletePerson(userId: UserID): Promise<void> {
 		await deleteOneOrMany(HomePeople.deleteByPk({user_id: userId}));
+	}
+
+	async hasLeftTeam(userId: UserID, guildId: GuildID): Promise<boolean> {
+		return (await fetchOne(FETCH_LEFT_TEAM.bind({user_id: userId, guild_id: guildId}))) !== null;
+	}
+
+	async listLeftTeams(userId: UserID): Promise<Array<SoverixHomeLeftTeamRow>> {
+		return await fetchMany<SoverixHomeLeftTeamRow>(LIST_LEFT_TEAMS.bind({user_id: userId}));
+	}
+
+	async addLeftTeam(row: SoverixHomeLeftTeamRow): Promise<void> {
+		await upsertOne(HomeLeftTeams.upsertAll(row));
+	}
+
+	async deleteLeftTeam(userId: UserID, guildId: GuildID): Promise<void> {
+		await deleteOneOrMany(HomeLeftTeams.deleteByPk({user_id: userId, guild_id: guildId}));
+	}
+
+	async deleteLeftTeams(userId: UserID): Promise<void> {
+		await deleteOneOrMany(HomeLeftTeams.deletePartition({user_id: userId}));
 	}
 
 	async isEnabled(): Promise<boolean> {

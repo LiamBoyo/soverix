@@ -48,3 +48,19 @@ export const homeCoverUnusableError = () =>
 		code: SoverixHomeErrorCodes.COVER_UNUSABLE,
 		message: `Use a PNG, JPG, WebP or AVIF image up to 8 MB that is at least ${SOVERIX_HOME_COVER_MIN_WIDTH} pixels wide.`,
 	});
+
+export const homeTeamMemberUnavailableError = (userId: string) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixHomeErrorCodes.TEAM_MEMBER_UNAVAILABLE,
+		message: 'This member cannot be shown in the team.',
+		data: {user_id: userId},
+	});
+
+export const homeTitleReservedError = (title: string) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixHomeErrorCodes.TITLE_RESERVED,
+		message: 'This title contains a name that is reserved on this instance.',
+		data: {title},
+	});

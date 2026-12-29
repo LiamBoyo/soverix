@@ -8,6 +8,7 @@ import {isSoverixHomeBlockOn} from '@app/api/soverix_server_home/SoverixServerHo
 import {removeSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
 import {isSoverixHomePersonShown} from '@app/api/soverix_server_home/SoverixServerHomePrivacy';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
+import {detachSoverixHomeTeamMember} from '@app/api/soverix_server_home/SoverixServerHomeTeam';
 
 /*
  * Called from the automation and guild tag hooks, which upstream code calls. Keep the imports light. A failure never
@@ -32,6 +33,11 @@ export async function onSoverixHomeMemberRemoved(guildId: GuildID, userId: UserI
 	} catch (error) {
 		Logger.error({error, guildId: guildId.toString()}, 'Failed to remove a member from a server home');
 	}
+	try {
+		await detachSoverixHomeTeamMember(guildId, userId);
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Failed to remove a member from the team of a server home');
+	}
 }
 
 /**
@@ -40,7 +46,11 @@ export async function onSoverixHomeMemberRemoved(guildId: GuildID, userId: UserI
  */
 export async function deleteSoverixHomeData(userId: UserID, guildIds: ReadonlyArray<GuildID>): Promise<void> {
 	const store = getSoverixLevelHotStore();
-	for (const guildId of guildIds) await store?.forgetHomeMember(guildId.toString(), userId.toString());
+	for (const guildId of guildIds) {
+		await store?.forgetHomeMember(guildId.toString(), userId.toString());
+		await detachSoverixHomeTeamMember(guildId, userId);
+	}
+	await homes.deleteLeftTeams(userId);
 	await homes.deletePerson(userId);
 }
 

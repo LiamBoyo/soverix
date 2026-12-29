@@ -88,6 +88,7 @@ const LANE_CONFIG = {
 			'soverixCaseNotice',
 			'soverixCasePurge',
 			'soverixGuildTagSync',
+			'soverixHomeTeamNotice',
 			'soverixProtectionLog',
 			'soverixWordFilterLog',
 			'recordPublicStats',

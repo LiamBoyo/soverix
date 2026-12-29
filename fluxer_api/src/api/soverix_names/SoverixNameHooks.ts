@@ -11,7 +11,7 @@ import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidat
 
 /*
  * The Profile Substring Blocklist of the Admin Panel for the names upstream does not check with it: webhooks, followed
- * channels and applications. Who is exempt depends on the owner of the community or of the application, never on who
+ * channels and applications, and for the titles of a team on a home page. Who is exempt depends on the owner of the community or of the application, never on who
  * made the webhook. Names that are already saved keep working until somebody changes them.
  */
 
@@ -54,6 +54,10 @@ export async function assertSoverixWebhookUsernameAllowed(
 		'This name is reserved or not allowed here. Send another username, or leave it out to use the name of the webhook.',
 	);
 }
+
+/** The title of a member in the team of a home page. The same rule as for the webhooks of the community. */
+export const isSoverixTeamTitleRefused = async (guildId: GuildID, title: string): Promise<boolean> =>
+	await isWebhookNameRefused(guildId, title);
 
 /** For the webhook of a followed channel. The community that is followed counts, not the one that follows. */
 export async function isSoverixFollowerNameAllowed(sourceOwnerId: string, name: string): Promise<boolean> {

@@ -15,6 +15,8 @@ import {
 	getSoverixHomeSettings,
 	updateSoverixHome,
 } from '@app/api/soverix_server_home/SoverixServerHomeService';
+import {leaveSoverixHomeTeam} from '@app/api/soverix_server_home/SoverixServerHomeTeam';
+import {announceSoverixHomeTeamsOf} from '@app/api/soverix_server_home/SoverixServerHomeTeamSettings';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -68,8 +70,36 @@ export function SoverixServerHomeController(app: HonoApp) {
 		async (ctx) => {
 			await assertSoverixHomeEnabled();
 			const userId = ctx.get('user').id;
-			await setSoverixHomePersonShown(userId, ctx.req.valid('json').shown);
+			const {shown} = ctx.req.valid('json');
+			await setSoverixHomePersonShown(userId, shown);
+			if (shown) await announceSoverixHomeTeamsOf(userId);
 			return ctx.json(await getSoverixHomePrivacy(userId));
+		},
+	);
+	app.delete(
+		'/users/@me/soverix-home/left-teams/:guild_id',
+		RateLimitMiddleware(PRIVACY_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixHomeEnabled();
+			const userId = ctx.get('user').id;
+			await homes.deleteLeftTeam(userId, createGuildID(ctx.req.valid('param').guild_id));
+			return ctx.json(await getSoverixHomePrivacy(userId));
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/soverix-home/team/@me',
+		RateLimitMiddleware(PRIVACY_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixHomeEnabled();
+			const member = await requireMember(ctx, createGuildID(ctx.req.valid('param').guild_id));
+			await leaveSoverixHomeTeam(member.guildId, member.userId);
+			return ctx.json(await getSoverixHome(member));
 		},
 	);
 	app.get(

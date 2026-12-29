@@ -58,7 +58,21 @@ const T = {
 	},
 	linksTitle: {en: 'Useful links', hu: 'Hasznos linkek'},
 
+	teamTitle: {en: 'Our team', hu: 'A csapatunk'},
+	teamLeave: {en: 'Leave the team', hu: 'Levétel a csapatból'},
+	teamLeaveNote: {
+		en: 'Your card disappears from this home page, and this community can only add you to its team again if you allow it in My Profile. Your roles do not change, and nobody is notified.',
+		hu: 'A kártyád eltűnik erről a kezdőlapról, és ez a szerver csak akkor vehet fel újra a csapatába, ha a Profilomon engedélyezed. A rangjaid nem változnak, és senki nem kap róla értesítést.',
+	},
+	teamLeft: {en: 'You are no longer shown in the team', hu: 'Már nem szerepelsz a csapatban'},
+
 	// My Profile
+	leftTeams: {en: 'Teams you left', hu: 'Csapatok, ahonnan levetted magad'},
+	leftTeamsHint: {
+		en: 'These communities cannot add you to the team on their home page.',
+		hu: 'Ezek a szerverek nem vehetnek fel a kezdőlapjuk csapatába.',
+	},
+	leftTeamsAllow: {en: 'Allow again', hu: 'Újra engedélyezem'},
 	privacyTitle: {en: 'Community home pages', hu: 'Szerverek kezdőlapja'},
 	privacyDescription: {
 		en: 'Communities can have a page of their own that introduces some of their members.',
@@ -166,6 +180,26 @@ const T = {
 	},
 	block_links: {en: 'Links', hu: 'Linkek'},
 	block_links_hint: {en: 'Buttons to websites or channels.', hu: 'Gombok weboldalakra vagy csatornákra.'},
+	block_team: {en: 'Team', hu: 'Csapat'},
+	block_team_hint: {
+		en: 'Introduces the people who run the community. While nobody is in it, it does not appear.',
+		hu: 'A szerver vezetőségének bemutatása. Amíg senki nincs benne, nem jelenik meg.',
+	},
+	teamAdd: {en: 'Add a member', hu: 'Tag felvétele'},
+	teamSearch: {en: 'Search members', hu: 'Tagok keresése'},
+	teamAddHint: {
+		en: 'Up to {max} people. Everybody you add gets a message from Soverix and can leave the team at any time.',
+		hu: 'Legfeljebb {max} tag. Akit felveszel, üzenetet kap a Soverixtől, és bármikor leveheti magát.',
+	},
+	teamMemberTitle: {en: 'Title', hu: 'Titulus'},
+	teamMemberTitleExample: {en: 'For example: Founder', hu: 'Például: Alapító'},
+	teamTitleMissing: {en: 'Write a title.', hu: 'Írj titulust.'},
+	teamUnavailable: {en: 'Cannot be shown', hu: 'Nem jeleníthető meg'},
+	teamRemove: {en: 'Remove', hu: 'Eltávolítás'},
+	sampleFounder: {en: 'Founder', hu: 'Alapító'},
+	sampleAdmin: {en: 'Administrator', hu: 'Adminisztrátor'},
+	sampleModerator: {en: 'Moderator', hu: 'Moderátor'},
+	sampleEvents: {en: 'Event organizer', hu: 'Eseményszervező'},
 	moveUp: {en: 'Move up', hu: 'Feljebb'},
 	moveDown: {en: 'Move down', hu: 'Lejjebb'},
 	noticeText: {en: 'Text', hu: 'Szöveg'},
@@ -214,6 +248,14 @@ const T = {
 		en: 'A link leads to a channel that is not here, or that you cannot see.',
 		hu: 'Az egyik link olyan csatornára mutat, ami nincs itt, vagy amit nem látsz.',
 	},
+	errorTeamMember: {
+		en: 'This member cannot be added to the team.',
+		hu: 'Ez a tag nem vehető fel a csapatba.',
+	},
+	errorTitleReserved: {
+		en: 'This title contains a name that is reserved on this instance.',
+		hu: 'Ebben a titulusban olyan név van, amely ezen a példányon foglalt.',
+	},
 	errorCover: {
 		en: 'This image cannot be used. It must be a PNG, JPG, WebP or AVIF up to 8 MB, and at least 960 × 240 pixels.',
 		hu: 'Ez a kép nem használható. PNG, JPG, WebP vagy AVIF lehet, legfeljebb 8 MB, és legalább 960 × 240 képpont.',
@@ -239,6 +281,7 @@ const T = {
 	audit_blocks_none: {en: 'The home page shows nothing', hu: 'A kezdőlapon semmi nem látszik'},
 	audit_notice: {en: 'Changed the notice of the home page', hu: 'Módosította a kezdőlap közleményét'},
 	audit_links: {en: 'Changed the links of the home page', hu: 'Módosította a kezdőlap linkjeit'},
+	audit_team: {en: 'Changed the team of the home page', hu: 'Módosította a kezdőlap csapatát'},
 	audit_cover: {en: 'Uploaded a cover image for the home page', hu: 'Borítóképet töltött fel a kezdőlaphoz'},
 	audit_cover_removed: {en: 'Removed the cover image of the home page', hu: 'Eltávolította a kezdőlap borítóképét'},
 } as const;
@@ -254,6 +297,7 @@ const WITH_VALUES: ReadonlySet<string> = new Set([
 	'ownBehind',
 	'useSuggested',
 	'coverSize',
+	'teamAddHint',
 ] satisfies Array<ServerHomeTextKey>);
 
 const idOf = (key: string) => `soverix.server_home.${key}`;

@@ -4,6 +4,7 @@ import type {SoverixHomeRow} from '@app/api/soverix_server_home/SoverixServerHom
 import {
 	isSoverixHomeBlockType,
 	SOVERIX_HOME_BLOCK_TYPES,
+	SOVERIX_HOME_OPTIONAL_BLOCKS,
 	type SoverixHomeBlockType,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
 import type {SoverixHomeBlock} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
@@ -13,7 +14,22 @@ import type {SoverixHomeBlock} from '@fluxer/schema/src/domains/guild/SoverixSer
  * that does not know a kind (after a rollback) keeps it in the list and shows nothing of it.
  */
 
-export type SoverixHomeStoredBlock = SoverixHomeBlock & {enabled: boolean};
+export interface SoverixHomeStoredTeamMember {
+	entry_id: string;
+	/** null: left the community or the team. The entry stays until somebody removes it, without a trace of who it was. */
+	user_id: string | null;
+	title: string;
+	/** Whoever joined after this (in ms) is not meant: the entry is from an earlier membership. */
+	added_at: number;
+	/** Whether the member was told, or added themselves. */
+	notified: boolean;
+}
+
+export type SoverixHomeStoredBlock = Omit<SoverixHomeBlock, 'team'> & {
+	enabled: boolean;
+	/** Only in the team block. It has user IDs: never send it as it is. */
+	team_members?: Array<SoverixHomeStoredTeamMember>;
+};
 
 interface UnknownBlock {
 	type: string;
@@ -27,6 +43,7 @@ const isKnown = (block: SoverixHomeStoredBlock | UnknownBlock): block is Soverix
 function emptyBlock(type: SoverixHomeBlockType, enabled: boolean): SoverixHomeStoredBlock {
 	if (type === 'notice') return {type, enabled, text: ''};
 	if (type === 'links') return {type, enabled, links: []};
+	if (type === 'team') return {type, enabled, team_members: []};
 	return {type, enabled};
 }
 
@@ -40,7 +57,7 @@ export function readSoverixHomeBlocks(row: SoverixHomeRow | null): Array<Soverix
 	const missing = SOVERIX_HOME_BLOCK_TYPES.filter((type) => !stored.some((block) => block.type === type));
 	return [
 		...stored.map((block) => ({...emptyBlock(block.type, block.enabled), ...block})),
-		...missing.map((type) => emptyBlock(type, row === null)),
+		...missing.map((type) => emptyBlock(type, row === null && !SOVERIX_HOME_OPTIONAL_BLOCKS.has(type))),
 	];
 }
 
@@ -52,4 +69,18 @@ export function writeSoverixHomeBlocks(row: SoverixHomeRow | null, blocks: Array
 /** Whether the page is on and shows this block. */
 export function isSoverixHomeBlockOn(row: SoverixHomeRow | null, type: SoverixHomeBlockType): row is SoverixHomeRow {
 	return row?.enabled === true && readSoverixHomeBlocks(row).some((block) => block.type === type && block.enabled);
+}
+
+export const readSoverixHomeTeam = (row: SoverixHomeRow | null): Array<SoverixHomeStoredTeamMember> =>
+	readSoverixHomeBlocks(row).find(({type}) => type === 'team')?.team_members ?? [];
+
+/** The row with every member of the team changed. */
+export function mapSoverixHomeTeam(
+	row: SoverixHomeRow,
+	change: (member: SoverixHomeStoredTeamMember) => SoverixHomeStoredTeamMember,
+): SoverixHomeRow {
+	const blocks = readSoverixHomeBlocks(row).map((block) =>
+		block.team_members ? {...block, team_members: block.team_members.map(change)} : block,
+	);
+	return {...row, blocks: writeSoverixHomeBlocks(row, blocks)};
 }

@@ -5,7 +5,9 @@ import {
 	SOVERIX_HOME_LINK_LABEL_MAX_LENGTH,
 	SOVERIX_HOME_LINK_URL_MAX_LENGTH,
 	SOVERIX_HOME_MAX_LINKS,
+	SOVERIX_HOME_MAX_TEAM,
 	SOVERIX_HOME_NOTICE_MAX_LENGTH,
+	SOVERIX_HOME_TEAM_TITLE_MAX_LENGTH,
 	type SoverixHomeBlockType,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
@@ -22,6 +24,18 @@ const LinkRequest = z
 	})
 	.refine((link) => (link.url === null) !== (link.channel_id === null), {message: 'Set either url or channel_id'});
 
+/** A member who is in the team already goes by `entry_id`, a new one by `user_id`. */
+const TeamMemberRequest = z
+	.object({
+		entry_id: z.string().max(64).nullable(),
+		user_id: SnowflakeType.nullable(),
+		title: z.string().trim().min(1).max(SOVERIX_HOME_TEAM_TITLE_MAX_LENGTH),
+	})
+	.refine((member) => (member.entry_id === null) !== (member.user_id === null), {
+		message: 'Set either entry_id or user_id',
+	});
+export type SoverixHomeTeamMemberRequest = z.infer<typeof TeamMemberRequest>;
+
 const BlockRequest = z.object({
 	type: z.enum(SOVERIX_HOME_BLOCK_TYPES),
 	enabled: z.boolean(),
@@ -29,6 +43,8 @@ const BlockRequest = z.object({
 	text: z.string().trim().max(SOVERIX_HOME_NOTICE_MAX_LENGTH).optional(),
 	/** Only the links block has links. Missing: they stay as they are. */
 	links: z.array(LinkRequest).max(SOVERIX_HOME_MAX_LINKS).optional(),
+	/** Only the team block has a team. Missing: it stays as it is. */
+	team: z.array(TeamMemberRequest).max(SOVERIX_HOME_MAX_TEAM).optional(),
 });
 
 /** A missing field stays as it is. */
@@ -58,6 +74,8 @@ export const SoverixHomePrivacyRequest = z.object({shown: z.boolean()});
 export interface SoverixHomePrivacyResponse {
 	/** Whether the home pages of communities may name the user. */
 	shown: boolean;
+	/** Communities whose team the user left. They cannot add the user again. */
+	left_teams: Array<{guild_id: string; name: string}>;
 }
 
 export interface SoverixHomeLink {
@@ -72,6 +90,15 @@ export interface SoverixHomeBlock {
 	text?: string;
 	/** Only in the links block. */
 	links?: Array<SoverixHomeLink>;
+	/** Only in the team block. */
+	team?: Array<SoverixHomeTeamMember>;
+}
+
+export interface SoverixHomeTeamMember {
+	entry_id: string;
+	title: string;
+	/** null: cannot be shown. Only the settings have such entries, and nothing tells why. */
+	member: SoverixHomeMember | null;
 }
 
 /** An image only for this page. It is stored like a banner: banners/<id>/<hash>. */
@@ -140,7 +167,7 @@ export type SoverixHomeWarning =
 	| {code: 'levels_off'}
 	| {code: 'link_missing' | 'link_hidden'; channel_id: string}
 	/** The text was forbidden on the instance after it was saved. Members do not see it. */
-	| {code: 'content_blocked'; type: 'notice' | 'links'};
+	| {code: 'content_blocked'; type: 'notice' | 'links' | 'team'};
 
 export interface SoverixHomeSettingsResponse {
 	enabled: boolean;

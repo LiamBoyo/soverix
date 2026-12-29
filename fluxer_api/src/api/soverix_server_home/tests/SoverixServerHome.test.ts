@@ -222,6 +222,7 @@ describe('Soverix server home', () => {
 				{type: 'notice', enabled: true, text: 'Hello'},
 				{type: 'ranking', enabled: true},
 				{type: 'newcomers', enabled: true},
+				{type: 'team', enabled: false, team: []},
 			]);
 			expect((await home()).blocks.map(({type}) => type)).toEqual(['links', 'notice', 'ranking', 'newcomers']);
 			const twice = {type: 'hero' as const, enabled: true};
@@ -240,6 +241,7 @@ describe('Soverix server home', () => {
 				['ranking', false],
 				['newcomers', false],
 				['links', false],
+				['team', false],
 			]);
 			expect(JSON.parse((await homes.get(gid()))!.blocks)).toContainEqual(future);
 		});

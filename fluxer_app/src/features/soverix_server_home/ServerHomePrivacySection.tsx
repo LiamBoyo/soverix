@@ -7,6 +7,7 @@ import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {ServerHomeApi, serverHomeErrorText} from '@app/features/soverix_server_home/ServerHomeApi';
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
+import {Button} from '@app/features/ui/button/Button';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import type {SoverixHomePrivacyResponse} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import {useLingui} from '@lingui/react';
@@ -67,6 +68,47 @@ export const ServerHomePrivacySection: React.FC = observer(() => {
 						disabled={saving}
 						data-flx="soverix-server-home.server-home-privacy-section.shown"
 					/>
+				)}
+				{privacy && privacy.left_teams.length > 0 && (
+					<div data-flx="soverix-server-home.server-home-privacy-section.left-teams">
+						<h3
+							className={styles.sectionTitlePlain}
+							data-flx="soverix-server-home.server-home-privacy-section.left-title"
+						>
+							{serverHomeText('leftTeams')}
+						</h3>
+						<p className={styles.muted} data-flx="soverix-server-home.server-home-privacy-section.left-hint">
+							{serverHomeText('leftTeamsHint')}
+						</p>
+						<ul className={styles.leftTeams} data-flx="soverix-server-home.server-home-privacy-section.left-list">
+							{privacy.left_teams.map(({guild_id: guildId, name}) => (
+								<li
+									key={guildId}
+									className={styles.leftTeam}
+									data-flx="soverix-server-home.server-home-privacy-section.left-team"
+								>
+									<span
+										className={styles.teamRowName}
+										dir="auto"
+										data-flx="soverix-server-home.server-home-privacy-section.left-name"
+									>
+										{name}
+									</span>
+									<Button
+										variant="secondary"
+										small
+										fitContent
+										aria-label={`${serverHomeText('leftTeamsAllow')}: ${name}`}
+										onClick={() => void change(() => ServerHomeApi.allowTeam(guildId))}
+										disabled={saving}
+										data-flx="soverix-server-home.server-home-privacy-section.allow"
+									>
+										{serverHomeText('leftTeamsAllow')}
+									</Button>
+								</li>
+							))}
+						</ul>
+					</div>
 				)}
 				{error && (
 					<div

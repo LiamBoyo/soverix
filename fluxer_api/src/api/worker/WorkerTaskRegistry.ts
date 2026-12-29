@@ -13,6 +13,7 @@ import {soverixProtectionLogTask} from '@app/api/soverix_automation/SoverixProte
 import {soverixWordFilterLogTask} from '@app/api/soverix_automation/SoverixWordFilterLog';
 import {soverixGuildTagSyncTask} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 import {soverixLevelVoiceTickTask} from '@app/api/soverix_levels/SoverixLevelVoiceTick';
+import {soverixHomeTeamNoticeTask} from '@app/api/soverix_server_home/SoverixServerHomeTeamNotice';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
 import bulkAddGuildMembers from '@app/api/worker/tasks/admin_bulk/BulkAddGuildMembers';
 import bulkBanFileShas from '@app/api/worker/tasks/admin_bulk/BulkBanFileShas';
@@ -213,6 +214,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	soverixAutomationTick: soverixAutomationTickTask,
 	soverixAutoRoleTick: soverixAutoRoleTickTask,
 	soverixCaseNotice: soverixCaseNoticeTask,
+	soverixHomeTeamNotice: soverixHomeTeamNoticeTask,
 	soverixCasePurge: soverixCasePurgeTask,
 	soverixGuildTagSync: soverixGuildTagSyncTask,
 	soverixLevelVoiceTick: soverixLevelVoiceTickTask,

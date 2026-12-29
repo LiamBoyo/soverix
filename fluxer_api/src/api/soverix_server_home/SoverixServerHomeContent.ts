@@ -5,7 +5,8 @@ import {createMessageResponseDataService} from '@app/api/channel/services/messag
 import {contentModerationService, type ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
-import {homeLinkNotHttpsError} from '@app/api/soverix_server_home/SoverixServerHomeErrors';
+import {isSoverixTeamTitleRefused} from '@app/api/soverix_names/SoverixNameHooks';
+import {homeLinkNotHttpsError, homeTitleReservedError} from '@app/api/soverix_server_home/SoverixServerHomeErrors';
 import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
 import type {SoverixHomeLink} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
@@ -57,6 +58,12 @@ export function checkSoverixHomeLink(guildId: GuildID, userId: UserID, link: Sov
 	contentModerationService.scanText(url, scan);
 	contentModerationService.scanUrl(url, scan);
 	return {...link, url};
+}
+
+/** What a member of the team is called. A title must not pass somebody off as the staff of the instance or as Sovi. */
+export async function assertSoverixHomeTitleAllowed(guildId: GuildID, userId: UserID, title: string): Promise<void> {
+	contentModerationService.scanText(title, context(guildId, userId));
+	if (await isSoverixTeamTitleRefused(guildId, title)) throw homeTitleReservedError(title);
 }
 
 /** Whether the instance forbids it by now. */

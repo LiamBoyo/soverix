@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {type LinkableChannel, toEditorText, toStoredText} from '@app/features/soverix_automation/AutomationText';
+import {type HomePerson, toHomePerson} from '@app/features/soverix_server_home/ServerHomePeople';
 import {
 	SOVERIX_HOME_NOTICE_MAX_LENGTH,
 	type SoverixHomeBlockType,
@@ -17,12 +18,23 @@ export interface HomeLinkDraft extends SoverixHomeLinkDraft {
 	key: string;
 }
 
+export interface HomeTeamDraft {
+	/** Only for React. */
+	key: string;
+	/** null: not saved yet. */
+	entryId: string | null;
+	/** null: cannot be shown. */
+	person: HomePerson | null;
+	title: string;
+}
+
 export interface HomeBlockDraft {
 	type: SoverixHomeBlockType;
 	enabled: boolean;
 	/** Editor text of the notice, with {#name} links. */
 	text: string;
 	links: ReadonlyArray<HomeLinkDraft>;
+	team: ReadonlyArray<HomeTeamDraft>;
 }
 
 export interface HomeDraft {
@@ -42,6 +54,14 @@ export const newHomeLink = (): HomeLinkDraft => ({
 	channelId: null,
 });
 
+export const newHomeTeamMember = (person: HomePerson): HomeTeamDraft => ({
+	key: person.id,
+	entryId: null,
+	person,
+	title: '',
+});
+
+/** The users of the team have to be in the store already. */
 export function toHomeDraft(
 	settings: SoverixHomeSettingsResponse,
 	channels: ReadonlyArray<LinkableChannel>,
@@ -50,7 +70,7 @@ export function toHomeDraft(
 		enabled: settings.enabled,
 		openOnJoin: settings.open_on_join,
 		baseRoleId: settings.base_role_id,
-		blocks: settings.blocks.map(({type, enabled, text, links}) => ({
+		blocks: settings.blocks.map(({type, enabled, text, links, team}) => ({
 			type,
 			enabled,
 			text: toEditorText(text ?? '', channels),
@@ -60,6 +80,12 @@ export function toHomeDraft(
 				label: link.label,
 				url: link.url ?? '',
 				channelId: link.channel_id,
+			})),
+			team: (team ?? []).map(({entry_id: entryId, title, member}) => ({
+				key: entryId,
+				entryId,
+				person: member && toHomePerson(member),
+				title,
 			})),
 		})),
 	};
@@ -76,11 +102,18 @@ export function toHomeUpdate(draft: HomeDraft, channels: ReadonlyArray<LinkableC
 		enabled: draft.enabled,
 		open_on_join: draft.openOnJoin,
 		base_role_id: draft.baseRoleId,
-		blocks: draft.blocks.map(({type, enabled, text, links}) => ({
+		blocks: draft.blocks.map(({type, enabled, text, links, team}) => ({
 			type,
 			enabled,
 			...(type === 'notice' && {text: toStoredText(text, channels).text}),
 			...(type === 'links' && {links: links.map(toStoredLink)}),
+			...(type === 'team' && {
+				team: team.map(({entryId, person, title}) => ({
+					entry_id: entryId,
+					user_id: entryId === null ? (person?.id ?? null) : null,
+					title: title.trim(),
+				})),
+			}),
 		})),
 	};
 }
@@ -91,6 +124,7 @@ export const isSameHome = (a: HomeDraft, b: HomeDraft, channels: ReadonlyArray<L
 /** Whether the block can be saved. A block that is turned off is saved too. */
 export function isHomeBlockValid(block: HomeBlockDraft, channels: ReadonlyArray<LinkableChannel>): boolean {
 	if (block.type === 'links') return block.links.every((link) => findSoverixHomeLinkProblem(link) === null);
+	if (block.type === 'team') return block.team.every(({title}) => title.trim() !== '');
 	if (block.type !== 'notice') return true;
 	const {text, unknown} = toStoredText(block.text, channels);
 	return unknown === null && text.length <= SOVERIX_HOME_NOTICE_MAX_LENGTH;

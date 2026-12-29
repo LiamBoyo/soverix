@@ -10,6 +10,7 @@ import {ServerHomeApi, serverHomeErrorText} from '@app/features/soverix_server_h
 import {ServerHomeBlockEditor} from '@app/features/soverix_server_home/ServerHomeBlockEditor';
 import {ServerHomeCoverEditor} from '@app/features/soverix_server_home/ServerHomeCoverEditor';
 import {
+	type HomeBlockDraft,
 	type HomeDraft,
 	isHomeBlockValid,
 	isSameHome,
@@ -20,12 +21,14 @@ import {
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import {ServerHomePreview} from '@app/features/soverix_server_home/ServerHomePreview';
 import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
+import {ServerHomeTeamEditor} from '@app/features/soverix_server_home/ServerHomeTeamEditor';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import Users from '@app/features/user/state/Users';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {SoverixHomeBlockType} from '@fluxer/constants/src/SoverixServerHomeConstants';
 import {moveSoverixHomeBlock} from '@fluxer/constants/src/SoverixServerHomeRules';
@@ -47,7 +50,11 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 	const channels: Array<LinkableChannel> = Channels.getGuildChannels(guildId).flatMap(({id, name, type}) =>
 		name && type !== ChannelTypes.GUILD_CATEGORY ? [{id, name}] : [],
 	);
-	const [settings, setSettings] = useState<SoverixHomeSettingsResponse | null>(null);
+	const [settings, storeSettings] = useState<SoverixHomeSettingsResponse | null>(null);
+	const setSettings = useCallback((loaded: SoverixHomeSettingsResponse) => {
+		Users.cacheUsers(loaded.blocks.flatMap(({team}) => (team ?? []).flatMap(({member}) => member?.user ?? [])));
+		storeSettings(loaded);
+	}, []);
 	const [draft, setDraft] = useState<HomeDraft | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showProblems, setShowProblems] = useState(false);
@@ -117,6 +124,11 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 		);
 	}
 	const change = (patch: Partial<HomeDraft>) => setDraft((current) => ({...(current ?? shown), ...patch}));
+	const changeBlock = (type: SoverixHomeBlockType, patch: Partial<HomeBlockDraft>) =>
+		setDraft((current) => {
+			const base = current ?? shown;
+			return {...base, blocks: base.blocks.map((block) => (block.type === type ? {...block, ...patch} : block))};
+		});
 	const roleOptions = [
 		{value: EVERYONE, label: serverHomeText('everyone')},
 		...sortRolesByPosition(Object.values(guild.roles).filter((role) => !role.isEveryone && !role.managed)).map(
@@ -227,18 +239,20 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							isLast={index === shown.blocks.length - 1}
 							showProblems={showProblems}
 							disabled={saving}
-							onChange={(patch) =>
-								setDraft((current) => {
-									const base = current ?? shown;
-									return {
-										...base,
-										blocks: base.blocks.map((other) => (other.type === block.type ? {...other, ...patch} : other)),
-									};
-								})
-							}
+							onChange={(patch) => changeBlock(block.type, patch)}
 							onMove={(step) => change({blocks: moveSoverixHomeBlock(shown.blocks, block.type, step)})}
 							data-flx="soverix-server-home.server-home-settings-tab.block"
 						>
+							{block.type === 'team' && (
+								<ServerHomeTeamEditor
+									guildId={guildId}
+									team={block.team}
+									showProblems={showProblems}
+									disabled={saving}
+									onChange={(team) => changeBlock(block.type, {team})}
+									data-flx="soverix-server-home.server-home-settings-tab.team"
+								/>
+							)}
 							{block.type === 'hero' && (
 								<ServerHomeCoverEditor
 									guildId={guildId}

@@ -136,7 +136,8 @@ fn about_card(config: &AdminConfig) -> Markup {
                     " to be on. In the shadow mode activity is counted, but nobody sees the block."
                 }
                 li { "Members who left the leaderboard or hide their profile are never listed." }
-                li { "Phrase bans and blocked sites apply to notices and links, also to those saved earlier." }
+                li { "Whoever turns off “I appear on the home pages of communities” in My Profile is on no page at all, also not in a team." }
+                li { "Phrase bans and blocked sites apply to notices, links and the titles in the team, also to those saved earlier." }
             }
         },
     )

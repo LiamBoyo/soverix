@@ -5,6 +5,7 @@ import Navigation from '@app/features/navigation/state/Navigation';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {ServerHomeApi} from '@app/features/soverix_server_home/ServerHomeApi';
+import Users from '@app/features/user/state/Users';
 import {isSoverixHomeShown} from '@fluxer/constants/src/SoverixServerHomeRules';
 import type {SoverixHomeResponse} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
@@ -104,6 +105,12 @@ class ServerHomesStore {
 		return request;
 	}
 
+	setHome(guildId: string, home: SoverixHomeResponse | null): void {
+		const team = home?.blocks.flatMap((block) => block.team ?? []) ?? [];
+		Users.cacheUsers(team.flatMap(({member}) => member?.user ?? []));
+		this.entries.set(guildId, {home, loadedAt: Date.now()});
+	}
+
 	private reset(userId: string): void {
 		this.userId = userId;
 		this.enabled = false;
@@ -138,7 +145,7 @@ class ServerHomesStore {
 			logger.warn('Could not load the home page of a community', error);
 		}
 		if (this.userId !== userId) return null;
-		runInAction(() => this.entries.set(guildId, {home, loadedAt: Date.now()}));
+		this.setHome(guildId, home);
 		return home;
 	}
 

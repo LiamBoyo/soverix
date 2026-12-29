@@ -4,6 +4,7 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {getSoverixLevelHotStore} from '@app/api/soverix_levels/SoverixLevelHotStore';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
+import {listSoverixHomeLeftTeams} from '@app/api/soverix_server_home/SoverixServerHomeTeam';
 import type {SoverixHomePrivacyResponse} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 
 /*
@@ -16,7 +17,7 @@ export async function isSoverixHomePersonShown(userId: UserID): Promise<boolean>
 }
 
 export async function getSoverixHomePrivacy(userId: UserID): Promise<SoverixHomePrivacyResponse> {
-	return {shown: await isSoverixHomePersonShown(userId)};
+	return {shown: await isSoverixHomePersonShown(userId), left_teams: await listSoverixHomeLeftTeams(userId)};
 }
 
 /**

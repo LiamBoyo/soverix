@@ -50,6 +50,7 @@ export function presentSoverixServerHome(
 	}
 	if (readChange(entry, KEYS.notice)) add(KEYS.notice, 'neutral', 'audit_notice');
 	if (readChange(entry, KEYS.links)) add(KEYS.links, 'neutral', 'audit_links');
+	if (readChange(entry, KEYS.team)) add(KEYS.team, 'neutral', 'audit_team');
 	const cover = readChange(entry, KEYS.cover);
 	if (cover) {
 		const uploaded = readString(cover.newValue) !== null;

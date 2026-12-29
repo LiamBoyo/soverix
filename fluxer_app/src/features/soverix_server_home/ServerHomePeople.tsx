@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import SessionManager from '@app/features/platform/state/AuthSession';
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
+import {leaveTeamModal} from '@app/features/soverix_server_home/ServerHomeTeamModal';
+import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import type {User} from '@app/features/user/models/User';
@@ -30,6 +33,10 @@ export interface HomeNewPerson extends HomePerson {
 	joined: string;
 }
 
+export interface HomeTeamPerson extends HomePerson {
+	title: string;
+}
+
 /** The users have to be in the store already. */
 export function toHomePerson({user: partial, nick}: SoverixHomeMember): HomePerson {
 	const user = Users.getUser(partial.id) ?? null;
@@ -38,7 +45,7 @@ export function toHomePerson({user: partial, nick}: SoverixHomeMember): HomePers
 	return {id: partial.id, name, user};
 }
 
-const PersonAvatar: React.FC<{person: HomePerson; size: number; guildId: string}> = observer(
+export const PersonAvatar: React.FC<{person: HomePerson; size: number; guildId: string}> = observer(
 	({person, size, guildId}) =>
 		person.user ? (
 			<Avatar user={person.user} size={size} guildId={guildId} data-flx="soverix-server-home.person-avatar.avatar" />
@@ -205,6 +212,52 @@ export const ServerHomeNewcomers: React.FC<NewcomersProps> = observer(({guildId,
 						</span>
 					</span>
 				</button>
+			</li>
+		))}
+	</ul>
+));
+
+interface TeamProps {
+	guildId: string;
+	people: ReadonlyArray<HomeTeamPerson>;
+}
+
+/** Everybody can take themselves out, on their own card. */
+export const ServerHomeTeam: React.FC<TeamProps> = observer(({guildId, people}) => (
+	<ul className={styles.team} data-flx="soverix-server-home.server-home-team.list">
+		{people.map((person) => (
+			<li key={person.id} className={styles.teamCard} data-flx="soverix-server-home.server-home-team.item">
+				<button
+					type="button"
+					className={styles.teamPerson}
+					onClick={() => openProfile(person, guildId)}
+					data-flx="soverix-server-home.server-home-team.person.open-profile"
+				>
+					<PersonAvatar
+						person={person}
+						size={56}
+						guildId={guildId}
+						data-flx="soverix-server-home.server-home-team.avatar"
+					/>
+					<span className={styles.teamText} data-flx="soverix-server-home.server-home-team.text">
+						<span className={styles.teamName} dir="auto" data-flx="soverix-server-home.server-home-team.name">
+							{person.name}
+						</span>
+						<span className={styles.teamTitle} dir="auto" data-flx="soverix-server-home.server-home-team.title">
+							{person.title}
+						</span>
+					</span>
+				</button>
+				{person.id === SessionManager.userId && (
+					<button
+						type="button"
+						className={styles.teamLeave}
+						onClick={() => ModalCommands.push(leaveTeamModal(guildId))}
+						data-flx="soverix-server-home.server-home-team.leave"
+					>
+						{serverHomeText('teamLeave')}
+					</button>
+				)}
 			</li>
 		))}
 	</ul>

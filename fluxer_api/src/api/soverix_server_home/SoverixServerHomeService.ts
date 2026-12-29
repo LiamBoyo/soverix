@@ -15,6 +15,7 @@ import {
 import {
 	isSoverixHomeBlockOn,
 	readSoverixHomeBlocks,
+	readSoverixHomeTeam,
 	type SoverixHomeStoredBlock,
 	writeSoverixHomeBlocks,
 } from '@app/api/soverix_server_home/SoverixServerHomeBlocks';
@@ -32,6 +33,7 @@ import {
 	homeRoleUnavailableError,
 } from '@app/api/soverix_server_home/SoverixServerHomeErrors';
 import {
+	describeSoverixHomeTeam,
 	getSoverixHomeNewcomers,
 	getSoverixHomeRanking,
 	isSoverixHomeUnderRaid,
@@ -40,6 +42,10 @@ import {
 	soverixServerHomeRepository as homes,
 	type SoverixHomeRow,
 } from '@app/api/soverix_server_home/SoverixServerHomeRepository';
+import {
+	announceSoverixHomeTeam,
+	mergeSoverixHomeTeam,
+} from '@app/api/soverix_server_home/SoverixServerHomeTeamSettings';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {SOVERIX_HOME_AUDIT_KEYS} from '@fluxer/constants/src/SoverixServerHomeConstants';
@@ -64,10 +70,16 @@ const isRankingOffered = async () => (await getSoverixLevelConfig()).mode === 'o
 
 /** Without what this member may not see: links to hidden channels, and what the instance forbids by now. */
 async function visibleBlock(
-	{enabled: _enabled, ...block}: SoverixHomeStoredBlock,
+	{enabled: _enabled, team_members: members, ...block}: SoverixHomeStoredBlock,
 	viewer: GuildMember,
 ): Promise<SoverixHomeBlock | null> {
 	if (block.type === 'notice') return block.text && !isSoverixHomeTextBlocked(block.text) ? block : null;
+	if (block.type === 'team') {
+		const team = (await describeSoverixHomeTeam(viewer.guildId, members ?? [])).filter(
+			({title, member}) => member && !isSoverixHomeTextBlocked(title),
+		);
+		return team.length > 0 ? {...block, team} : null;
+	}
 	if (block.type !== 'links') return block;
 	const allowed = (block.links ?? []).filter((link) => !isSoverixHomeLinkBlocked(link));
 	const viewable = allowed.some((link) => link.channel_id !== null)
@@ -135,16 +147,20 @@ async function mergeBlocks(
 	previous: ReadonlyArray<SoverixHomeStoredBlock>,
 	requested: NonNullable<SoverixHomeUpdateRequest['blocks']>,
 ): Promise<Array<SoverixHomeStoredBlock>> {
-	const next = requested.map(({type, enabled, text, links}): SoverixHomeStoredBlock => {
-		const block = {...previous.find((candidate) => candidate.type === type), type, enabled};
+	const next: Array<SoverixHomeStoredBlock> = [];
+	for (const {type, enabled, text, links, team} of requested) {
+		const block: SoverixHomeStoredBlock = {...previous.find((candidate) => candidate.type === type), type, enabled};
 		if (type === 'notice' && text !== undefined) block.text = text;
 		if (type === 'links' && links) {
 			block.links = links.map((link) =>
 				checkSoverixHomeLink(guildId, userId, {...link, channel_id: link.channel_id?.toString() ?? null}),
 			);
 		}
-		return block;
-	});
+		if (type === 'team' && team) {
+			block.team_members = await mergeSoverixHomeTeam(guildId, userId, block.team_members ?? [], team);
+		}
+		next.push(block);
+	}
 	const notice = next.find((block) => block.type === 'notice')?.text ?? '';
 	if (notice !== previous.find((block) => block.type === 'notice')?.text) {
 		await assertSoverixHomeNoticeAllowed(guildId, userId, notice);
@@ -167,6 +183,13 @@ function auditSnapshot(row: SoverixHomeRow | null): Record<string, unknown> {
 		[SOVERIX_HOME_AUDIT_KEYS.notice]: blocks.find((block) => block.type === 'notice')?.text || null,
 		[SOVERIX_HOME_AUDIT_KEYS.links]: links.map(describeLink).join('\n') || null,
 	};
+}
+
+/** Only that it changed. The log is kept for long, and people who left should not stay in it. */
+function privateChanges(before: SoverixHomeRow | null, after: SoverixHomeRow) {
+	const team = (row: SoverixHomeRow | null) =>
+		JSON.stringify(readSoverixHomeTeam(row).map(({entry_id, title}) => [entry_id, title]));
+	return team(before) === team(after) ? [] : [{key: SOVERIX_HOME_AUDIT_KEYS.team, new_value: true}];
 }
 
 /** Nothing stays behind of a block that is turned off, or that was counted for another base role. */
@@ -210,9 +233,13 @@ export async function updateSoverixHome(
 	};
 	await homes.upsert(updated);
 	await clearOutdated(row, updated);
+	await announceSoverixHomeTeam(updated);
 	const auditLog = getGuildAuditLogService();
-	const changes = auditLog.computeChanges(auditSnapshot(row), auditSnapshot(updated));
-	if (!changes?.length) return;
+	const changes = [
+		...(auditLog.computeChanges(auditSnapshot(row), auditSnapshot(updated)) ?? []),
+		...privateChanges(row, updated),
+	];
+	if (changes.length === 0) return;
 	await auditLog.record({guildId, userId, action: AuditLogActionType.GUILD_UPDATE, targetId: guildId, changes});
 }
 
@@ -239,15 +266,22 @@ export async function getSoverixHomeSettings(guildId: GuildID): Promise<SoverixH
 	const warnings: Array<SoverixHomeWarning> = baseWarning ? [baseWarning] : [];
 	if (!(await isRankingOffered())) warnings.push({code: 'levels_off'});
 	warnings.push(...(await linkWarnings(guildId, row, blocks)));
-	for (const {type, text, links} of blocks) {
+	for (const {type, text, links, team_members: team} of blocks) {
 		if (type === 'notice' && text && isSoverixHomeTextBlocked(text)) warnings.push({code: 'content_blocked', type});
 		if (type === 'links' && links?.some(isSoverixHomeLinkBlocked)) warnings.push({code: 'content_blocked', type});
+		if (type === 'team' && team?.some(({title}) => isSoverixHomeTextBlocked(title))) {
+			warnings.push({code: 'content_blocked', type});
+		}
 	}
 	return {
 		enabled: row?.enabled ?? false,
 		open_on_join: row?.open_on_join ?? true,
 		base_role_id: row?.base_role_id?.toString() ?? null,
-		blocks,
+		blocks: await Promise.all(
+			blocks.map(async ({team_members: team, ...block}) =>
+				team ? {...block, team: await describeSoverixHomeTeam(guildId, team)} : block,
+			),
+		),
 		cover: await getSoverixHomeCover(guildId),
 		warnings,
 	};
