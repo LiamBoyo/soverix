@@ -3,6 +3,7 @@
 import type {Guild} from '@app/features/guild/models/Guild';
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {type ServerHomeTextKey, serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
+import type {HomeTeamPerson} from '@app/features/soverix_server_home/ServerHomePeople';
 import {ServerHomeView} from '@app/features/soverix_server_home/ServerHomeView';
 import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
 import type {SoverixHomeBlock, SoverixHomeCover} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
@@ -43,22 +44,22 @@ interface ServerHomePreviewProps {
 	guild: Guild;
 	blocks: ReadonlyArray<SoverixHomeBlock>;
 	cover: SoverixHomeCover | null | undefined;
+	/** Empty: nobody has been chosen yet. */
+	team: ReadonlyArray<HomeTeamPerson>;
 }
 
-/** The unsaved page with made-up people. Nothing in it can be used, screen readers skip it. */
-export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({guild, blocks, cover}) => {
+/** The unsaved page. What is made up in it is marked as a sample. Nothing in it can be used, screen readers skip it. */
+export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({guild, blocks, cover, team}) => {
 	useLingui();
+	const contact = blocks.find(({type}) => type === 'contact');
+	const sampleTeam = team.length === 0;
+	const sampleContact = !contact?.email && !contact?.profiles;
 	return (
 		<>
 			<div data-flx="soverix-server-home.server-home-preview.header">
-				<div className={styles.previewHeader} data-flx="soverix-server-home.server-home-preview.title-row">
-					<h2 className={styles.sectionTitlePlain} data-flx="soverix-server-home.server-home-preview.title">
-						{serverHomeText('preview')}
-					</h2>
-					<span className={styles.sampleTag} data-flx="soverix-server-home.server-home-preview.sample">
-						{serverHomeText('sample')}
-					</span>
-				</div>
+				<h2 className={styles.sectionTitlePlain} data-flx="soverix-server-home.server-home-preview.title">
+					{serverHomeText('preview')}
+				</h2>
 				<p className={styles.muted} data-flx="soverix-server-home.server-home-preview.note">
 					{serverHomeText(blocks.length > 0 ? 'previewNote' : 'previewEmpty')}
 				</p>
@@ -80,8 +81,16 @@ export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({gu
 								joined: getFormattedShortDate(Date.now() - index * DAY_MS),
 							})),
 						}}
-						team={TEAM.map(([name, title]) => ({...samplePerson(name), title: serverHomeText(title)}))}
-						contact={CONTACT}
+						team={
+							sampleTeam ? TEAM.map(([name, title]) => ({...samplePerson(name), title: serverHomeText(title)})) : team
+						}
+						contact={sampleContact ? CONTACT : undefined}
+						samples={[
+							'ranking',
+							'newcomers',
+							...(sampleTeam ? (['team'] as const) : []),
+							...(sampleContact ? (['contact'] as const) : []),
+						]}
 						data-flx="soverix-server-home.server-home-preview.view"
 					/>
 				</div>

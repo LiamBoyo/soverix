@@ -32,6 +32,7 @@ import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {
 	SOVERIX_HOME_COVER_ASPECT,
 	SOVERIX_HOME_COVER_PHONE_ASPECT,
+	type SoverixHomeBlockType,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
 import {soverixHomeLinkHost} from '@fluxer/constants/src/SoverixServerHomeRules';
 import type {
@@ -68,32 +69,44 @@ interface ServerHomeViewProps {
 	newcomers: HomeNewcomers;
 	/** Instead of the team of the block, for the preview. */
 	team?: ReadonlyArray<HomeTeamPerson>;
-	/** The same for the contact block. */
+	/** The same for the contact block, while it is empty. */
 	contact?: {email: string; profiles: ReadonlyArray<SoverixHomeProfile>};
+	/** The blocks that show made-up content, only in the preview. */
+	samples?: ReadonlyArray<SoverixHomeBlockType>;
 	/** Called before the page leads to a channel. */
 	onLeave?: () => void;
 }
 
-const Section: React.FC<{title: ServerHomeTextKey; note?: ServerHomeTextKey; children: React.ReactNode}> = observer(
-	({title, note, children}) => {
-		const titleId = useId();
-		return (
-			<section className={styles.section} aria-labelledby={titleId} data-flx="soverix-server-home.section.section">
-				<div data-flx="soverix-server-home.section.header">
-					<h2 id={titleId} className={styles.sectionTitle} data-flx="soverix-server-home.section.title">
-						{serverHomeText(title)}
-					</h2>
-					{note && (
-						<p className={styles.muted} data-flx="soverix-server-home.section.note">
-							{serverHomeText(note)}
-						</p>
+interface SectionProps {
+	title: ServerHomeTextKey;
+	note?: ServerHomeTextKey;
+	sample?: boolean;
+	children: React.ReactNode;
+}
+
+const Section: React.FC<SectionProps> = observer(({title, note, sample, children}) => {
+	const titleId = useId();
+	return (
+		<section className={styles.section} aria-labelledby={titleId} data-flx="soverix-server-home.section.section">
+			<div data-flx="soverix-server-home.section.header">
+				<h2 id={titleId} className={styles.sectionTitle} data-flx="soverix-server-home.section.title">
+					{serverHomeText(title)}
+					{sample && (
+						<span className={styles.sampleTag} data-flx="soverix-server-home.section.sample">
+							{serverHomeText('sample')}
+						</span>
 					)}
-				</div>
-				{children}
-			</section>
-		);
-	},
-);
+				</h2>
+				{note && (
+					<p className={styles.muted} data-flx="soverix-server-home.section.note">
+						{serverHomeText(note)}
+					</p>
+				)}
+			</div>
+			{children}
+		</section>
+	);
+});
 
 /** What stands in place of a list that cannot be shown. */
 const Status: React.FC<{state: string; text?: string}> = observer(({state, text}) => (
@@ -227,7 +240,7 @@ const toTeam = (block: SoverixHomeBlock): Array<HomeTeamPerson> =>
 
 /** The page itself, also in the preview of the settings. */
 export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
-	({guild, blocks, cover, ranking, newcomers, team, contact, onLeave}) => {
+	({guild, blocks, cover, ranking, newcomers, team, contact, samples, onLeave}) => {
 		useLingui();
 		const render = (block: SoverixHomeBlock) => {
 			switch (block.type) {
@@ -253,6 +266,7 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 					return (
 						<Section
 							title="rankingTitle"
+							sample={samples?.includes(block.type)}
 							note={ranking.state === 'locked' ? undefined : 'rankingNote'}
 							data-flx="soverix-server-home.server-home-view.ranking"
 						>
@@ -284,6 +298,7 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 					return (
 						<Section
 							title="newcomersTitle"
+							sample={samples?.includes(block.type)}
 							note={newcomers.state === 'ready' && newcomers.people.length > 0 ? 'newcomersNote' : undefined}
 							data-flx="soverix-server-home.server-home-view.newcomers"
 						>
@@ -304,7 +319,11 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 					);
 				case 'team':
 					return (
-						<Section title="teamTitle" data-flx="soverix-server-home.server-home-view.team">
+						<Section
+							title="teamTitle"
+							sample={samples?.includes(block.type)}
+							data-flx="soverix-server-home.server-home-view.team"
+						>
 							<ServerHomeTeam
 								guildId={guild.id}
 								people={team ?? toTeam(block)}
@@ -314,7 +333,11 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 					);
 				case 'contact':
 					return (
-						<Section title="contactTitle" data-flx="soverix-server-home.server-home-view.contact">
+						<Section
+							title="contactTitle"
+							sample={samples?.includes(block.type)}
+							data-flx="soverix-server-home.server-home-view.contact"
+						>
 							<ServerHomeContact
 								email={contact?.email ?? block.email ?? null}
 								profiles={contact?.profiles ?? block.profiles ?? []}

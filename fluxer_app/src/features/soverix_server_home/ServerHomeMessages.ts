@@ -255,8 +255,8 @@ const T = {
 	preview: {en: 'Preview', hu: 'Előnézet'},
 	sample: {en: 'Sample', hu: 'Minta'},
 	previewNote: {
-		en: 'The people here are made up. It shows your changes before you save them.',
-		hu: 'Az itt látható tagok kitaláltak. A módosításaidat már mentés előtt mutatja.',
+		en: 'It shows your changes before you save them. Whatever is marked “Sample” is made up.',
+		hu: 'A módosításaidat már mentés előtt mutatja. Ami mellett „Minta” áll, az kitalált adat.',
 	},
 	previewEmpty: {
 		en: 'Nothing is turned on, so the home page does not appear in the channel list.',

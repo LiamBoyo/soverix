@@ -18,6 +18,7 @@ import {
 	toHomeDraft,
 	toHomeUpdate,
 	toPreviewBlocks,
+	toPreviewTeam,
 } from '@app/features/soverix_server_home/ServerHomeDraft';
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import {ServerHomePreview} from '@app/features/soverix_server_home/ServerHomePreview';
@@ -284,6 +285,7 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 					guild={guild}
 					blocks={toPreviewBlocks(shown, channels, rankingOffered)}
 					cover={settings.cover}
+					team={toPreviewTeam(shown)}
 					data-flx="soverix-server-home.server-home-settings-tab.preview"
 				/>
 			</div>

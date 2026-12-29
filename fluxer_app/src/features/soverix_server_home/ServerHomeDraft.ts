@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {type LinkableChannel, toEditorText, toStoredText} from '@app/features/soverix_automation/AutomationText';
-import {type HomePerson, toHomePerson} from '@app/features/soverix_server_home/ServerHomePeople';
+import {type HomePerson, type HomeTeamPerson, toHomePerson} from '@app/features/soverix_server_home/ServerHomePeople';
 import {
 	SOVERIX_HOME_NOTICE_MAX_LENGTH,
 	type SoverixHomeBlockType,
@@ -160,7 +160,22 @@ export function isHomeBlockValid(block: HomeBlockDraft, channels: ReadonlyArray<
 	return unknown === null && text.length <= SOVERIX_HOME_NOTICE_MAX_LENGTH;
 }
 
-/** What members would see of the draft. */
+/** The people of the draft who can be shown. */
+export const toPreviewTeam = (draft: HomeDraft): Array<HomeTeamPerson> =>
+	draft.blocks.flatMap(({team}) => team.flatMap(({person, title}) => (person ? [{...person, title}] : [])));
+
+/** The contact block as members would see it. Nothing in it: nobody has written anything yet. */
+function toPreviewContact({type, email, profiles}: HomeBlockDraft): Array<SoverixHomeBlock> {
+	const written = profiles.filter(({url}) => url.trim() !== '');
+	if (!email.trim() && written.length === 0) return [{type}];
+	const shownEmail = isSoverixHomeEmail(email.trim()) ? email.trim() : null;
+	const shownProfiles = written
+		.filter(({site, url}) => findSoverixHomeProfileProblem(site, url) === null)
+		.map(({site, url}) => ({site, url: url.trim()}));
+	return shownEmail || shownProfiles.length > 0 ? [{type, email: shownEmail, profiles: shownProfiles}] : [];
+}
+
+/** What members would see of the draft. A team or contact block that is still empty stays, for the sample. */
 export function toPreviewBlocks(
 	draft: HomeDraft,
 	channels: ReadonlyArray<LinkableChannel>,
@@ -173,6 +188,8 @@ export function toPreviewBlocks(
 			const {text} = toStoredText(block.text, channels);
 			return text ? [{type, text}] : [];
 		}
+		if (type === 'team') return block.team.length === 0 || block.team.some(({person}) => person) ? [{type}] : [];
+		if (type === 'contact') return toPreviewContact(block);
 		if (type !== 'links') return [{type}];
 		const links = block.links.filter((link) => findSoverixHomeLinkProblem(link) === null).map(toStoredLink);
 		return links.length > 0 ? [{type, links}] : [];
