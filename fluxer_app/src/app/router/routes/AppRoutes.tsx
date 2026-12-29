@@ -93,6 +93,10 @@ const GuildMembersPage = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'GuildMembersPage',
 	load: async () => (await import('@app/features/channel/components/GuildMembersPage')).GuildMembersPage,
 });
+const ServerHomePage = createNamedLoadableComponent<AppRouteComponentProps>({
+	displayName: 'ServerHomePage',
+	load: async () => (await import('@app/features/soverix_server_home/ServerHomePage')).ServerHomePage,
+});
 const SelfAssignableRolesPage = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'SelfAssignableRolesPage',
 	load: async () =>
@@ -403,6 +407,16 @@ const rolesRoute = createRoute({
 		return <SelfAssignableRolesPage guildId={guildId} data-flx="app.router.app-routes.self-assignable-roles-page" />;
 	},
 });
+const guildHomeRoute = createRoute({
+	getParentRoute: () => channelsRoute,
+	id: 'guildHome',
+	path: '/channels/:guildId/home',
+	preload: ServerHomePage.preload,
+	component: () => {
+		const {guildId} = useParams() as {guildId: string};
+		return <ServerHomePage guildId={guildId} data-flx="app.router.app-routes.server-home-page" />;
+	},
+});
 const channelRoute = createRoute({
 	getParentRoute: () => channelsRoute,
 	id: 'channel',
@@ -489,6 +503,11 @@ export const appRouteTree = appLayoutRoute.addChildren([
 		legacyPlutoniumRoute,
 		operatorPassRoute,
 		favoritesRoute.addChildren([favoritesChannelRoute]),
-		channelsRoute.addChildren([membersRoute, rolesRoute, channelRoute.addChildren([messageRoute, threadPanelRoute])]),
+		channelsRoute.addChildren([
+			membersRoute,
+			rolesRoute,
+			guildHomeRoute,
+			channelRoute.addChildren([messageRoute, threadPanelRoute]),
+		]),
 	]),
 ]);

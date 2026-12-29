@@ -25,12 +25,12 @@ import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {isAgeBlocked} from '@app/features/auth/state/AccountEntryStorage';
 import {clearCapturedAccountHandoff, readCapturedAccountHandoff} from '@app/features/auth/state/AccountHandoffCapture';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
-import {openGuildWhenAvailable} from '@app/features/guild/commands/GuildVisitCommands';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {CONTINUE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {openEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {Button} from '@app/features/ui/button/Button';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import type {I18n} from '@lingui/core';
@@ -189,7 +189,7 @@ const StartPageContent = observer(function StartPageContent({
 		try {
 			await AuthenticationCommands.completeLogin({...state.payload, runtimeSnapshot}, {redirectPath: Routes.ME});
 			finishAccountHandoffArrival();
-			if (state.entry !== null) void openGuildWhenAvailable(state.entry.guild_id);
+			if (state.entry !== null) void openEnteredGuild(state.entry);
 		} catch (error) {
 			logger.warn('Switching to the new account failed', error);
 			setState({kind: 'failed', message: getAuthErrorMessage(error, i18n)});

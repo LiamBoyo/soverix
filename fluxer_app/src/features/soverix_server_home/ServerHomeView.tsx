@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import Channels from '@app/features/channel/state/Channels';
+import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
+import type {Guild} from '@app/features/guild/models/Guild';
+import GuildCount from '@app/features/guild/state/GuildCount';
+import {formatNumber} from '@app/features/i18n/utils/IntlCache';
+import {SafeMarkdown} from '@app/features/messaging/components/markdown';
+import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {isTrustedExternalUrl, openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
+import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import styles from '@app/features/soverix_server_home/ServerHome.module.css';
+import {type ServerHomeTextKey, serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
+import {
+	type HomeNewPerson,
+	type HomeRankedPerson,
+	ServerHomeNewcomers,
+	ServerHomeOwnRank,
+	ServerHomeRanking,
+} from '@app/features/soverix_server_home/ServerHomePeople';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import markupStyles from '@app/features/theme/styles/Markup.module.css';
+import {ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
+import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import {soverixHomeLinkHost} from '@fluxer/constants/src/SoverixServerHomeRules';
+import type {
+	SoverixHomeBlock,
+	SoverixHomeLink,
+	SoverixHomeOwnRank,
+} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
+import {useLingui} from '@lingui/react';
+import {ArrowSquareOutIcon, HashIcon} from '@phosphor-icons/react';
+import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
+import type React from 'react';
+import {useEffect, useId} from 'react';
+
+export type HomeRanking =
+	| {state: 'loading' | 'locked' | 'gathering'}
+	| {state: 'error'; text: string}
+	/** `own` undefined: leave the line out. */
+	| {state: 'ready'; people: ReadonlyArray<HomeRankedPerson>; own?: SoverixHomeOwnRank | null};
+
+export type HomeNewcomers =
+	| {state: 'loading' | 'locked'}
+	| {state: 'error'; text: string}
+	| {state: 'ready'; people: ReadonlyArray<HomeNewPerson>};
+
+interface ServerHomeViewProps {
+	guild: Guild;
+	blocks: ReadonlyArray<SoverixHomeBlock>;
+	ranking: HomeRanking;
+	newcomers: HomeNewcomers;
+	/** Called before the page leads to a channel. */
+	onLeave?: () => void;
+}
+
+const Section: React.FC<{title: ServerHomeTextKey; note?: ServerHomeTextKey; children: React.ReactNode}> = observer(
+	({title, note, children}) => {
+		const titleId = useId();
+		return (
+			<section className={styles.section} aria-labelledby={titleId} data-flx="soverix-server-home.section.section">
+				<div data-flx="soverix-server-home.section.header">
+					<h2 id={titleId} className={styles.sectionTitle} data-flx="soverix-server-home.section.title">
+						{serverHomeText(title)}
+					</h2>
+					{note && (
+						<p className={styles.muted} data-flx="soverix-server-home.section.note">
+							{serverHomeText(note)}
+						</p>
+					)}
+				</div>
+				{children}
+			</section>
+		);
+	},
+);
+
+/** What stands in place of a list that cannot be shown. */
+const Status: React.FC<{state: string; text?: string}> = observer(({state, text}) => (
+	<p
+		className={styles.status}
+		role={state === 'error' ? 'alert' : undefined}
+		aria-busy={state === 'loading' || undefined}
+		data-flx="soverix-server-home.status.text"
+	>
+		{text ?? serverHomeText(state as ServerHomeTextKey)}
+	</p>
+));
+
+const Hero: React.FC<{guild: Guild}> = observer(({guild}) => {
+	useEffect(() => GuildCount.requestCounts(guild.id), [guild.id]);
+	const counts = GuildCount.getCounts(guild.id);
+	const banner = guild.banner ? AvatarUtils.getGuildBannerURL({id: guild.id, banner: guild.banner}) : null;
+	const count = (value: number) => formatNumber(value, getFormattingLocale());
+	return (
+		<header className={styles.hero} data-flx="soverix-server-home.hero.header">
+			<div className={styles.heroCover} aria-hidden="true" data-flx="soverix-server-home.hero.cover">
+				{banner && <img className={styles.heroBanner} src={banner} alt="" data-flx="soverix-server-home.hero.banner" />}
+			</div>
+			<div className={styles.heroBody} data-flx="soverix-server-home.hero.body">
+				<GuildIcon
+					id={guild.id}
+					name={guild.name}
+					icon={guild.icon}
+					sizePx={80}
+					maxAcronymLength={3}
+					className={styles.heroIcon}
+					data-flx="soverix-server-home.hero.icon"
+				/>
+				<div className={styles.heroText} data-flx="soverix-server-home.hero.text">
+					<span className={styles.heroWelcome} data-flx="soverix-server-home.hero.welcome">
+						{serverHomeText('welcome')}
+					</span>
+					<h1 className={styles.heroName} dir="auto" data-flx="soverix-server-home.hero.name">
+						{guild.name}
+					</h1>
+					<div className={styles.heroCounts} data-flx="soverix-server-home.hero.counts">
+						<span data-flx="soverix-server-home.hero.members">
+							{serverHomeText('members', {count: count(counts?.memberCount ?? guild.memberCount)})}
+						</span>
+						{counts && counts.onlineCount > 0 && (
+							<span className={styles.heroOnline} data-flx="soverix-server-home.hero.online">
+								{serverHomeText('online', {count: count(counts.onlineCount)})}
+							</span>
+						)}
+					</div>
+				</div>
+			</div>
+		</header>
+	);
+});
+
+const LinkButton: React.FC<{guildId: string; link: SoverixHomeLink; onLeave?: () => void}> = observer(
+	({guildId, link: {label, url, channel_id: channelId}, onLeave}) => {
+		const target = url ? soverixHomeLinkHost(url) : (Channels.getChannel(channelId ?? '')?.name ?? '');
+		const TargetIcon = url ? ArrowSquareOutIcon : HashIcon;
+		const content = (
+			<>
+				<span className={styles.linkLabel} dir="auto" data-flx="soverix-server-home.link-button.label">
+					{label}
+				</span>
+				<span className={styles.linkTarget} data-flx="soverix-server-home.link-button.target">
+					<TargetIcon size={remFromPx(14)} aria-hidden data-flx="soverix-server-home.link-button.icon" />
+					<span className={styles.linkTargetText} data-flx="soverix-server-home.link-button.target-text">
+						{target}
+					</span>
+				</span>
+			</>
+		);
+		if (url === null) {
+			return (
+				<button
+					type="button"
+					className={styles.link}
+					onClick={() => {
+						onLeave?.();
+						NavigationCommands.selectChannel(guildId, channelId);
+					}}
+					data-flx="soverix-server-home.link-button.open-channel"
+				>
+					{content}
+				</button>
+			);
+		}
+		return (
+			<a
+				className={styles.link}
+				href={url}
+				target="_blank"
+				rel="noopener noreferrer"
+				onClick={(event) => {
+					if (isTrustedExternalUrl(url)) return;
+					event.preventDefault();
+					openExternalUrlWithWarning(url);
+				}}
+				data-flx="soverix-server-home.link-button.open-website"
+			>
+				{content}
+			</a>
+		);
+	},
+);
+
+/** The page itself, also in the preview of the settings. */
+export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
+	({guild, blocks, ranking, newcomers, onLeave}) => {
+		useLingui();
+		const render = (block: SoverixHomeBlock) => {
+			switch (block.type) {
+				case 'hero':
+					return <Hero guild={guild} data-flx="soverix-server-home.server-home-view.hero" />;
+				case 'notice':
+					return (
+						<Section title="noticeTitle" data-flx="soverix-server-home.server-home-view.notice">
+							<div
+								className={clsx(markupStyles.markup, styles.notice)}
+								dir="auto"
+								data-flx="soverix-server-home.server-home-view.notice-text"
+							>
+								<SafeMarkdown
+									content={block.text ?? ''}
+									options={{context: MarkdownContext.STANDARD_WITHOUT_JUMBO, guildId: guild.id}}
+									data-flx="soverix-server-home.server-home-view.markdown"
+								/>
+							</div>
+						</Section>
+					);
+				case 'ranking':
+					return (
+						<Section
+							title="rankingTitle"
+							note={ranking.state === 'locked' ? undefined : 'rankingNote'}
+							data-flx="soverix-server-home.server-home-view.ranking"
+						>
+							{ranking.state === 'ready' ? (
+								<>
+									<ServerHomeRanking
+										guildId={guild.id}
+										people={ranking.people}
+										data-flx="soverix-server-home.server-home-view.ranking-list"
+									/>
+									{ranking.own !== undefined && (
+										<ServerHomeOwnRank own={ranking.own} data-flx="soverix-server-home.server-home-view.own-rank" />
+									)}
+								</>
+							) : (
+								<Status
+									state={ranking.state}
+									text={ranking.state === 'error' ? ranking.text : undefined}
+									data-flx="soverix-server-home.server-home-view.ranking-status"
+								/>
+							)}
+						</Section>
+					);
+				case 'newcomers':
+					return (
+						<Section
+							title="newcomersTitle"
+							note={newcomers.state === 'ready' && newcomers.people.length > 0 ? 'newcomersNote' : undefined}
+							data-flx="soverix-server-home.server-home-view.newcomers"
+						>
+							{newcomers.state === 'ready' && newcomers.people.length > 0 ? (
+								<ServerHomeNewcomers
+									guildId={guild.id}
+									people={newcomers.people}
+									data-flx="soverix-server-home.server-home-view.newcomers-list"
+								/>
+							) : (
+								<Status
+									state={newcomers.state === 'ready' ? 'newcomersEmpty' : newcomers.state}
+									text={newcomers.state === 'error' ? newcomers.text : undefined}
+									data-flx="soverix-server-home.server-home-view.newcomers-status"
+								/>
+							)}
+						</Section>
+					);
+				case 'links':
+					return (
+						<Section title="linksTitle" data-flx="soverix-server-home.server-home-view.links">
+							<ul className={styles.links} data-flx="soverix-server-home.server-home-view.links-list">
+								{(block.links ?? []).map((link, index) => (
+									<li key={index} className={styles.linkItem} data-flx="soverix-server-home.server-home-view.link-item">
+										<LinkButton
+											guildId={guild.id}
+											link={link}
+											onLeave={onLeave}
+											data-flx="soverix-server-home.server-home-view.link"
+										/>
+									</li>
+								))}
+							</ul>
+						</Section>
+					);
+			}
+		};
+		return (
+			<div className={styles.blocks} data-flx="soverix-server-home.server-home-view.blocks">
+				{blocks.map((block) => (
+					<div key={block.type} className={styles.block} data-flx="soverix-server-home.server-home-view.block">
+						{render(block)}
+					</div>
+				))}
+			</div>
+		);
+	},
+);
+
+interface ContinueButtonProps {
+	guildId: string;
+	channelName: string;
+	channelId: string;
+	onLeave?: () => void;
+}
+
+/** Leads whoever has just joined to the channel of their invite. */
+export const ServerHomeContinue: React.FC<ContinueButtonProps> = observer(
+	({guildId, channelId, channelName, onLeave}) => {
+		useLingui();
+		return (
+			<div className={styles.continue} data-flx="soverix-server-home.server-home-continue.row">
+				<span className={styles.continueHint} data-flx="soverix-server-home.server-home-continue.hint">
+					{serverHomeText('continueHint')}
+				</span>
+				<button
+					type="button"
+					className={styles.continueButton}
+					onClick={() => {
+						onLeave?.();
+						NavigationCommands.selectChannel(guildId, channelId);
+					}}
+					data-flx="soverix-server-home.server-home-continue.button.continue"
+				>
+					<span className={styles.continueText} data-flx="soverix-server-home.server-home-continue.text">
+						{serverHomeText('continueTo', {channel: channelName})}
+					</span>
+					<ArrowRightIcon size={remFromPx(18)} aria-hidden data-flx="soverix-server-home.server-home-continue.icon" />
+				</button>
+			</div>
+		);
+	},
+);

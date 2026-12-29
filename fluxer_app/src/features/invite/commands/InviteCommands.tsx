@@ -23,6 +23,7 @@ import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {hasJustJoinedGuild, openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import Users from '@app/features/user/state/Users';
@@ -255,6 +256,7 @@ export async function acceptAndTransitionToChannel(
 					? `User already in guild ${guildId}, transitioning to channel ${channelId}`
 					: `User already in guild ${guildId}, invite target is non-viewable, transitioning to guild root`,
 			);
+			if (hasJustJoinedGuild(guildId) && (await openServerHomeAfterJoin(guildId, targetChannelId))) return;
 			NavigationCommands.selectChannel(guildId, targetChannelId);
 			return;
 		}
@@ -281,6 +283,7 @@ export async function acceptAndTransitionToChannel(
 				? `Transitioning to channel ${channelId} in guild ${guildId}`
 				: `Invite target channel ${channelId} in guild ${guildId} is non-viewable, transitioning to guild root`,
 		);
+		if (await openServerHomeAfterJoin(guildId, targetChannelId)) return;
 		NavigationCommands.selectChannel(guildId, targetChannelId);
 	} catch (error) {
 		if (isAbortError(error)) throw error;

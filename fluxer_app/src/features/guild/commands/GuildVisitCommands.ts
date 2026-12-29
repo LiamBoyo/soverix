@@ -7,10 +7,12 @@ import Guilds from '@app/features/guild/state/Guilds';
 import GuildVisits from '@app/features/guild/state/GuildVisits';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {GuildVisitStartResponse} from '@fluxer/schema/src/domains/guild/GuildVisitSchemas';
@@ -72,6 +74,7 @@ export async function joinVisitedGuild(guildId: string): Promise<void> {
 	try {
 		await http.post(Endpoints.USER_GUILD_VISIT_JOIN(guildId), {body: {}});
 		await when(() => Guilds.getGuild(guildId)?.visiting !== true, {timeout: GUILD_ARRIVAL_TIMEOUT_MS}).catch(() => {});
+		await openServerHomeAfterJoin(guildId, SelectedChannel.selectedChannelIds.get(guildId));
 	} catch (error) {
 		if (promptForAccountTier(error, () => void joinVisitedGuild(guildId))) {
 			return;

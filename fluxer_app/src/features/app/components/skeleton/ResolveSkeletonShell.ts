@@ -28,6 +28,7 @@ export type SkeletonShell =
 
 const GUILD_MEMBERS_PATH_SUFFIX = '/members';
 const GUILD_ROLES_PATH_SUFFIX = '/roles';
+const GUILD_HOME_PATH_SUFFIX = '/home';
 const USER_PROFILE_PATH_PREFIX = '/users/';
 const GUILD_ROOT_PATH_SEGMENT_COUNT = 3;
 
@@ -61,7 +62,7 @@ function resolveGuildContent(pathname: string): SkeletonContent {
 	if (pathname.endsWith(GUILD_MEMBERS_PATH_SUFFIX)) {
 		return {kind: 'page', route: SkeletonSimplePageRoute.GUILD_MEMBERS};
 	}
-	if (pathname.endsWith(GUILD_ROLES_PATH_SUFFIX)) {
+	if (pathname.endsWith(GUILD_ROLES_PATH_SUFFIX) || pathname.endsWith(GUILD_HOME_PATH_SUFFIX)) {
 		return {kind: 'empty'};
 	}
 	return {kind: 'chat'};

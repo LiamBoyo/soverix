@@ -104,6 +104,7 @@ import {
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import type {Account} from '@app/features/platform/state/AuthSession';
+import {openHomeOfEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import {isDesktop, navigateToExternalURL} from '@app/features/ui/utils/NativeUtils';
@@ -918,6 +919,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		}
 		if (entry !== null) {
 			RouterUtils.replaceWith(Routes.guildChannel(entry.guild_id));
+			void openHomeOfEnteredGuild(entry);
 			return;
 		}
 		if (redirectPath != null && redirectPath !== '') {

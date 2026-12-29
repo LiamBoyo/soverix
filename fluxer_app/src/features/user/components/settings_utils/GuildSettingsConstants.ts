@@ -4,6 +4,8 @@ import AutomationAccess from '@app/features/soverix_automation/AutomationAccess'
 import {automationDescriptor} from '@app/features/soverix_automation/AutomationMessages';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
 import {GUILD_TAG_TAB_DESCRIPTOR} from '@app/features/soverix_guild_tags/GuildTagMessages';
+import {serverHomeDescriptor} from '@app/features/soverix_server_home/ServerHomeMessages';
+import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import {
 	EXPRESSIONS_DESCRIPTOR as EXPRESSIONS_CATEGORY_DESCRIPTOR,
 	INTEGRATIONS_DESCRIPTOR as INTEGRATIONS_CATEGORY_DESCRIPTOR,
@@ -18,6 +20,7 @@ import {
 	CompassIcon,
 	GearIcon,
 	HammerIcon,
+	HouseIcon,
 	type Icon,
 	type IconWeight,
 	LinkIcon,
@@ -115,7 +118,8 @@ export type GuildSettingsTabType =
 	| 'invites'
 	| 'bans'
 	| 'soverix_tag'
-	| 'soverix_automation';
+	| 'soverix_automation'
+	| 'soverix_home';
 export type GuildSettingsTabCategories =
 	| 'guild_settings'
 	| 'expressions'
@@ -165,6 +169,13 @@ const GUILD_SETTINGS_TABS_DESCRIPTORS: Array<GuildSettingsTabDescriptor> = [
 		category: 'guild_settings',
 		label: MODERATION_DESCRIPTOR,
 		icon: HammerIcon,
+		permission: Permissions.MANAGE_GUILD,
+	},
+	{
+		type: 'soverix_home',
+		category: 'guild_settings',
+		label: serverHomeDescriptor('tabLabel'),
+		icon: HouseIcon,
 		permission: Permissions.MANAGE_GUILD,
 	},
 	{
@@ -300,6 +311,7 @@ export const getGuildSettingsTabs = (i18n: I18n): Array<GuildSettingsTab> => {
 		(tab) =>
 			(soundboardEnabled || tab.type !== 'soundboard') &&
 			(tab.type !== 'soverix_tag' || GuildTagAccess.enabled) &&
+			(tab.type !== 'soverix_home' || ServerHomes.enabled) &&
 			(tab.type !== 'soverix_automation' || AutomationAccess.enabled),
 	).map((tab) => ({
 		...tab,

@@ -20,9 +20,9 @@ import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {markAgeBlocked} from '@app/features/auth/state/AccountEntryStorage';
 import {setDateOfBirthStepOpen, takePendingSignUpDateOfBirth} from '@app/features/auth/state/DateOfBirthStep';
-import {openGuildWhenAvailable} from '@app/features/guild/commands/GuildVisitCommands';
 import {CONTINUE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
+import {openEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -113,7 +113,7 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 		try {
 			const entry = await AccountTierCommands.skipDateOfBirth();
 			if (entry !== null) {
-				void openGuildWhenAvailable(entry.guild_id);
+				void openEnteredGuild(entry);
 			}
 		} catch (caught) {
 			setError(getAuthErrorMessage(caught, i18n));
@@ -126,7 +126,7 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 		let cancelled = false;
 		AccountTierCommands.setDateOfBirth(pendingDateOfBirth)
 			.then((entry) => {
-				if (entry !== null) void openGuildWhenAvailable(entry.guild_id);
+				if (entry !== null) void openEnteredGuild(entry);
 			})
 			.catch((caught: unknown) => {
 				if (failureCode(caught) === APIErrorCodes.ACCOUNT_BELOW_MINIMUM_AGE) {
@@ -162,7 +162,7 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 		try {
 			const entry = await AccountTierCommands.setDateOfBirth(dateOfBirth);
 			if (entry !== null) {
-				void openGuildWhenAvailable(entry.guild_id);
+				void openEnteredGuild(entry);
 			}
 		} catch (caught) {
 			if (failureCode(caught) === APIErrorCodes.ACCOUNT_BELOW_MINIMUM_AGE) {

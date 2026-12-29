@@ -14,6 +14,7 @@ import GuildWebhooksTab from '@app/features/guild/components/modals/guild_tabs/G
 import GuildOverviewTab from '@app/features/guild/components/modals/guild_tabs/guild_overview_tab';
 import AutomationSettingsTab from '@app/features/soverix_automation/AutomationSettingsTab';
 import GuildTagSettingsTab from '@app/features/soverix_guild_tags/GuildTagSettingsTab';
+import ServerHomeSettingsTab from '@app/features/soverix_server_home/ServerHomeSettingsTab';
 import type {GuildSettingsTabType} from '@app/features/user/components/settings_utils/GuildSettingsConstants';
 import type React from 'react';
 
@@ -37,6 +38,7 @@ const GUILD_SETTINGS_TAB_COMPONENTS: Record<GuildSettingsTabType, GuildSettingsT
 	bans: GuildBansTab,
 	soverix_tag: GuildTagSettingsTab,
 	soverix_automation: AutomationSettingsTab,
+	soverix_home: ServerHomeSettingsTab,
 };
 
 export function getGuildSettingsTabComponent(tabType: GuildSettingsTabType): GuildSettingsTabComponent {

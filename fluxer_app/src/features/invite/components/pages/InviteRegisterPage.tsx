@@ -37,6 +37,7 @@ import {
 } from '@app/features/invite/components/pages/InviteAuthPageState';
 import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
 import {useLocation, useParams} from '@app/features/platform/components/router/RouterReact';
+import {openHomeOfEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useMemo, useState} from 'react';
@@ -82,6 +83,7 @@ function InviteInstantAccountForm({
 				{...result.payload, runtimeSnapshot},
 				{redirectPath: result.entry === null ? '/' : Routes.guildChannel(result.entry.guild_id)},
 			);
+			void openHomeOfEnteredGuild(result.entry);
 			onAuthenticated();
 		} catch (caught) {
 			setErrors(instantAccountErrors(caught, i18n));

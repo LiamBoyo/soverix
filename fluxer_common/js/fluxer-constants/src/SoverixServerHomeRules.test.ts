@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	findSoverixHomeLinkProblem,
+	isSoverixHomeFreshJoin,
+	isSoverixHomeShown,
+	moveSoverixHomeBlock,
+	opensSoverixHomeOnJoin,
+	SOVERIX_HOME_FRESH_JOIN_MS,
+	soverixHomeLinkHost,
+} from '@fluxer/constants/src/SoverixServerHomeRules';
+import {describe, expect, it} from 'vitest';
+
+const home = {enabled: true, open_on_join: true, blocks: [{type: 'hero'}]};
+
+describe('the home page of a community', () => {
+	it('is there only when it is on and has something to show', () => {
+		expect(isSoverixHomeShown(home)).toBe(true);
+		expect(isSoverixHomeShown({...home, blocks: []})).toBe(false);
+		expect(isSoverixHomeShown({...home, enabled: false})).toBe(false);
+		expect(isSoverixHomeShown(null)).toBe(false);
+	});
+
+	it('opens for a new member only when the switch is on and the page is there', () => {
+		expect(opensSoverixHomeOnJoin(home)).toBe(true);
+		expect(opensSoverixHomeOnJoin({...home, open_on_join: false})).toBe(false);
+		expect(opensSoverixHomeOnJoin({...home, blocks: []})).toBe(false);
+		expect(opensSoverixHomeOnJoin(undefined)).toBe(false);
+	});
+});
+
+describe('isSoverixHomeFreshJoin', () => {
+	const opened = 1_000_000;
+	it('takes a join after the client was opened', () => {
+		expect(isSoverixHomeFreshJoin(opened + 1, opened, opened + 2)).toBe(true);
+	});
+	it('leaves out older members and joins from before the client was opened', () => {
+		expect(isSoverixHomeFreshJoin(opened - 1, opened, opened + 2)).toBe(false);
+		expect(isSoverixHomeFreshJoin(opened, opened, opened + SOVERIX_HOME_FRESH_JOIN_MS)).toBe(false);
+	});
+});
+
+describe('soverixHomeLinkHost', () => {
+	it.each([
+		['https://www.example.com/path?q=1', 'example.com'],
+		['https://sub.example.com:8443/', 'sub.example.com:8443'],
+		['https://p\u0430ypal.com/', 'xn--pypal-4ve.com'],
+		['no address', ''],
+	])('%s leads to %s', (url, host) => {
+		expect(soverixHomeLinkHost(url)).toBe(host);
+	});
+});
+
+describe('findSoverixHomeLinkProblem', () => {
+	const link = {kind: 'url' as const, label: 'Rules', url: 'https://example.com', channelId: null};
+	it('accepts an https address and a channel', () => {
+		expect(findSoverixHomeLinkProblem(link)).toBeNull();
+		expect(findSoverixHomeLinkProblem({...link, kind: 'channel', url: '', channelId: '1'})).toBeNull();
+	});
+	it('names the field that is wrong', () => {
+		expect(findSoverixHomeLinkProblem({...link, label: '  '})).toBe('label');
+		expect(findSoverixHomeLinkProblem({...link, kind: 'channel'})).toBe('channel');
+	});
+	it.each(['http://example.com', 'javascript:alert(1)', 'example.com', 'https://', 'https://bank.com@evil.example'])(
+		'refuses %s',
+		(url) => {
+			expect(findSoverixHomeLinkProblem({...link, url})).toBe('url');
+		},
+	);
+});
+
+describe('moveSoverixHomeBlock', () => {
+	const blocks = [{type: 'hero' as const}, {type: 'notice' as const}, {type: 'links' as const}];
+	const order = (list: ReadonlyArray<{type: string}>) => list.map(({type}) => type).join();
+	it('swaps neighbours', () => {
+		expect(order(moveSoverixHomeBlock(blocks, 'notice', -1))).toBe('notice,hero,links');
+		expect(order(moveSoverixHomeBlock(blocks, 'notice', 1))).toBe('hero,links,notice');
+	});
+	it('changes nothing at the ends or for a block that is not there', () => {
+		expect(order(moveSoverixHomeBlock(blocks, 'hero', -1))).toBe('hero,notice,links');
+		expect(order(moveSoverixHomeBlock(blocks, 'links', 1))).toBe('hero,notice,links');
+		expect(order(moveSoverixHomeBlock(blocks, 'ranking', 1))).toBe('hero,notice,links');
+	});
+});

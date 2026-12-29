@@ -75,6 +75,7 @@ import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {instanceTargetFromSnapshot} from '@app/features/platform/transport/InstanceHTTP';
 import {failureValidationErrors} from '@app/features/platform/utils/ResponseInspection';
+import {openHomeOfEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {Button} from '@app/features/ui/button/Button';
 import {createRecoveryKitWithPasswordAndOpen} from '@app/features/user/commands/RecoveryKitCommands';
 import {useUsernameSuggestions} from '@app/features/user/hooks/useUsernameSuggestions';
@@ -413,6 +414,7 @@ export const AuthRegisterFormCore = observer(function AuthRegisterFormCore({
 		clearRegisterFormDraft(draftKey);
 		if (!onRegister && response.entry) {
 			RouterUtils.replaceWith(Routes.guildChannel(response.entry.guild_id));
+			void openHomeOfEnteredGuild(response.entry);
 			return false;
 		}
 		return undefined;

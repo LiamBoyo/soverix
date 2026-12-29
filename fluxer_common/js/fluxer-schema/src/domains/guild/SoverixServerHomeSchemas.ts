@@ -66,7 +66,7 @@ export interface SoverixHomeBlock {
 /** What a member sees. The ranking and the newcomers are asked for on their own. */
 export interface SoverixHomeResponse {
 	enabled: boolean;
-	/** Whoever has just joined starts here, unless their invite named a channel. */
+	/** Whoever has just joined starts here once, with every invite. The page then leads on to the channel of the invite. */
 	open_on_join: boolean;
 	blocks: Array<SoverixHomeBlock>;
 }

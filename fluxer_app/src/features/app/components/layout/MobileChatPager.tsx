@@ -32,7 +32,7 @@ export function parseMobilePaneRoute(pathname: string): MobilePaneRoute | null {
 	if (root !== 'channels' || !scope) return null;
 	const guildScope = !scope.startsWith('@');
 	if (!guildScope && scope !== ME && scope !== FAVORITES_GUILD_ID) return null;
-	return {scope, chat: Boolean(child) && !(guildScope && child === 'members')};
+	return {scope, chat: Boolean(child) && !(guildScope && (child === 'members' || child === 'home'))};
 }
 
 export const MobileChatHostContext = createContext<HTMLElement | null>(null);

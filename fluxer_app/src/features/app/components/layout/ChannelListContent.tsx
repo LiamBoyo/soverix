@@ -58,6 +58,9 @@ import Permission from '@app/features/permissions/state/Permission';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {openServerHome} from '@app/features/soverix_server_home/ServerHomeCommands';
+import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
+import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {SidebarThreadList} from '@app/features/threads/components/SidebarThreadList';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
@@ -82,7 +85,7 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_CHANNELS_PER_CATEGORY} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
+import {HouseIcon, type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type {MotionValue} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -289,10 +292,12 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const canViewMembers =
 		!isMobile && ((Permission.getGuildPermissions(guild.id) ?? 0n) & MEMBERS_PAGE_PERMISSIONS) !== 0n;
 	const canViewRoles = shouldShowSelfAssignableRolesEntry(guild);
+	const canViewHome = ServerHomes.isShown(guild.id);
 	const guildPrefix = `/channels/${guild.id}/`;
 	let selectedChannelInGuildId: string | null = null;
 	let isMembersSelected = false;
 	let isRolesSelected = isMobile && SelfAssignableRoleEditor.openModalGuildId === guild.id;
+	let isHomeSelected = isMobile && ServerHomes.openModalGuildId === guild.id;
 	if (location.pathname.startsWith(guildPrefix)) {
 		const tail = location.pathname.slice(guildPrefix.length);
 		const slash = tail.indexOf('/');
@@ -301,6 +306,8 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			isMembersSelected = true;
 		} else if (segment === 'roles') {
 			isRolesSelected = isRolesSelected || !isMobile;
+		} else if (segment === 'home') {
+			isHomeSelected = isHomeSelected || !isMobile;
 		} else if (segment.length > 0) {
 			selectedChannelInGuildId = segment;
 		}
@@ -309,6 +316,12 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 	const selectedThreadParentId = selectedChannel?.isThread() ? selectedChannel.parentId : null;
 	const isSelectedTextChannel = (channelId: string) =>
 		channelId === selectedChannelInGuildId || channelId === selectedThreadParentId;
+	useEffect(() => {
+		if (!guild.visiting) void ServerHomes.ensureHome(guild.id);
+	}, [guild.id, guild.visiting, ServerHomes.enabled]);
+	const handleHomeClick = useCallback(() => {
+		openServerHome(guild.id);
+	}, [guild.id]);
 	const handleMembersClick = useCallback(() => {
 		RouterUtils.transitionTo(Routes.guildMembers(guild.id));
 	}, [guild.id]);
@@ -657,6 +670,17 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									data-flx="app.channel-list-content.null-space-drop-indicator"
 								/>
 							</div>
+							{canViewHome && (
+								<GuildPageRow
+									icon={HouseIcon}
+									name={serverHomeText('navLabel')}
+									selectedLabel={serverHomeText('navSelected')}
+									selected={isHomeSelected}
+									onActivate={handleHomeClick}
+									tabRoute={Routes.guildHome(guild.id)}
+									data-flx="app.channel-list-content.guild-page-row--home"
+								/>
+							)}
 							{canViewMembers && (
 								<GuildPageRow
 									icon={UsersIcon}
@@ -679,7 +703,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									data-flx="app.channel-list-content.guild-page-row--2"
 								/>
 							)}
-							{(canViewMembers || canViewRoles) && (
+							{(canViewHome || canViewMembers || canViewRoles) && (
 								<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
 							)}
 							<div

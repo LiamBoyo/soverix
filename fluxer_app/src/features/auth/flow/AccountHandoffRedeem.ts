@@ -14,11 +14,11 @@ import {
 import type {UserData} from '@app/features/auth/state/AccountStorageContract';
 import Accounts from '@app/features/auth/state/Accounts';
 import type {LoginSuccessPayload} from '@app/features/auth/state/AuthFlow';
-import {openGuildWhenAvailable} from '@app/features/guild/commands/GuildVisitCommands';
 import {getDefaultLandingPath} from '@app/features/navigation/utils/DefaultLandingUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode, failureValidationErrors} from '@app/features/platform/utils/ResponseInspection';
+import {openEnteredGuild} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {formatUserTag} from '@app/features/user/utils/UserTagUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -87,7 +87,7 @@ export async function redeemCapturedAccountHandoff(
 		}
 		await AuthenticationCommands.completeLogin({...payload, runtimeSnapshot: snapshot}, {redirectPath: Routes.ME});
 		finishAccountHandoffArrival();
-		if (entry !== null) void openGuildWhenAvailable(entry.guild_id);
+		if (entry !== null) void openEnteredGuild(entry);
 		return {kind: 'signed_in'};
 	} catch (error) {
 		if (isRetryable(error)) return {kind: 'retry', error};

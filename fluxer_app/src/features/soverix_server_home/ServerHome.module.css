@@ -1,0 +1,667 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/*
+ * The home page of a community. The blues are the ones of the Soverix logo. As text they are mixed with the text
+ * color, so they stay readable on light and dark themes alike.
+ */
+.page,
+.preview {
+	--home-blue: #0052ff;
+	--home-blue-light: #5c92ff;
+	--home-blue-text: color-mix(in srgb, #3d7bff 60%, var(--text-primary));
+	--home-blue-tint: color-mix(in srgb, #3d7bff 14%, transparent);
+	--home-hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+	container-type: inline-size;
+	color: var(--text-primary);
+}
+
+.scroller {
+	height: 100%;
+	min-height: 0;
+}
+
+.inner {
+	width: 100%;
+	max-width: 52rem;
+	margin: 0 auto;
+	padding: 1.25rem 1rem 2.5rem;
+	box-sizing: border-box;
+}
+
+.unavailable {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 16rem;
+	height: 100%;
+	padding: 1rem;
+	box-sizing: border-box;
+}
+
+.srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.muted {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.4;
+}
+
+/* The way to the channel of the invite. */
+.continue {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1rem;
+	margin-bottom: 1.25rem;
+	padding: 0.75rem 0.75rem 0.75rem 1rem;
+	border: 1px solid var(--home-blue-light);
+	border-radius: 0.75rem;
+	background: var(--home-blue-tint);
+}
+
+.continueHint {
+	font-size: 0.875rem;
+}
+
+.continueButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 2.75rem;
+	padding: 0.5rem 1.125rem;
+	border: none;
+	border-radius: 0.5rem;
+	background: var(--home-blue);
+	color: #fff;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.continueButton:hover {
+	background: #0046db;
+}
+
+.continueText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.continueButton svg {
+	flex-shrink: 0;
+}
+
+.continueButton:focus-visible,
+.podiumPerson:focus-visible,
+.barPerson:focus-visible,
+.newcomerPerson:focus-visible,
+.link:focus-visible {
+	outline: 2px solid var(--home-blue-text);
+	outline-offset: 2px;
+}
+
+.blocks {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+.block {
+	min-width: 0;
+}
+
+/* Cover */
+.hero {
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 1rem;
+	background: var(--background-secondary);
+}
+
+/* Slanted bands, like the S of the logo. */
+.heroCover {
+	height: 9rem;
+	background: linear-gradient(
+		150deg,
+		var(--home-blue) 0 38%,
+		var(--home-blue-light) 38% 52%,
+		#2f72ff 52% 66%,
+		var(--home-blue) 66% 100%
+	);
+}
+
+.heroBanner {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.heroBody {
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	padding: 0 1.25rem 1.25rem;
+}
+
+.heroIcon {
+	flex-shrink: 0;
+	margin-top: -2rem;
+	box-shadow: 0 0 0 0.25rem var(--background-secondary);
+}
+
+.heroText {
+	min-width: 0;
+	padding-top: 0.875rem;
+}
+
+.heroWelcome {
+	color: var(--home-blue-text);
+	font-size: 0.8125rem;
+	font-weight: 700;
+}
+
+.heroName {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0;
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.heroCounts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.125rem 1rem;
+	margin-top: 0.25rem;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+}
+
+.heroOnline::before {
+	content: '';
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-inline-end: 0.375rem;
+	border-radius: 50%;
+	background: var(--status-online);
+}
+
+/* Sections */
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1.125rem 1.25rem 1.25rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 1rem;
+	background: var(--background-secondary);
+}
+
+.sectionTitle {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0 0 0.25rem;
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+
+.sectionTitle::before {
+	content: '';
+	flex-shrink: 0;
+	width: 0.75rem;
+	height: 0.875rem;
+	background: var(--home-blue-light);
+	clip-path: var(--home-hexagon);
+}
+
+.status {
+	margin: 0;
+	padding: 1.25rem 0;
+	color: var(--text-secondary);
+	font-size: 0.9375rem;
+	text-align: center;
+}
+
+.notice {
+	min-width: 0;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+/* Podium: the first in the middle. With one or two people the others move together. */
+.podium {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.podiumPlace {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.625rem;
+	min-width: 0;
+	max-width: 11rem;
+}
+
+.podiumPlace[data-place='1'] {
+	order: 2;
+}
+
+.podiumPlace[data-place='2'] {
+	order: 1;
+}
+
+.podiumPlace[data-place='3'] {
+	order: 3;
+}
+
+.podiumPerson {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	min-width: 0;
+	padding: 0.25rem;
+	border: none;
+	border-radius: 0.5rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.podiumName {
+	display: -webkit-box;
+	overflow: hidden;
+	max-width: 100%;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.25;
+	text-align: center;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+.podiumPerson:hover .podiumName,
+.barPerson:hover .barName,
+.newcomerPerson:hover .newcomerName {
+	text-decoration: underline;
+}
+
+.podiumStep {
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	width: 100%;
+	height: 3rem;
+	padding-top: 0.625rem;
+	border-radius: 0.625rem 0.625rem 0 0;
+	background: linear-gradient(var(--home-blue-tint), transparent);
+	box-sizing: border-box;
+}
+
+.podiumPlace[data-place='1'] .podiumStep {
+	height: 6rem;
+	background: linear-gradient(var(--home-blue), var(--home-blue-tint));
+}
+
+.podiumPlace[data-place='2'] .podiumStep {
+	height: 4.5rem;
+	background: linear-gradient(color-mix(in srgb, #3d7bff 45%, transparent), var(--home-blue-tint));
+}
+
+.podiumRank {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.75rem;
+	height: 2rem;
+	background: var(--home-blue);
+	clip-path: var(--home-hexagon);
+	color: #fff;
+	font-size: 0.875rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.podiumPlace[data-place='1'] .podiumRank {
+	background: #fff;
+	color: var(--home-blue);
+}
+
+.letterAvatar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: var(--home-blue-tint);
+	color: var(--home-blue-text);
+	font-weight: 700;
+}
+
+/* The places after the podium */
+.bars {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.barRow {
+	display: grid;
+	grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.barRank {
+	color: var(--text-secondary);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.barPerson,
+.newcomerPerson {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	min-width: 0;
+	padding: 0.25rem;
+	border: none;
+	border-radius: 0.5rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.barName,
+.newcomerName {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bar {
+	height: 0.5rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--background-modifier-accent);
+}
+
+.barFill {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, var(--home-blue), var(--home-blue-light));
+}
+
+.own {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.125rem 0.75rem;
+	margin: 0;
+	padding-top: 0.875rem;
+	border-top: 1px solid var(--background-modifier-accent);
+	font-weight: 700;
+}
+
+.own.muted,
+.own .muted {
+	font-weight: 400;
+}
+
+/* New members */
+.newcomers,
+.links {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr));
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.newcomer,
+.linkItem {
+	min-width: 0;
+}
+
+.newcomerPerson {
+	width: 100%;
+}
+
+.newcomerText {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/* Links */
+.link {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	width: 100%;
+	height: 100%;
+	padding: 0.75rem 0.875rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.625rem;
+	background: var(--background-primary);
+	box-sizing: border-box;
+	color: var(--text-primary);
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.link:hover {
+	border-color: var(--home-blue-light);
+	text-decoration: none;
+}
+
+.linkLabel {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.linkTarget {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+	color: var(--home-blue-text);
+	font-size: 0.8125rem;
+}
+
+.linkTarget svg {
+	flex-shrink: 0;
+}
+
+.linkTargetText {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The app keeps this class in step with its own Reduced Motion setting and with the one of the system. */
+:global(html:not(.reduced-motion)) .barFill {
+	transform-origin: 0 50%;
+	animation: home-bar 0.5s ease-out;
+}
+
+:global(html:not(.reduced-motion)) .podiumStep {
+	transform-origin: 50% 100%;
+	animation: home-step 0.4s ease-out;
+}
+
+:global(html:not(.reduced-motion)) .link {
+	transition: border-color 0.15s ease;
+}
+
+@keyframes home-bar {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+@keyframes home-step {
+	from {
+		transform: scaleY(0.4);
+	}
+}
+
+@container (max-width: 30rem) {
+	.heroCover {
+		height: 6.5rem;
+	}
+
+	.heroBody {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+	}
+
+	.heroName {
+		font-size: 1.25rem;
+	}
+
+	.section {
+		padding: 1rem;
+	}
+
+	.podiumName {
+		font-size: 0.8125rem;
+	}
+
+	.barRow {
+		grid-template-columns: 1.5rem minmax(0, 3fr) minmax(0, 2fr);
+		gap: 0.5rem;
+	}
+
+	.continueButton {
+		width: 100%;
+		justify-content: center;
+	}
+}
+
+/* Settings */
+.preview {
+	padding: 1rem;
+	border: 1px dashed var(--home-blue-light);
+	border-radius: 0.75rem;
+	background: var(--background-primary);
+}
+
+.previewHeader {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.sampleTag {
+	padding: 0.125rem 0.5rem;
+	border-radius: 999px;
+	background: #0052ff;
+	color: #fff;
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+.blockCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+	min-width: 0;
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.75rem;
+	background: var(--background-secondary);
+}
+
+.blockRow {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.blockSwitch {
+	flex: 1;
+	min-width: 0;
+}
+
+.blockMoves {
+	display: flex;
+	flex-shrink: 0;
+	gap: 0.25rem;
+}
+
+.linkEditor {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+	align-items: start;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.75rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+}
+
+.linkEditorEnd {
+	grid-column: 1 / -1;
+}
+
+.sectionTitlePlain {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+}
+
+.plainList {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}

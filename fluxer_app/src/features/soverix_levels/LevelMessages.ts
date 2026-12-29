@@ -35,8 +35,8 @@ const T = {
 	},
 	showOnLeaderboard: {en: 'Appear on the public leaderboard', hu: 'Szerepelek a nyilvános ranglistán'},
 	showOnLeaderboardHint: {
-		en: 'Signed-in users can see your place, level and XP on the leaderboard and on your rank card. When this is off, nobody else can open your rank card either.',
-		hu: 'A bejelentkezett felhasználók látják a helyezésedet, a szintedet és az XP-det a ranglistán és a rangkártyádon. Kikapcsolva a rangkártyádat sem nyithatja meg más.',
+		en: 'Signed-in users can see your place, level and XP on the leaderboard and on your rank card. Communities may also list you on their home page among their most active members of the week. When this is off, nobody else can open your rank card either.',
+		hu: 'A bejelentkezett felhasználók látják a helyezésedet, a szintedet és az XP-det a ranglistán és a rangkártyádon. A közösségek a kezdőlapjukon a hét legaktívabb tagjai között is megmutathatnak. Kikapcsolva a rangkártyádat sem nyithatja meg más.',
 	},
 	levelupNotify: {en: 'Tell me when I level up', hu: 'Szintlépés-értesítés'},
 	levelupNotifyHint: {

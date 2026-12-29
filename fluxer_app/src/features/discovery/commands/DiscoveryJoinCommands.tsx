@@ -6,6 +6,7 @@ import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
 import * as DiscoveryCommands from '@app/features/discovery/commands/DiscoveryCommands';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {blockIfAccountLimited, showAccountLimitedModal} from '@app/features/user/utils/AccountLimitUtils';
@@ -122,7 +123,7 @@ export async function joinDiscoveryGuild(
 		await DiscoveryCommands.joinGuild(guildId);
 		if (target) {
 			NavigationCommands.selectChannel(guildId, target.channelId, target.messageId);
-		} else {
+		} else if (!(await openServerHomeAfterJoin(guildId, null))) {
 			NavigationCommands.selectGuild(guildId);
 		}
 		return true;

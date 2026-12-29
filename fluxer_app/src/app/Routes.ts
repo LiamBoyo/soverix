@@ -70,6 +70,7 @@ export const Routes = {
 	favoritesChannel: (channelId: string) => `/channels/@favorites/${channelId}`,
 	guildMembers: (guildId: string) => `/channels/${guildId}/members`,
 	guildRoles: (guildId: string) => `/channels/${guildId}/roles`,
+	guildHome: (guildId: string) => `/channels/${guildId}/home`,
 	guildChannel: (guildId: string, channelId?: string) =>
 		channelId ? `/channels/${guildId}/${channelId}` : `/channels/${guildId}`,
 	channelMessage: (guildId: string, channelId: string, messageId: string) =>

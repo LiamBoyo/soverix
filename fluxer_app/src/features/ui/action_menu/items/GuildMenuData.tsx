@@ -50,6 +50,7 @@ import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateC
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
+import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import {getUnreadThreadIds} from '@app/features/threads/utils/ThreadViewUtils';
 import {
 	CopyIdIcon,
@@ -337,7 +338,15 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			}
 			return true;
 		});
-	}, [discoveryEnabled, guild.features, guild.id, i18n.locale, GuildTagAccess.enabled, AutomationAccess.enabled]);
+	}, [
+		discoveryEnabled,
+		guild.features,
+		guild.id,
+		i18n.locale,
+		GuildTagAccess.enabled,
+		AutomationAccess.enabled,
+		ServerHomes.enabled,
+	]);
 	const newTabRoute = isLocationTabsActive()
 		? Routes.guildChannel(guild.id, SelectedChannel.selectedChannelIds.get(guild.id))
 		: null;

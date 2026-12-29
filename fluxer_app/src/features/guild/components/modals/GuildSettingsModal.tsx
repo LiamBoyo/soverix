@@ -14,6 +14,7 @@ import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
+import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -58,7 +59,15 @@ export const GuildSettingsModal: React.FC<GuildSettingsModalProps> = observer(
 				}
 				return true;
 			});
-		}, [discoveryEnabled, guild, guildId, i18n.locale, GuildTagAccess.enabled, AutomationAccess.enabled]);
+		}, [
+			discoveryEnabled,
+			guild,
+			guildId,
+			i18n.locale,
+			GuildTagAccess.enabled,
+			AutomationAccess.enabled,
+			ServerHomes.enabled,
+		]);
 
 		const initialMobileTab = useMemo(() => {
 			if (!initialTabProp || !MobileLayout.enabled) return;
