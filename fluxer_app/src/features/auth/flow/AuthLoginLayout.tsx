@@ -150,6 +150,7 @@ export interface AuthLoginLayoutProps {
 	readonly forgotPasswordAction?: ReactNode;
 	readonly showTitle?: boolean;
 	readonly title?: ReactNode;
+	readonly subtitle?: ReactNode;
 	readonly registerLink: ReactElement<Record<string, unknown>>;
 	readonly onLoginComplete?: ((payload: LoginSuccessPayload) => Promise<void> | void) | null;
 	readonly onBackActionChange?: ((action: (() => void) | null) => void) | null;
@@ -425,6 +426,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 	forgotPasswordAction = null,
 	showTitle = true,
 	title = null,
+	subtitle = null,
 	registerLink,
 	onLoginComplete = null,
 	onBackActionChange = null,
@@ -1001,6 +1003,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		<AuthIdentifierFirstStep
 			runtimeSnapshot={requireAuthInstanceSnapshot(resolvedAuthRuntimeSnapshot)}
 			title={formTitle}
+			subtitle={subtitle}
 			showTitle={showTitle}
 			identity={identity}
 			notice={resolveStepError(showAccountSelector, switchError)}
@@ -1047,6 +1050,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				identity={identity}
 				showTitle={showTitle}
 				title={resolveAuthStepTitle(formTitle, i18n._(SIGN_IN_DESCRIPTOR))}
+				subtitle={subtitle}
 				switchError={resolveStepError(showAccountSelector, switchError)}
 				form={form}
 				isLoading={isLoading}
