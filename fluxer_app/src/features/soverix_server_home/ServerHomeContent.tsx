@@ -75,6 +75,7 @@ const toRanking = (loaded: Loaded<SoverixHomeRankingResponse>): HomeRanking =>
 				state: 'ready',
 				people: loaded.entries.map((entry) => ({...toHomePerson(entry), rank: entry.rank, share: entry.share})),
 				own: loaded.own,
+				ownOff: loaded.own_off,
 			}
 		: loaded;
 

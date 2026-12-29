@@ -12,6 +12,7 @@ import {
 	addMemberRole,
 	createChannel,
 	createChannelInvite,
+	createGuild,
 	createRole,
 	leaveGuild,
 	setupTestGuildWithMembers,
@@ -56,6 +57,7 @@ import {SOVERIX_LEVEL_DEFAULT_TUNING} from '@fluxer/constants/src/SoverixLevelCo
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import type {
 	SoverixHomeNewcomersResponse,
+	SoverixHomePrivacyResponse,
 	SoverixHomeRankingResponse,
 	SoverixHomeResponse,
 	SoverixHomeSettingsResponse,
@@ -631,6 +633,77 @@ describe('Soverix server home', () => {
 			expect(files.find(({name}) => name === 'soverix/server_home_activity.json')?.data).toEqual([
 				{guild_id: guildId, days: [{day: expect.any(String), xp: 100}]},
 			]);
+		});
+	});
+
+	describe('appearing on home pages', () => {
+		const appear = (account: TestAccount, shown: boolean) =>
+			createBuilder<SoverixHomePrivacyResponse>(harness, account.token)
+				.patch('/users/@me/soverix-home')
+				.body({shown})
+				.execute();
+		const listedIds = async (account?: TestAccount) => (await ready(account)).entries.map(({user}) => user.id);
+
+		test('is on until somebody turns it off, and needs the instance switch', async () => {
+			const read = () =>
+				createBuilder<SoverixHomePrivacyResponse>(harness, members[0]!.token).get('/users/@me/soverix-home');
+			expect(await read().execute()).toMatchObject({shown: true});
+			expect(await appear(members[0]!, false)).toMatchObject({shown: false});
+			expect(await read().execute()).toMatchObject({shown: false});
+			await homes.setEnabled(false);
+			expect((await read().executeRaw()).response.status).toBe(403);
+		});
+
+		test('forgets the week in every community, counts nothing more, and leaves the global XP alone', async () => {
+			await everyoneActive();
+			const [gone] = members as [TestAccount];
+			const other = await createGuild(harness, gone.token, 'Other');
+			await store.addHomeActivity(other.id, new Date().toISOString().slice(0, 10), [{userId: gone.userId, xp: 9}]);
+			const before = await levels.getLevel(uid(gone));
+			await appear(gone, false);
+			expect(await store.homeActivityOf(guildId, gone.userId)).toEqual([]);
+			expect(await store.homeActivityOf(other.id, gone.userId)).toEqual([]);
+			await active(gone, 500);
+			expect(await store.homeActivityOf(guildId, gone.userId)).toEqual([]);
+			expect(await levels.getLevel(uid(gone))).toEqual(before);
+			expect(await listedIds(members[1])).not.toContain(gone.userId);
+			expect(await ready(gone)).toMatchObject({own: null, own_off: true});
+			expect(await ready(members[1])).not.toHaveProperty('own_off');
+			await appear(gone, true);
+			await active(gone, 500);
+			expect((await listedIds())[0]).toBe(gone.userId);
+		});
+
+		test('keeps nothing that was being counted while it was turned off', async () => {
+			const [member] = members as [TestAccount];
+			const add = store.addHomeActivity.bind(store);
+			vi.spyOn(store, 'addHomeActivity').mockImplementationOnce(async (...args) => {
+				await appear(member, false);
+				await add(...args);
+			});
+			await active(member, 40);
+			expect(await store.homeActivityOf(guildId, member.userId)).toEqual([]);
+		});
+
+		test('hides from the new members, whether turned off before joining or after', async () => {
+			const after = await join();
+			expect(await newcomerIds()).toContain(after.userId);
+			await appear(after, false);
+			expect(await newcomerIds()).not.toContain(after.userId);
+			const before = await createTestAccount(harness);
+			await appear(before, false);
+			await acceptInvite(harness, before.token, (await createChannelInvite(harness, owner.token, chatId)).code);
+			expect(await store.homeNewcomers(guildId, 0, 50)).not.toContain(before.userId);
+		});
+
+		test('is in the data export, and goes with the account', async () => {
+			const leaver = await join();
+			await appear(leaver, false);
+			const files = await collectSoverixUserData(uid(leaver));
+			expect(files.find(({name}) => name === 'soverix/server_home.json')?.data).toMatchObject({shown: false});
+			await setPendingDeletionAt(harness, leaver.userId, new Date(Date.now() - 60_000));
+			await createBuilder(harness, '').post(`/test/worker/process-pending-deletion/${leaver.userId}`).execute();
+			expect(await homes.getPerson(uid(leaver))).toBeNull();
 		});
 	});
 

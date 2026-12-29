@@ -52,6 +52,14 @@ export const SoverixHomeCoverRequest = z.object({image: createBase64ImageType()}
 
 export const SoverixHomeBlockParam = z.object({guild_id: SnowflakeType, type: z.enum(['ranking', 'newcomers'])});
 
+/** The choice of a user for every community. */
+export const SoverixHomePrivacyRequest = z.object({shown: z.boolean()});
+
+export interface SoverixHomePrivacyResponse {
+	/** Whether the home pages of communities may name the user. */
+	shown: boolean;
+}
+
 export interface SoverixHomeLink {
 	label: string;
 	url: string | null;
@@ -112,6 +120,8 @@ export type SoverixHomeRankingResponse =
 			entries: Array<SoverixHomeRankingEntry>;
 			/** null: the viewer was not active this week. */
 			own: SoverixHomeOwnRank | null;
+			/** The viewer turned off appearing on home pages: their activity is not counted. */
+			own_off?: true;
 	  };
 
 export interface SoverixHomeNewcomer extends SoverixHomeMember {

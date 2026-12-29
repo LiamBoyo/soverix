@@ -23,6 +23,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
 import {GuildTagProfileSection} from '@app/features/soverix_guild_tags/GuildTagProfileSection';
 import {LevelSettingsSection} from '@app/features/soverix_levels/LevelSettingsSection';
+import {ServerHomePrivacySection} from '@app/features/soverix_server_home/ServerHomePrivacySection';
 import {TypingStyleSection} from '@app/features/soverix_typing_style/TypingStyleSection';
 import {Button} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -1116,6 +1117,9 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 					)}
 					{!isPerGuildProfile && (
 						<LevelSettingsSection data-flx="user.my-profile-tab.my-profile-tab-component.soverix-level-settings-section" />
+					)}
+					{!isPerGuildProfile && (
+						<ServerHomePrivacySection data-flx="user.my-profile-tab.my-profile-tab-component.server-home-privacy-section" />
 					)}
 					{!isPerGuildProfile && (
 						<ProfileBadgeSettings

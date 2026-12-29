@@ -6,6 +6,7 @@ import type {GuildMember} from '@app/api/models/GuildMember';
 import {getSoverixLevelHotStore} from '@app/api/soverix_levels/SoverixLevelHotStore';
 import {isSoverixHomeBlockOn} from '@app/api/soverix_server_home/SoverixServerHomeBlocks';
 import {removeSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
+import {isSoverixHomePersonShown} from '@app/api/soverix_server_home/SoverixServerHomePrivacy';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 
 /*
@@ -17,6 +18,7 @@ import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home
 export async function onSoverixHomeMemberJoined({guildId, userId, joinedAt}: GuildMember): Promise<void> {
 	try {
 		if (!isSoverixHomeBlockOn(await homes.get(guildId), 'newcomers') || !(await homes.isEnabled())) return;
+		if (!(await isSoverixHomePersonShown(userId))) return;
 		await getSoverixLevelHotStore()?.addHomeNewcomer(guildId.toString(), userId.toString(), joinedAt.getTime());
 	} catch (error) {
 		Logger.warn({error, guildId: guildId.toString()}, 'Could not note a newcomer for a server home');
@@ -38,8 +40,8 @@ export async function onSoverixHomeMemberRemoved(guildId: GuildID, userId: UserI
  */
 export async function deleteSoverixHomeData(userId: UserID, guildIds: ReadonlyArray<GuildID>): Promise<void> {
 	const store = getSoverixLevelHotStore();
-	if (!store) return;
-	for (const guildId of guildIds) await store.forgetHomeMember(guildId.toString(), userId.toString());
+	for (const guildId of guildIds) await store?.forgetHomeMember(guildId.toString(), userId.toString());
+	await homes.deletePerson(userId);
 }
 
 export async function onSoverixHomeGuildDeleted(guildId: GuildID): Promise<void> {

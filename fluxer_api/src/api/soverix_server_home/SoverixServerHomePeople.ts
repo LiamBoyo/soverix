@@ -13,7 +13,11 @@ import {
 	hasSoverixHomeBase,
 	type SoverixHomeBase,
 } from '@app/api/soverix_server_home/SoverixServerHomeAccess';
-import type {SoverixHomeRow} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
+import {isSoverixHomePersonShown} from '@app/api/soverix_server_home/SoverixServerHomePrivacy';
+import {
+	soverixServerHomeRepository as homes,
+	type SoverixHomeRow,
+} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 import {isProfileHidden} from '@app/api/user/ProfileVisibility';
 import {mapUserToPartialResponse} from '@app/api/user/UserMappers';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
@@ -44,17 +48,21 @@ interface Person {
 	user: User;
 }
 
-/** The ones who may be named right now: members with the base role whose profile is not hidden, in the given order. */
+/**
+ * The ones who may be named right now, in the given order: members with the base role who did not turn it off, and
+ * whose profile is not hidden. Every list of the page goes through here.
+ */
 async function findPeople(base: SoverixHomeBase, userIds: ReadonlyArray<string>): Promise<Array<Person>> {
 	const ids = userIds.map((id) => createUserID(BigInt(id)));
-	const [users, members] = await Promise.all([
+	const [users, members, shown] = await Promise.all([
 		getUserRepository().listUsers(ids),
 		Promise.all(ids.map((id) => getGuildRepository().getMember(base.guildId, id))),
+		Promise.all(ids.map(isSoverixHomePersonShown)),
 	]);
 	const byId = new Map(users.map((user) => [user.id, user]));
-	return members.flatMap((member) => {
+	return members.flatMap((member, index) => {
 		const user = member && byId.get(member.userId);
-		if (!user || !hasSoverixHomeBase(base, member)) return [];
+		if (!user || !shown[index] || !hasSoverixHomeBase(base, member)) return [];
 		if (user.isBot || (user.flags & UserFlags.DELETED) !== 0n || isProfileHidden(user)) return [];
 		return [{member, user}];
 	});
@@ -104,6 +112,7 @@ export async function getSoverixHomeRanking(
 	);
 	const listed = week.top.filter((entry) => people.has(entry.userId));
 	if (listed.length < MINIMUM_PEOPLE) return {state: 'gathering'};
+	const appears = await isSoverixHomePersonShown(viewer.userId);
 	return {
 		state: 'ready',
 		entries: listed.slice(0, SOVERIX_HOME_RANKING_SIZE).map(({userId, xp}, index) => ({
@@ -111,7 +120,8 @@ export async function getSoverixHomeRanking(
 			rank: index + 1,
 			share: shareOf(xp, listed[0]!.xp),
 		})),
-		own: hasSoverixHomeBase(base, viewer) ? await findOwnRank(viewer.userId, listed, week.ownXp) : null,
+		own: appears && hasSoverixHomeBase(base, viewer) ? await findOwnRank(viewer.userId, listed, week.ownXp) : null,
+		...(!appears && {own_off: true as const}),
 	};
 }
 
@@ -152,4 +162,10 @@ export async function exportSoverixHomeActivity(userId: UserID) {
 		})),
 	);
 	return activity.filter(({days}) => days.length > 0);
+}
+
+/** For the data export. Null when the user never changed anything. */
+export async function exportSoverixHomePerson(userId: UserID) {
+	const row = await homes.getPerson(userId);
+	return row && {shown: row.shown, updated_at: row.updated_at.toISOString()};
 }

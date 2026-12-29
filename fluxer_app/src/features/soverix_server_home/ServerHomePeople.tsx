@@ -158,9 +158,9 @@ export const ServerHomeRanking: React.FC<RankingProps> = observer(({guildId, peo
 	);
 });
 
-export const ServerHomeOwnRank: React.FC<{own: SoverixHomeOwnRank | null}> = observer(({own}) => {
+export const ServerHomeOwnRank: React.FC<{own: SoverixHomeOwnRank | null; off?: boolean}> = observer(({own, off}) => {
 	useLingui();
-	let text = serverHomeText('ownNone');
+	let text = serverHomeText(off ? 'ownOff' : 'ownNone');
 	if (own?.rank) text = serverHomeText('ownPlace', {rank: own.rank});
 	else if (own) text = serverHomeText('ownBehind', {depth: SOVERIX_HOME_RANKING_DEPTH});
 	return (

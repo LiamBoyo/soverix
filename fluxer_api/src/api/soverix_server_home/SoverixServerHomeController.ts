@@ -6,6 +6,7 @@ import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middlewar
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import {removeOwnSoverixHomeCover, setSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
+import {getSoverixHomePrivacy, setSoverixHomePersonShown} from '@app/api/soverix_server_home/SoverixServerHomePrivacy';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 import {
 	assertSoverixHomeEnabled,
@@ -22,6 +23,7 @@ import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas
 import {
 	SoverixHomeBlockParam,
 	SoverixHomeCoverRequest,
+	SoverixHomePrivacyRequest,
 	SoverixHomeUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import type {Context} from 'hono';
@@ -33,6 +35,7 @@ const rateLimit = (bucket: string, limit: number, windowMs: number): RouteRateLi
 const READ_LIMIT = rateLimit('soverix:home:read', 60, ms('10 seconds'));
 const PEOPLE_LIMIT = rateLimit('soverix:home:people', 20, ms('10 seconds'));
 const WRITE_LIMIT = rateLimit('soverix:home:update::guild_id', 20, ms('1 minute'));
+const PRIVACY_LIMIT = rateLimit('soverix:home:privacy', 10, ms('1 minute'));
 const COVER_LIMIT = rateLimit('soverix:home:cover::guild_id', 10, ms('5 minutes'));
 
 /** Only for real members: somebody who just visits the community gets nothing. */
@@ -51,6 +54,23 @@ async function requireManageGuild(ctx: Context<HonoEnv>, guildId: GuildID): Prom
 export function SoverixServerHomeController(app: HonoApp) {
 	app.get('/soverix/server-home/config', RateLimitMiddleware(READ_LIMIT), LoginRequired, async (ctx) =>
 		ctx.json({enabled: await homes.isEnabled()}),
+	);
+	app.get('/users/@me/soverix-home', RateLimitMiddleware(READ_LIMIT), LoginRequired, DefaultUserOnly, async (ctx) => {
+		await assertSoverixHomeEnabled();
+		return ctx.json(await getSoverixHomePrivacy(ctx.get('user').id));
+	});
+	app.patch(
+		'/users/@me/soverix-home',
+		RateLimitMiddleware(PRIVACY_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('json', SoverixHomePrivacyRequest),
+		async (ctx) => {
+			await assertSoverixHomeEnabled();
+			const userId = ctx.get('user').id;
+			await setSoverixHomePersonShown(userId, ctx.req.valid('json').shown);
+			return ctx.json(await getSoverixHomePrivacy(userId));
+		},
 	);
 	app.get(
 		'/guilds/:guild_id/soverix-home',

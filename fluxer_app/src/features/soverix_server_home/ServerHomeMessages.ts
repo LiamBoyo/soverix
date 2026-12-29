@@ -42,6 +42,10 @@ const T = {
 		en: 'You have no activity here this week yet.',
 		hu: 'Ezen a héten itt még nincs aktivitásod.',
 	},
+	ownOff: {
+		en: 'You chose not to appear on home pages, so your activity is not counted here. You can change this in My Profile.',
+		hu: 'Kikapcsoltad, hogy megjelenj a szerverek kezdőlapján, ezért itt nem számoljuk az aktivitásodat. A Profilomon állíthatod.',
+	},
 	newcomersTitle: {en: 'New here', hu: 'Új tagok'},
 	newcomersNote: {
 		en: 'They joined in the last 7 days. Say hello!',
@@ -53,6 +57,18 @@ const T = {
 		hu: 'A neveket akkor látod itt, ha megkaptad a közösség által kért rangot.',
 	},
 	linksTitle: {en: 'Useful links', hu: 'Hasznos linkek'},
+
+	// My Profile
+	privacyTitle: {en: 'Community home pages', hu: 'Szerverek kezdőlapja'},
+	privacyDescription: {
+		en: 'Communities can have a page of their own that introduces some of their members.',
+		hu: 'A szervereknek lehet saját kezdőlapjuk, amely néhány tagjukat is bemutatja.',
+	},
+	privacyShown: {en: 'I appear on the home pages of communities', hu: 'Megjelenek a szerverek kezdőlapján'},
+	privacyShownHint: {
+		en: 'Off: no community lists you among its most active or new members or in its team, and your weekly activity is not counted. What was counted this week is deleted. Your level and the global leaderboard do not change.',
+		hu: 'Kikapcsolva egyik szerver sem mutat a legaktívabbak, az új tagok és a csapat között, és a heti aktivitásodat sem számoljuk. Az eddigi heti adatod törlődik. A szinted és a globális ranglista nem változik.',
+	},
 
 	// Settings
 	tabLabel: {en: 'Home page', hu: 'Kezdőlap'},

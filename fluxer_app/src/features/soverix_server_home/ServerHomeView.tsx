@@ -47,7 +47,7 @@ export type HomeRanking =
 	| {state: 'loading' | 'locked' | 'gathering'}
 	| {state: 'error'; text: string}
 	/** `own` undefined: leave the line out. */
-	| {state: 'ready'; people: ReadonlyArray<HomeRankedPerson>; own?: SoverixHomeOwnRank | null};
+	| {state: 'ready'; people: ReadonlyArray<HomeRankedPerson>; own?: SoverixHomeOwnRank | null; ownOff?: boolean};
 
 export type HomeNewcomers =
 	| {state: 'loading' | 'locked'}
@@ -252,7 +252,11 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 										data-flx="soverix-server-home.server-home-view.ranking-list"
 									/>
 									{ranking.own !== undefined && (
-										<ServerHomeOwnRank own={ranking.own} data-flx="soverix-server-home.server-home-view.own-rank" />
+										<ServerHomeOwnRank
+											own={ranking.own}
+											off={ranking.ownOff}
+											data-flx="soverix-server-home.server-home-view.own-rank"
+										/>
 									)}
 								</>
 							) : (

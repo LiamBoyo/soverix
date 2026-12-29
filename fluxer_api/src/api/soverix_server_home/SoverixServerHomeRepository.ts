@@ -39,6 +39,19 @@ const HomeCovers = defineTable<SoverixHomeCoverRow, 'guild_id'>({
 	primaryKey: ['guild_id'],
 });
 
+/** Whether a user may be named on home pages. Without a row they may. */
+export interface SoverixHomePersonRow {
+	user_id: UserID;
+	shown: boolean;
+	updated_at: Date;
+}
+
+const HomePeople = defineTable<SoverixHomePersonRow, 'user_id'>({
+	name: 'soverix_server_home_people',
+	columns: ['user_id', 'shown', 'updated_at'],
+	primaryKey: ['user_id'],
+});
+
 interface ConfigRow {
 	key: string;
 	value: string;
@@ -54,6 +67,7 @@ const ENABLED_KEY = 'enabled';
 const FETCH_HOME = Homes.select({where: Homes.where.eq('guild_id'), limit: 1});
 const FETCH_COVER = HomeCovers.select({where: HomeCovers.where.eq('guild_id'), limit: 1});
 const LIST_COVERS = HomeCovers.select();
+const FETCH_PERSON = HomePeople.select({where: HomePeople.where.eq('user_id'), limit: 1});
 const FETCH_CONFIG = HomeConfig.select({where: HomeConfig.where.eq('key'), limit: 1});
 
 export class SoverixServerHomeRepository {
@@ -83,6 +97,18 @@ export class SoverixServerHomeRepository {
 
 	async deleteCover(guildId: GuildID): Promise<void> {
 		await deleteOneOrMany(HomeCovers.deleteByPk({guild_id: guildId}));
+	}
+
+	async getPerson(userId: UserID): Promise<SoverixHomePersonRow | null> {
+		return await fetchOne<SoverixHomePersonRow>(FETCH_PERSON.bind({user_id: userId}));
+	}
+
+	async upsertPerson(row: SoverixHomePersonRow): Promise<void> {
+		await upsertOne(HomePeople.upsertAll(row));
+	}
+
+	async deletePerson(userId: UserID): Promise<void> {
+		await deleteOneOrMany(HomePeople.deleteByPk({user_id: userId}));
 	}
 
 	async isEnabled(): Promise<boolean> {

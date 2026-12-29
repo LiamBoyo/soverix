@@ -7,6 +7,7 @@ import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {SoverixHomeErrorCodes} from '@fluxer/constants/src/SoverixServerHomeConstants';
 import type {
 	SoverixHomeNewcomersResponse,
+	SoverixHomePrivacyResponse,
 	SoverixHomeRankingResponse,
 	SoverixHomeResponse,
 	SoverixHomeSettingsResponse,
@@ -17,6 +18,9 @@ const homePath = (guildId: string) => `/guilds/${guildId}/soverix-home`;
 
 export const ServerHomeApi = {
 	config: async () => (await http.get<{enabled: boolean}>('/soverix/server-home/config')).body,
+	privacy: async () => (await http.get<SoverixHomePrivacyResponse>('/users/@me/soverix-home')).body,
+	setShown: async (shown: boolean) =>
+		(await http.patch<SoverixHomePrivacyResponse>('/users/@me/soverix-home', {body: {shown}})).body,
 	home: async (guildId: string) => (await http.get<SoverixHomeResponse>(homePath(guildId))).body,
 	ranking: async (guildId: string) =>
 		(await http.get<SoverixHomeRankingResponse>(`${homePath(guildId)}/blocks/ranking`)).body,
