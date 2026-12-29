@@ -4,6 +4,7 @@ import {EmailVerificationAlert} from '@app/features/app/components/dialogs/compo
 import {UnclaimedAccountAlert} from '@app/features/app/components/dialogs/components/UnclaimedAccountAlert';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {openClaimAccountModal} from '@app/features/auth/components/modals/ClaimAccountModal';
+import {BirthdaySection} from '@app/features/soverix_birthday/BirthdaySection';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -279,6 +280,7 @@ export const AccountTabContent: React.FC<AccountTabProps> = observer(({user, sho
 					)
 				)}
 			</AccountSecurityCard>
+			<BirthdaySection data-flx="user.account-security-tab.account-tab.account-tab-content.birthday-section" />
 			{needsEmailConfirmation(user) && (
 				<EmailVerificationAlert data-flx="user.account-security-tab.account-tab.account-tab-content.email-verification-alert" />
 			)}
