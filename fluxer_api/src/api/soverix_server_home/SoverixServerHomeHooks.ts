@@ -31,6 +31,16 @@ export async function onSoverixHomeMemberRemoved(guildId: GuildID, userId: UserI
 	}
 }
 
+/**
+ * Account deletion, after the user has left every community. onSoverixHomeMemberRemoved has run by then, but it never
+ * fails, and activity that was being counted at that moment could have come after it.
+ */
+export async function deleteSoverixHomeData(userId: UserID, guildIds: ReadonlyArray<GuildID>): Promise<void> {
+	const store = getSoverixLevelHotStore();
+	if (!store) return;
+	for (const guildId of guildIds) await store.forgetHomeMember(guildId.toString(), userId.toString());
+}
+
 export async function onSoverixHomeGuildDeleted(guildId: GuildID): Promise<void> {
 	try {
 		await homes.delete(guildId);

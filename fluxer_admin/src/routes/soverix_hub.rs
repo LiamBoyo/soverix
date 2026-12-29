@@ -38,6 +38,6 @@ async fn page(State(state): State<AppState>, auth: axum::Extension<AuthContext>)
             .ok()
     };
     let states: [Option<FeatureState>; FEATURES.len()] =
-        tokio::join!(load(0), load(1), load(2), load(3)).into();
+        tokio::join!(load(0), load(1), load(2), load(3), load(4)).into();
     Html(hub_page(config, &auth.0, &states).into_string()).into_response()
 }

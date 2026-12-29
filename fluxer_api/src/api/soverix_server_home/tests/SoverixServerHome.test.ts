@@ -37,6 +37,7 @@ import {onSoverixHomeGuildDeleted} from '@app/api/soverix_server_home/SoverixSer
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
+import {setPendingDeletionAt} from '@app/api/user/tests/UserTestUtils';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {SOVERIX_LEVEL_DEFAULT_TUNING} from '@fluxer/constants/src/SoverixLevelConstants';
@@ -582,6 +583,25 @@ describe('Soverix server home', () => {
 			expect(await newcomerIds()).toEqual([]);
 			expect((await home()).blocks.map(({type}) => type)).not.toContain('newcomers');
 		});
+	});
+
+	test('keeps nothing of a deleted account, not even what was counted while it left', async () => {
+		const leaver = await join();
+		await everyoneActive();
+		await list(leaver);
+		await active(leaver, 70);
+		expect(await store.homeActivityOf(guildId, leaver.userId)).toMatchObject([{xp: 70}]);
+		const forget = store.forgetHomeMember.bind(store);
+		const forgotten = vi.spyOn(store, 'forgetHomeMember').mockImplementationOnce(async (guild, user) => {
+			await forget(guild, user);
+			await active(leaver, 3);
+		});
+		await setPendingDeletionAt(harness, leaver.userId, new Date(Date.now() - 60_000));
+		await createBuilder(harness, '').post(`/test/worker/process-pending-deletion/${leaver.userId}`).execute();
+		expect(forgotten).toHaveBeenCalledTimes(2);
+		expect(await store.homeActivityOf(guildId, leaver.userId)).toEqual([]);
+		expect(await store.homeNewcomers(guildId, 0, 10)).not.toContain(leaver.userId);
+		expect(await store.homeActivityOf(guildId, members[0]!.userId)).toMatchObject([{xp: 100}]);
 	});
 
 	test('keeps nothing of a deleted community', async () => {
