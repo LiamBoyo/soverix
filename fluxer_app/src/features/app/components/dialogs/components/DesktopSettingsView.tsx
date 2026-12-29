@@ -35,6 +35,7 @@ import {
 	WHATS_NEW_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {NewsSettingsLinks} from '@app/features/soverix_news/NewsSettingsLinks';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -678,6 +679,29 @@ export const DesktopSettingsView: React.FC<DesktopSettingsViewProps> = observer(
 													})}
 												</SettingsModalSidebarCategory>
 											))}
+											<NewsSettingsLinks
+												render={({key, icon, label, externalHint, attention, onClick}) => (
+													<SettingsModalSidebarItem
+														key={key}
+														icon={icon}
+														label={
+															externalHint === null ? (
+																label
+															) : (
+																<ExternalSidebarItemLabel
+																	label={label}
+																	hint={externalHint}
+																	data-flx="app.desktop-settings-view.soverix-link-label"
+																/>
+															)
+														}
+														attentionLabel={attention}
+														onClick={onClick}
+														data-flx="app.desktop-settings-view.settings-modal-sidebar-item.soverix-link"
+													/>
+												)}
+												data-flx="app.desktop-settings-view.news-settings-links"
+											/>
 											{patchNotesUrl && (
 												<SettingsModalSidebarItem
 													icon={SparkleIcon}

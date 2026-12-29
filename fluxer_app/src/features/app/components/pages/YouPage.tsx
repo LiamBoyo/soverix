@@ -6,6 +6,8 @@ import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_st
 import {useAnimatedImageUrl} from '@app/features/app/hooks/useAnimatedImageUrl';
 import {OPEN_SETTINGS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Presence from '@app/features/presence/state/Presence';
+import News from '@app/features/soverix_news/News';
+import {newsText} from '@app/features/soverix_news/NewsMessages';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {NotificationDot} from '@app/features/ui/components/NotificationDot';
@@ -47,6 +49,8 @@ export const YouPage = observer(({onAvatarClick}: YouPageProps) => {
 	const userNote = user ? UserNote.getUserNote(user.id) : '';
 	const [noteSheetOpen, setNoteSheetOpen] = useState(false);
 	const privacySetupPending = UserSettings.isPrivacySetupPending();
+	const settingsDot = privacySetupPending || News.hasUnread;
+	const settingsLabel = News.hasUnread ? newsText('settingsUnread') : i18n._(OPEN_SETTINGS_DESCRIPTOR);
 	const handleEditProfile = () => {
 		ModalCommands.push(
 			modal(
@@ -116,18 +120,16 @@ export const YouPage = observer(({onAvatarClick}: YouPageProps) => {
 										onClick={openUserSettingsModal}
 										className={styles.settingsButton}
 										aria-label={
-											privacySetupPending
-												? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
-												: i18n._(OPEN_SETTINGS_DESCRIPTOR)
+											privacySetupPending ? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR) : settingsLabel
 										}
 										data-flx="app.you-page.settings-button"
 									>
 										<GearIcon
-											className={clsx(styles.settingsIcon, privacySetupPending && styles.settingsIconWithDot)}
+											className={clsx(styles.settingsIcon, settingsDot && styles.settingsIconWithDot)}
 											weight="fill"
 											data-flx="app.you-page.settings-icon"
 										/>
-										{privacySetupPending && (
+										{settingsDot && (
 											<NotificationDot className={styles.settingsDot} data-flx="app.you-page.privacy-review-dot" />
 										)}
 									</button>

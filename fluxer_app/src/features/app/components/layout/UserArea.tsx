@@ -15,6 +15,8 @@ import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import NetworkReachability from '@app/features/platform/state/NetworkReachability';
 import Presence from '@app/features/presence/state/Presence';
+import News from '@app/features/soverix_news/News';
+import {newsText} from '@app/features/soverix_news/NewsMessages';
 import {SettingsContextMenu} from '@app/features/ui/action_menu/SettingsContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
@@ -161,9 +163,13 @@ const UserAreaInner = observer(
 			));
 		};
 		const privacySetupPending = UserSettings.isPrivacySetupPending();
+		const settingsDot = privacySetupPending || News.hasUnread;
+		const settingsLabelWithoutReview = News.hasUnread
+			? newsText('settingsUnread')
+			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
 		const settingsLabel = privacySetupPending
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
-			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
+			: settingsLabelWithoutReview;
 		const fluxerVoicePanel = isFluxerVoiceUiActive();
 		let panelChannelId: string | null = null;
 		if (!MobileLayout.enabled) {
@@ -529,10 +535,10 @@ const UserAreaInner = observer(
 									data-flx="app.user-area.user-area-inner.control-button.settings-click"
 								>
 									<GearIcon
-										className={clsx(styles.controlIcon, privacySetupPending && styles.controlIconWithDot)}
+										className={clsx(styles.controlIcon, settingsDot && styles.controlIconWithDot)}
 										data-flx="app.user-area.user-area-inner.control-icon--5"
 									/>
-									{privacySetupPending && (
+									{settingsDot && (
 										<NotificationDot
 											className={styles.controlDot}
 											data-flx="app.user-area.user-area-inner.privacy-review-dot"

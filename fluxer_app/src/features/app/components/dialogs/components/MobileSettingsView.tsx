@@ -25,6 +25,7 @@ import {
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {activateLatestServiceWorker} from '@app/features/platform/types/Versioning';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {NewsSettingsLinks} from '@app/features/soverix_news/NewsSettingsLinks';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -225,10 +226,20 @@ interface MobileSettingsActionItemProps {
 	iconWeight?: IconWeight;
 	showArrow?: boolean;
 	external?: boolean;
+	attention?: string;
 }
 
 const MobileSettingsActionItem: React.FC<MobileSettingsActionItemProps> = observer(
-	({icon: IconComponent, label, onClick, isLoading = false, iconWeight, showArrow = true, external = false}) => {
+	({
+		icon: IconComponent,
+		label,
+		onClick,
+		isLoading = false,
+		iconWeight,
+		showArrow = true,
+		external = false,
+		attention,
+	}) => {
 		const {i18n} = useLingui();
 		const {isPressed, pressableProps} = usePressable();
 		return (
@@ -281,6 +292,12 @@ const MobileSettingsActionItem: React.FC<MobileSettingsActionItemProps> = observ
 						)}
 					</div>
 				</div>
+				{attention && (
+					<NotificationDot
+						label={attention}
+						data-flx="app.mobile-settings-view.mobile-settings-action-item.attention-dot"
+					/>
+				)}
 				{external ? (
 					<ArrowSquareOutIcon
 						className={styles.settingsItemExternalIcon}
@@ -496,6 +513,28 @@ const MobileSettingsList = observer(
 									</div>
 								);
 							})}
+							{categoryIndex === lastCategoryIndex && (
+								<NewsSettingsLinks
+									render={({key, icon, label, externalHint, attention, onClick}) => (
+										<React.Fragment key={key}>
+											<MobileSettingsActionItem
+												icon={icon}
+												iconWeight="fill"
+												label={label}
+												onClick={onClick}
+												external={externalHint !== null}
+												attention={attention}
+												data-flx="app.mobile-settings-view.mobile-settings-list.mobile-settings-action-item.soverix-link"
+											/>
+											<div
+												className={styles.divider}
+												data-flx="app.mobile-settings-view.mobile-settings-list.divider--soverix-link"
+											/>
+										</React.Fragment>
+									)}
+									data-flx="app.mobile-settings-view.mobile-settings-list.news-settings-links"
+								/>
+							)}
 							{categoryIndex === lastCategoryIndex && patchNotesUrl && (
 								<>
 									<MobileSettingsActionItem

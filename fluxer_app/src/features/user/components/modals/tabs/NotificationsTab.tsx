@@ -3,6 +3,7 @@
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import {SettingsTabContainer, SettingsTabContent} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {GENERAL_DESCRIPTOR, SOUNDS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {NewsSettingsSection} from '@app/features/soverix_news/NewsAutoShow';
 import Notification from '@app/features/ui/state/Notification';
 import Sound from '@app/features/ui/state/Sound';
 import {MentionPreferenceTabContent} from '@app/features/user/components/modals/tabs/notifications_tab/MentionPreferenceTab';
@@ -62,6 +63,7 @@ const NotificationsSections = observer(({inline}: {inline: boolean}) => {
 			>
 				<MentionPreferenceTabContent data-flx={`${flx}.mention-preference-tab-content`} />
 			</SettingsSection>
+			<NewsSettingsSection data-flx={`${flx}.soverix-news`} />
 			<SettingsSection id="sounds" title={i18n._(SOUNDS_DESCRIPTOR)} data-flx={`${flx}.sounds`}>
 				<Sounds
 					soundSettings={soundSettings}
