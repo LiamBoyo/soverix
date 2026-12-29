@@ -20,6 +20,7 @@ import {
 	getSoverixLevelConfig,
 	isSoverixGuildEligible,
 } from '@app/api/soverix_levels/SoverixLevelService';
+import {countSoverixHomeActivity} from '@app/api/soverix_server_home/SoverixServerHomeActivity';
 
 export interface SoverixLevelMessageInput {
 	user: User;
@@ -64,12 +65,16 @@ export async function countSoverixLevelMessage(input: SoverixLevelMessageInput, 
 		conversationWindowMs: tuning.conversation_window_min * 60_000,
 	});
 	if (gate.granted <= 0) return gate.reason;
-	await creditSoverixXp(store, config, {
+	const credited = await creditSoverixXp(store, config, {
 		userId: user.id,
 		xp: gate.granted,
 		source: 'msg',
 		capHit: gate.dayTotal >= tuning.msg_daily_cap,
 		nowMs,
 	});
+	if (credited) {
+		const gain = {userId: user.id.toString(), xp: gate.granted};
+		await countSoverixHomeActivity(channel.guildId as GuildID, channel, [gain], nowMs);
+	}
 	return 'ok';
 }

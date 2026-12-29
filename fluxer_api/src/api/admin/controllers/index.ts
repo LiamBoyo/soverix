@@ -32,6 +32,7 @@ import {VoiceQosAdminController} from '@app/api/admin/controllers/VoiceQosAdminC
 import {SoverixAutomationAdminController} from '@app/api/soverix_automation/SoverixAutomationAdminController';
 import {SoverixGuildTagAdminController} from '@app/api/soverix_guild_tags/SoverixGuildTagAdminController';
 import {SoverixLevelAdminController} from '@app/api/soverix_levels/SoverixLevelAdminController';
+import {SoverixServerHomeAdminController} from '@app/api/soverix_server_home/SoverixServerHomeAdminController';
 import {SoverixTypingStyleAdminController} from '@app/api/soverix_typing_style/SoverixTypingStyleAdminController';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 
@@ -68,5 +69,6 @@ export function registerAdminControllers(app: HonoApp) {
 	SoverixAutomationAdminController(app);
 	SoverixGuildTagAdminController(app);
 	SoverixLevelAdminController(app);
+	SoverixServerHomeAdminController(app);
 	SoverixTypingStyleAdminController(app);
 }

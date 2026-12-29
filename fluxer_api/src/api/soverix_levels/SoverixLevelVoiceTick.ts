@@ -21,6 +21,7 @@ import {
 	isSoverixGuildEligible,
 	type SoverixLevelConfigState,
 } from '@app/api/soverix_levels/SoverixLevelService';
+import {countSoverixHomeActivity, type SoverixHomeGain} from '@app/api/soverix_server_home/SoverixServerHomeActivity';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -128,7 +129,7 @@ async function tickChannel(
 		eligible.add(user.id.toString());
 	}
 	const minute = Math.floor(nowMs / 60_000);
-	let credited = 0;
+	const gains: Array<SoverixHomeGain> = [];
 	for (const userId of voiceEarners(states, (id) => eligible.has(id))) {
 		const gate = await store.gateVoice({
 			userId,
@@ -139,16 +140,17 @@ async function tickChannel(
 			dailyCap: tuning.voice_daily_cap,
 		});
 		if (gate.granted <= 0) continue;
-		await creditSoverixXp(store, config, {
+		const credited = await creditSoverixXp(store, config, {
 			userId: createUserID(BigInt(userId)),
 			xp: gate.granted,
 			source: 'voice',
 			capHit: gate.dayTotal >= tuning.voice_daily_cap,
 			nowMs,
 		});
-		credited += 1;
+		if (credited) gains.push({userId, xp: gate.granted});
 	}
-	return credited;
+	await countSoverixHomeActivity(channel.guildId, channel.channelId, gains, nowMs);
+	return gains.length;
 }
 
 export const soverixLevelVoiceTickTask: WorkerTaskHandler = async (_payload, helpers) => {

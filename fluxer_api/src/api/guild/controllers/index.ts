@@ -16,6 +16,7 @@ import {SoverixAutomationController} from '@app/api/soverix_automation/SoverixAu
 import {SoverixCaseController} from '@app/api/soverix_automation/SoverixCaseController';
 import {SoverixGuildTagController} from '@app/api/soverix_guild_tags/SoverixGuildTagController';
 import {SoverixLevelController} from '@app/api/soverix_levels/SoverixLevelController';
+import {SoverixServerHomeController} from '@app/api/soverix_server_home/SoverixServerHomeController';
 import {SoverixTypingStyleController} from '@app/api/soverix_typing_style/SoverixTypingStyleController';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 
@@ -36,5 +37,6 @@ export function GuildController(app: HonoApp) {
 	SoverixCaseController(app);
 	SoverixGuildTagController(app);
 	SoverixLevelController(app);
+	SoverixServerHomeController(app);
 	SoverixTypingStyleController(app);
 }

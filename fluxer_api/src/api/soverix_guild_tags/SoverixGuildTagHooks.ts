@@ -6,6 +6,10 @@ import {onSoverixAutomationGuildDeleted} from '@app/api/soverix_automation/Sover
 import {onSoverixAutoRoleMemberRemoved} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import type {SoverixGuildTagSyncPayload} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
+import {
+	onSoverixHomeGuildDeleted,
+	onSoverixHomeMemberRemoved,
+} from '@app/api/soverix_server_home/SoverixServerHomeHooks';
 
 /*
  * Called from upstream code (GuildRepository). Keep the imports light: the sync itself runs in the worker.
@@ -20,6 +24,7 @@ export async function enqueueSoverixGuildTagSync(payload: SoverixGuildTagSyncPay
 /** A member left, was kicked or was banned. Never fails the removal itself. */
 export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: UserID): Promise<void> {
 	await onSoverixAutoRoleMemberRemoved(guildId, userId);
+	await onSoverixHomeMemberRemoved(guildId, userId);
 	try {
 		const selection = await tags.getSelection(userId);
 		if (selection?.guild_id !== guildId) return;
@@ -34,6 +39,7 @@ export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: User
 /** The guild is gone for good. The wearer rows stay until the job has cleared every wearer. */
 export async function onSoverixGuildDeleted(guildId: GuildID): Promise<void> {
 	await onSoverixAutomationGuildDeleted(guildId);
+	await onSoverixHomeGuildDeleted(guildId);
 	try {
 		if (!(await tags.getTag(guildId))) return;
 		await enqueueSoverixGuildTagSync({guildId: guildId.toString()});

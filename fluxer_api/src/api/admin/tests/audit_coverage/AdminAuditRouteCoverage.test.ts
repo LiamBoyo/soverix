@@ -33,6 +33,7 @@ import {VoiceAdminAuditCases} from '@app/api/admin/tests/audit_coverage/VoiceAdm
 import {SoverixAutomationAdminAuditCases} from '@app/api/soverix_automation/tests/SoverixAutomationAdminAuditCases';
 import {SoverixGuildTagAdminAuditCases} from '@app/api/soverix_guild_tags/tests/SoverixGuildTagAdminAuditCases';
 import {SoverixLevelAdminAuditCases} from '@app/api/soverix_levels/tests/SoverixLevelAdminAuditCases';
+import {SoverixServerHomeAdminAuditCases} from '@app/api/soverix_server_home/tests/SoverixServerHomeAdminAuditCases';
 import {SoverixTypingStyleAdminAuditCases} from '@app/api/soverix_typing_style/tests/SoverixTypingStyleAdminAuditCases';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {Hono} from 'hono';
@@ -63,6 +64,7 @@ const ALL_CASES = [
 	...SoverixAutomationAdminAuditCases,
 	...SoverixGuildTagAdminAuditCases,
 	...SoverixLevelAdminAuditCases,
+	...SoverixServerHomeAdminAuditCases,
 	...SoverixTypingStyleAdminAuditCases,
 	...SsoIdentityAdminAuditCases,
 	...SupportResourcesAdminAuditCases,

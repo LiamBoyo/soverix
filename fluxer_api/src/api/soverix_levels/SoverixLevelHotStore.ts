@@ -2,6 +2,7 @@
 
 import {Config} from '@app/api/Config';
 import {Logger} from '@app/api/Logger';
+import {lastUtcDays} from '@app/api/soverix_levels/SoverixLevelRules';
 import Redis from 'ioredis';
 
 /*
@@ -54,6 +55,14 @@ export interface VoiceGateInput {
 	dailyCap: number;
 }
 
+/** One week of a community, for its home page. Only whoever is on the leaderboard is in `top`. */
+export interface SoverixHomeWeek {
+	/** Highest first. */
+	top: Array<{userId: string; xp: number}>;
+	/** XP of the viewer, also when they hide. null: none. */
+	ownXp: number | null;
+}
+
 export interface SoverixLevelHotStore {
 	readonly kind: 'valkey' | 'memory';
 	gateMessage(input: MessageGateInput): Promise<GateResult<MessageGateReason>>;
@@ -87,6 +96,21 @@ export interface SoverixLevelHotStore {
 	getGuildOk(guildId: string): Promise<boolean | null>;
 	setGuildOk(guildId: string, ok: boolean, ttlSeconds: number): Promise<void>;
 	clearGuildOk(guildId: string): Promise<void>;
+	/** Server home: XP earned in one community, per UTC day. The days go on their own after the week. */
+	addHomeActivity(guildId: string, day: string, gains: ReadonlyArray<{userId: string; xp: number}>): Promise<void>;
+	/**
+	 * Adds up the days. The leaderboard decides who is listed, so hiding or an exclusion works at once, and a lost
+	 * leaderboard lists nobody.
+	 */
+	homeWeek(guildId: string, days: Array<string>, limit: number, viewerId: string): Promise<SoverixHomeWeek>;
+	/** What is still kept of one member, newest day first. */
+	homeActivityOf(guildId: string, userId: string): Promise<Array<{day: string; xp: number}>>;
+	clearHomeActivity(guildId: string): Promise<void>;
+	addHomeNewcomer(guildId: string, userId: string, joinedMs: number): Promise<void>;
+	/** Newest first. */
+	homeNewcomers(guildId: string, sinceMs: number, limit: number): Promise<Array<string>>;
+	clearHomeNewcomers(guildId: string): Promise<void>;
+	forgetHomeMember(guildId: string, userId: string): Promise<void>;
 	/** Account deletion: every key of the user. */
 	forgetUser(userId: string): Promise<void>;
 	/** Short lock (SET NX PX). Returns a token to release with, or null. */
@@ -108,6 +132,8 @@ export const SoverixLevelKeys = {
 	capDaySource: (day: string, source: 'msg' | 'voice') => `${P}cap:${day}:${source}`,
 	guildOk: (guildId: string) => `${P}guild:${guildId}:ok`,
 	lock: (name: string) => `${P}lock:${name}`,
+	homeActivity: (guildId: string, day: string) => `svx:home:act:${guildId}:${day}`,
+	homeNewcomers: (guildId: string) => `svx:home:join:${guildId}`,
 };
 
 /** Recent hashes live a week; channel activity lives as long as the conversation window. */
@@ -115,6 +141,12 @@ const RECENT_TTL_SECONDS = 7 * 24 * 60 * 60;
 const GAIN_TTL_SECONDS = 26 * 60 * 60;
 const CAP_DAY_TTL_SECONDS = 32 * 24 * 60 * 60;
 const VOICE_TICK_TTL_SECONDS = 120;
+const HOME_TTL_DAYS = 8;
+const HOME_TTL_SECONDS = HOME_TTL_DAYS * 24 * 60 * 60;
+
+/** Every day that can still have a key: one more than the lifetime, for a write around midnight. */
+const homeActivityKeys = (guildId: string, nowMs: number) =>
+	lastUtcDays(nowMs, HOME_TTL_DAYS + 1).map((day) => ({day, key: SoverixLevelKeys.homeActivity(guildId, day)}));
 
 const MESSAGE_SCRIPT = `
 local ch, recent, cd, day = KEYS[1], KEYS[2], KEYS[3], KEYS[4]
@@ -324,6 +356,71 @@ export class ValkeySoverixLevelHotStore implements SoverixLevelHotStore {
 		return toPairs((results?.[1]?.[1] as Array<string> | undefined) ?? []);
 	}
 
+	async addHomeActivity(
+		guildId: string,
+		day: string,
+		gains: ReadonlyArray<{userId: string; xp: number}>,
+	): Promise<void> {
+		const key = SoverixLevelKeys.homeActivity(guildId, day);
+		const multi = this.redis.multi();
+		for (const {userId, xp} of gains) multi.zincrby(key, xp, userId);
+		await multi.expire(key, HOME_TTL_SECONDS).exec();
+	}
+
+	async homeWeek(guildId: string, days: Array<string>, limit: number, viewerId: string): Promise<SoverixHomeWeek> {
+		const keys = days.map((day) => SoverixLevelKeys.homeActivity(guildId, day));
+		const all = `${P}tmp:${randomToken()}`;
+		const listed = `${P}tmp:${randomToken()}`;
+		const results = await this.redis
+			.multi()
+			.zunionstore(all, keys.length, ...keys)
+			.zinterstore(listed, 2, all, SoverixLevelKeys.leaderboard, 'WEIGHTS', 1, 0)
+			.zrevrange(listed, 0, limit - 1, 'WITHSCORES')
+			.zscore(all, viewerId)
+			.del(all, listed)
+			.exec();
+		const own = results?.[3]?.[1] as string | null | undefined;
+		return {
+			top: toPairs((results?.[2]?.[1] as Array<string> | undefined) ?? []).map(([userId, xp]) => ({userId, xp})),
+			ownXp: own ? Number(own) : null,
+		};
+	}
+
+	async homeActivityOf(guildId: string, userId: string): Promise<Array<{day: string; xp: number}>> {
+		const keys = homeActivityKeys(guildId, Date.now());
+		const scores = await Promise.all(keys.map(({key}) => this.redis.zscore(key, userId)));
+		return keys.flatMap(({day}, index) => (scores[index] ? [{day, xp: Number(scores[index])}] : []));
+	}
+
+	async clearHomeActivity(guildId: string): Promise<void> {
+		await this.redis.del(...homeActivityKeys(guildId, Date.now()).map(({key}) => key));
+	}
+
+	async addHomeNewcomer(guildId: string, userId: string, joinedMs: number): Promise<void> {
+		const key = SoverixLevelKeys.homeNewcomers(guildId);
+		await this.redis
+			.multi()
+			.zadd(key, joinedMs, userId)
+			.zremrangebyscore(key, '-inf', joinedMs - HOME_TTL_SECONDS * 1000)
+			.expire(key, HOME_TTL_SECONDS)
+			.exec();
+	}
+
+	async homeNewcomers(guildId: string, sinceMs: number, limit: number): Promise<Array<string>> {
+		const key = SoverixLevelKeys.homeNewcomers(guildId);
+		return await this.redis.zrevrangebyscore(key, '+inf', sinceMs, 'LIMIT', 0, limit);
+	}
+
+	async clearHomeNewcomers(guildId: string): Promise<void> {
+		await this.redis.del(SoverixLevelKeys.homeNewcomers(guildId));
+	}
+
+	async forgetHomeMember(guildId: string, userId: string): Promise<void> {
+		const multi = this.redis.multi().zrem(SoverixLevelKeys.homeNewcomers(guildId), userId);
+		for (const {key} of homeActivityKeys(guildId, Date.now())) multi.zrem(key, userId);
+		await multi.exec();
+	}
+
 	async getGuildOk(guildId: string): Promise<boolean | null> {
 		const value = await this.redis.get(SoverixLevelKeys.guildOk(guildId));
 		return value === null ? null : value === '1';
@@ -529,6 +626,65 @@ export class MemorySoverixLevelHotStore implements SoverixLevelHotStore {
 
 	async countCapHits(day: string, source: 'msg' | 'voice'): Promise<number> {
 		return this.read<Map<string, number>>(SoverixLevelKeys.capDaySource(day, source))?.size ?? 0;
+	}
+
+	async addHomeActivity(
+		guildId: string,
+		day: string,
+		gains: ReadonlyArray<{userId: string; xp: number}>,
+	): Promise<void> {
+		const key = SoverixLevelKeys.homeActivity(guildId, day);
+		const set = this.zset(key);
+		for (const {userId, xp} of gains) set.set(userId, (set.get(userId) ?? 0) + xp);
+		this.expire(key, HOME_TTL_SECONDS * 1000);
+	}
+
+	async homeWeek(guildId: string, days: Array<string>, limit: number, viewerId: string): Promise<SoverixHomeWeek> {
+		const keys = days.map((day) => SoverixLevelKeys.homeActivity(guildId, day));
+		const all = this.unionTop(keys, Number.POSITIVE_INFINITY);
+		const leaderboard = this.read<Map<string, number>>(SoverixLevelKeys.leaderboard);
+		return {
+			top: all
+				.filter(([userId]) => leaderboard?.has(userId))
+				.slice(0, limit)
+				.map(([userId, xp]) => ({userId, xp})),
+			ownXp: all.find(([userId]) => userId === viewerId)?.[1] ?? null,
+		};
+	}
+
+	async homeActivityOf(guildId: string, userId: string): Promise<Array<{day: string; xp: number}>> {
+		return homeActivityKeys(guildId, this.now()).flatMap(({day, key}) => {
+			const xp = this.read<Map<string, number>>(key)?.get(userId);
+			return xp ? [{day, xp}] : [];
+		});
+	}
+
+	async clearHomeActivity(guildId: string): Promise<void> {
+		for (const {key} of homeActivityKeys(guildId, this.now())) this.entries.delete(key);
+	}
+
+	async addHomeNewcomer(guildId: string, userId: string, joinedMs: number): Promise<void> {
+		const key = SoverixLevelKeys.homeNewcomers(guildId);
+		const set = this.zset(key);
+		set.set(userId, joinedMs);
+		for (const [member, score] of set) if (score <= joinedMs - HOME_TTL_SECONDS * 1000) set.delete(member);
+		this.expire(key, HOME_TTL_SECONDS * 1000);
+	}
+
+	async homeNewcomers(guildId: string, sinceMs: number, limit: number): Promise<Array<string>> {
+		return this.sorted(SoverixLevelKeys.homeNewcomers(guildId))
+			.filter(([, joinedMs]) => joinedMs >= sinceMs)
+			.slice(0, limit)
+			.map(([userId]) => userId);
+	}
+
+	async clearHomeNewcomers(guildId: string): Promise<void> {
+		this.entries.delete(SoverixLevelKeys.homeNewcomers(guildId));
+	}
+
+	async forgetHomeMember(guildId: string, userId: string): Promise<void> {
+		this.read<Map<string, number>>(SoverixLevelKeys.homeNewcomers(guildId))?.delete(userId);
+		for (const {key} of homeActivityKeys(guildId, this.now())) this.read<Map<string, number>>(key)?.delete(userId);
 	}
 
 	async getGuildOk(guildId: string): Promise<boolean | null> {

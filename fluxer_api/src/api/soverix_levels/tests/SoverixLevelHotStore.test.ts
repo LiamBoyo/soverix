@@ -11,6 +11,7 @@ import {
 	type SoverixLevelHotStore,
 	ValkeySoverixLevelHotStore,
 } from '@app/api/soverix_levels/SoverixLevelHotStore';
+import {utcDay} from '@app/api/soverix_levels/SoverixLevelRules';
 import Redis from 'ioredis';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
@@ -52,6 +53,51 @@ function contract(name: string, create: () => Promise<SoverixLevelHotStore>, res
 			await store.gateMessage(message({userId: '2', nowMs: NOW + 1000}));
 			const paid = await store.gateMessage(message({nowMs: NOW + 2000}));
 			expect(paid).toEqual({granted: 12, reason: 'ok', dayTotal: 12});
+		});
+
+		test('adds up the week of a server home for listed members only', async () => {
+			const today = utcDay(Date.now());
+			const yesterday = utcDay(Date.now() - 24 * 60 * 60_000);
+			await store.setLeaderboardScore('1', 5);
+			await store.setLeaderboardScore('2', 9000);
+			await store.addHomeActivity('7', today, [
+				{userId: '1', xp: 10},
+				{userId: '2', xp: 15},
+				{userId: '3', xp: 99},
+			]);
+			await store.addHomeActivity('7', yesterday, [{userId: '1', xp: 10}]);
+			await store.addHomeActivity('8', today, [{userId: '1', xp: 500}]);
+			const week = (viewer: string, limit = 10) => store.homeWeek('7', [today, yesterday], limit, viewer);
+			expect(await week('3')).toEqual({
+				top: [
+					{userId: '1', xp: 20},
+					{userId: '2', xp: 15},
+				],
+				ownXp: 99,
+			});
+			expect(await week('4', 1)).toEqual({top: [{userId: '1', xp: 20}], ownXp: null});
+			expect(await store.homeActivityOf('7', '1')).toEqual([
+				{day: today, xp: 10},
+				{day: yesterday, xp: 10},
+			]);
+			await store.forgetHomeMember('7', '1');
+			expect(await store.homeActivityOf('7', '1')).toEqual([]);
+			expect(await store.homeActivityOf('8', '1')).toHaveLength(1);
+			await store.clearHomeActivity('7');
+			expect(await week('3')).toEqual({top: [], ownXp: null});
+		});
+
+		test('lists the newcomers of a server home, newest first', async () => {
+			await store.addHomeNewcomer('7', '1', NOW - 9 * 24 * 60 * 60_000);
+			await store.addHomeNewcomer('7', '2', NOW - 1000);
+			await store.addHomeNewcomer('7', '3', NOW);
+			expect(await store.homeNewcomers('7', 0, 10)).toEqual(['3', '2']);
+			expect(await store.homeNewcomers('7', NOW, 10)).toEqual(['3']);
+			expect(await store.homeNewcomers('7', 0, 1)).toEqual(['3']);
+			await store.forgetHomeMember('7', '3');
+			expect(await store.homeNewcomers('7', 0, 10)).toEqual(['2']);
+			await store.clearHomeNewcomers('7');
+			expect(await store.homeNewcomers('7', 0, 10)).toEqual([]);
 		});
 
 		test('keeps a cooldown after a paid message only', async () => {

@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	SOVERIX_HOME_BLOCK_TYPES,
+	SOVERIX_HOME_LINK_LABEL_MAX_LENGTH,
+	SOVERIX_HOME_LINK_URL_MAX_LENGTH,
+	SOVERIX_HOME_MAX_LINKS,
+	SOVERIX_HOME_NOTICE_MAX_LENGTH,
+	type SoverixHomeBlockType,
+} from '@fluxer/constants/src/SoverixServerHomeConstants';
+import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
+import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {z} from 'zod';
+
+/** Leads to a page or to a channel of the community, never both. */
+const LinkRequest = z
+	.object({
+		label: z.string().trim().min(1).max(SOVERIX_HOME_LINK_LABEL_MAX_LENGTH),
+		url: z.string().trim().min(1).max(SOVERIX_HOME_LINK_URL_MAX_LENGTH).nullable(),
+		channel_id: SnowflakeType.nullable(),
+	})
+	.refine((link) => (link.url === null) !== (link.channel_id === null), {message: 'Set either url or channel_id'});
+
+const BlockRequest = z.object({
+	type: z.enum(SOVERIX_HOME_BLOCK_TYPES),
+	enabled: z.boolean(),
+	/** Only the notice has a text. Missing: it stays as it is. */
+	text: z.string().trim().max(SOVERIX_HOME_NOTICE_MAX_LENGTH).optional(),
+	/** Only the links block has links. Missing: they stay as they are. */
+	links: z.array(LinkRequest).max(SOVERIX_HOME_MAX_LINKS).optional(),
+});
+
+/** A missing field stays as it is. */
+export const SoverixHomeUpdateRequest = z.object({
+	enabled: z.boolean().optional(),
+	open_on_join: z.boolean().optional(),
+	/** null: everybody. */
+	base_role_id: SnowflakeType.nullable().optional(),
+	/** In the order of the page. A block that is not in the list keeps its settings. */
+	blocks: z
+		.array(BlockRequest)
+		.max(SOVERIX_HOME_BLOCK_TYPES.length)
+		.refine((blocks) => new Set(blocks.map(({type}) => type)).size === blocks.length, {message: 'Duplicate block'})
+		.optional(),
+});
+export type SoverixHomeUpdateRequest = z.infer<typeof SoverixHomeUpdateRequest>;
+/** What a client sends: snowflakes as strings. */
+export type SoverixHomeUpdateBody = z.input<typeof SoverixHomeUpdateRequest>;
+
+export const SoverixHomeBlockParam = z.object({guild_id: SnowflakeType, type: z.enum(['ranking', 'newcomers'])});
+
+export interface SoverixHomeLink {
+	label: string;
+	url: string | null;
+	channel_id: string | null;
+}
+
+export interface SoverixHomeBlock {
+	type: SoverixHomeBlockType;
+	/** Only in the notice block. */
+	text?: string;
+	/** Only in the links block. */
+	links?: Array<SoverixHomeLink>;
+}
+
+/** What a member sees. The ranking and the newcomers are asked for on their own. */
+export interface SoverixHomeResponse {
+	enabled: boolean;
+	/** Whoever has just joined starts here, unless their invite named a channel. */
+	open_on_join: boolean;
+	blocks: Array<SoverixHomeBlock>;
+}
+
+export interface SoverixHomeMember {
+	user: UserPartialResponse;
+	nick: string | null;
+}
+
+export interface SoverixHomeRankingEntry extends SoverixHomeMember {
+	rank: number;
+	/** Length of the bar in percent of the first one, in steps of five. The points are never sent. */
+	share: number;
+}
+
+export interface SoverixHomeOwnRank {
+	/** null: behind the last place that is counted (SOVERIX_HOME_RANKING_DEPTH). */
+	rank: number | null;
+	/** The member hides on the leaderboard: only they learn this place, nobody else sees them. */
+	hidden: boolean;
+}
+
+/**
+ * locked: the viewer lacks the base role.
+ * gathering: not enough activity yet. It never says how much is missing, or whether somebody hides.
+ */
+export type SoverixHomeRankingResponse =
+	| {state: 'locked' | 'gathering'}
+	| {
+			state: 'ready';
+			entries: Array<SoverixHomeRankingEntry>;
+			/** null: the viewer was not active this week. */
+			own: SoverixHomeOwnRank | null;
+	  };
+
+export interface SoverixHomeNewcomer extends SoverixHomeMember {
+	joined_at: string;
+}
+
+export type SoverixHomeNewcomersResponse = {state: 'locked'} | {state: 'ready'; members: Array<SoverixHomeNewcomer>};
+
+/** `suggested_role_id`: a role that opens more, the id of the community for @everyone, null when there is none. */
+export type SoverixHomeWarning =
+	/** The base role is gone: nothing is counted and nobody sees a name. */
+	| {code: 'base_role_missing'; suggested_role_id: string | null}
+	/** With the base role nobody can write anywhere (or only in one channel): the ranking stays empty. */
+	| {code: 'base_role_no_channels' | 'base_role_few_channels'; suggested_role_id: string | null}
+	/** LevelUP is not on, so there is no ranking. */
+	| {code: 'levels_off'}
+	| {code: 'link_missing' | 'link_hidden'; channel_id: string}
+	/** The text was forbidden on the instance after it was saved. Members do not see it. */
+	| {code: 'content_blocked'; type: 'notice' | 'links'};
+
+export interface SoverixHomeSettingsResponse {
+	enabled: boolean;
+	open_on_join: boolean;
+	base_role_id: string | null;
+	/** Every block, in the order of the page. */
+	blocks: Array<SoverixHomeBlock & {enabled: boolean}>;
+	warnings: Array<SoverixHomeWarning>;
+}
