@@ -20,9 +20,13 @@ import {
 	writeSoverixHomeBlocks,
 } from '@app/api/soverix_server_home/SoverixServerHomeBlocks';
 import {
+	assertSoverixHomeEmailAllowed,
 	assertSoverixHomeNoticeAllowed,
 	checkSoverixHomeLink,
+	checkSoverixHomeProfile,
+	isSoverixHomeEmailBlocked,
 	isSoverixHomeLinkBlocked,
+	isSoverixHomeProfileBlocked,
 	isSoverixHomeTextBlocked,
 } from '@app/api/soverix_server_home/SoverixServerHomeContent';
 import {getSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
@@ -79,6 +83,11 @@ async function visibleBlock(
 			({title, member}) => member && !isSoverixHomeTextBlocked(title),
 		);
 		return team.length > 0 ? {...block, team} : null;
+	}
+	if (block.type === 'contact') {
+		const email = block.email && !isSoverixHomeEmailBlocked(block.email) ? block.email : null;
+		const profiles = (block.profiles ?? []).filter((profile) => !isSoverixHomeProfileBlocked(profile));
+		return email || profiles.length > 0 ? {...block, email, profiles} : null;
 	}
 	if (block.type !== 'links') return block;
 	const allowed = (block.links ?? []).filter((link) => !isSoverixHomeLinkBlocked(link));
@@ -148,7 +157,7 @@ async function mergeBlocks(
 	requested: NonNullable<SoverixHomeUpdateRequest['blocks']>,
 ): Promise<Array<SoverixHomeStoredBlock>> {
 	const next: Array<SoverixHomeStoredBlock> = [];
-	for (const {type, enabled, text, links, team} of requested) {
+	for (const {type, enabled, text, links, team, email, profiles} of requested) {
 		const block: SoverixHomeStoredBlock = {...previous.find((candidate) => candidate.type === type), type, enabled};
 		if (type === 'notice' && text !== undefined) block.text = text;
 		if (type === 'links' && links) {
@@ -158,6 +167,11 @@ async function mergeBlocks(
 		}
 		if (type === 'team' && team) {
 			block.team_members = await mergeSoverixHomeTeam(guildId, userId, block.team_members ?? [], team);
+		}
+		if (type === 'contact') {
+			if (email) assertSoverixHomeEmailAllowed(guildId, userId, email);
+			if (email !== undefined) block.email = email;
+			if (profiles) block.profiles = profiles.map((profile) => checkSoverixHomeProfile(guildId, userId, profile));
 		}
 		next.push(block);
 	}
@@ -185,11 +199,18 @@ function auditSnapshot(row: SoverixHomeRow | null): Record<string, unknown> {
 	};
 }
 
-/** Only that it changed. The log is kept for long, and people who left should not stay in it. */
+/** Only that it changed. The log is kept for long: people who left and old addresses should not stay in it. */
 function privateChanges(before: SoverixHomeRow | null, after: SoverixHomeRow) {
 	const team = (row: SoverixHomeRow | null) =>
 		JSON.stringify(readSoverixHomeTeam(row).map(({entry_id, title}) => [entry_id, title]));
-	return team(before) === team(after) ? [] : [{key: SOVERIX_HOME_AUDIT_KEYS.team, new_value: true}];
+	const contact = (row: SoverixHomeRow | null) => {
+		const block = readSoverixHomeBlocks(row).find(({type}) => type === 'contact');
+		return JSON.stringify([block?.email, block?.profiles]);
+	};
+	return [
+		...(team(before) === team(after) ? [] : [{key: SOVERIX_HOME_AUDIT_KEYS.team, new_value: true}]),
+		...(contact(before) === contact(after) ? [] : [{key: SOVERIX_HOME_AUDIT_KEYS.contact, new_value: true}]),
+	];
 }
 
 /** Nothing stays behind of a block that is turned off, or that was counted for another base role. */
@@ -266,10 +287,16 @@ export async function getSoverixHomeSettings(guildId: GuildID): Promise<SoverixH
 	const warnings: Array<SoverixHomeWarning> = baseWarning ? [baseWarning] : [];
 	if (!(await isRankingOffered())) warnings.push({code: 'levels_off'});
 	warnings.push(...(await linkWarnings(guildId, row, blocks)));
-	for (const {type, text, links, team_members: team} of blocks) {
+	for (const {type, text, links, team_members: team, email, profiles} of blocks) {
 		if (type === 'notice' && text && isSoverixHomeTextBlocked(text)) warnings.push({code: 'content_blocked', type});
 		if (type === 'links' && links?.some(isSoverixHomeLinkBlocked)) warnings.push({code: 'content_blocked', type});
 		if (type === 'team' && team?.some(({title}) => isSoverixHomeTextBlocked(title))) {
+			warnings.push({code: 'content_blocked', type});
+		}
+		if (
+			type === 'contact' &&
+			((email && isSoverixHomeEmailBlocked(email)) || profiles?.some(isSoverixHomeProfileBlocked))
+		) {
 			warnings.push({code: 'content_blocked', type});
 		}
 	}

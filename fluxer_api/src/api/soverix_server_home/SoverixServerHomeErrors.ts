@@ -64,3 +64,11 @@ export const homeTitleReservedError = (title: string) =>
 		message: 'This title contains a name that is reserved on this instance.',
 		data: {title},
 	});
+
+export const homeProfileOtherSiteError = (link: string) =>
+	new FluxerError({
+		status: 400,
+		code: SoverixHomeErrorCodes.PROFILE_OTHER_SITE,
+		message: 'This address does not belong to the chosen site.',
+		data: {link},
+	});

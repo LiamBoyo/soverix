@@ -2,12 +2,15 @@
 
 import {
 	findSoverixHomeLinkProblem,
+	findSoverixHomeProfileProblem,
+	isSoverixHomeEmail,
 	isSoverixHomeFreshJoin,
 	isSoverixHomeShown,
 	moveSoverixHomeBlock,
 	opensSoverixHomeOnJoin,
 	SOVERIX_HOME_FRESH_JOIN_MS,
 	soverixHomeLinkHost,
+	soverixHomeProfileTarget,
 } from '@fluxer/constants/src/SoverixServerHomeRules';
 import {describe, expect, it} from 'vitest';
 
@@ -67,6 +70,70 @@ describe('findSoverixHomeLinkProblem', () => {
 			expect(findSoverixHomeLinkProblem({...link, url})).toBe('url');
 		},
 	);
+});
+
+describe('findSoverixHomeProfileProblem', () => {
+	it.each([
+		['twitter', 'https://twitter.com/soverix'],
+		['twitter', 'https://x.com/soverix'],
+		['twitter', ' https://mobile.X.com/soverix '],
+		['youtube', 'https://youtu.be/abc'],
+		['youtube', 'https://m.youtube.com/@soverix'],
+		['bluesky', 'https://bsky.app/profile/soverix.chat'],
+		['telegram', 'https://t.me/soverix'],
+		['instagram', 'https://www.instagram.com/soverix'],
+		['facebook', 'https://fb.com/soverix'],
+		['tiktok', 'https://www.tiktok.com/@soverix'],
+		['twitch', 'https://twitch.tv/soverix'],
+		['github', 'https://github.com/soverix'],
+		['discord', 'https://discord.gg/abc'],
+		['furaffinity', 'https://www.furaffinity.net/user/soverix/'],
+		['mastodon', 'https://social.example/@soverix'],
+		['website', 'https://soverix.chat'],
+	] as const)('accepts for %s: %s', (site, url) => {
+		expect(findSoverixHomeProfileProblem(site, url)).toBeNull();
+	});
+	it.each([
+		['twitter', 'https://twitter.com.evil.example/soverix'],
+		['twitter', 'https://eviltwitter.com/soverix'],
+		['twitter', 'https://evil.example/twitter.com'],
+		['twitter', 'https://evil.example/?x=https://x.com'],
+		['twitter', 'https://x.com:8443/soverix'],
+		['github', 'https://somebody.github.com/'],
+		['github', 'https://gitlab.com/soverix'],
+		['telegram', 'https://t\u0435legram.me/soverix'],
+	] as const)('refuses for %s: %s', (site, url) => {
+		expect(findSoverixHomeProfileProblem(site, url)).toBe('site');
+	});
+	it.each(['http://x.com/a', 'x.com/a', '', 'https://x.com@evil.example/', 'javascript:alert(1)'])(
+		'takes %s for no address',
+		(url) => {
+			expect(findSoverixHomeProfileProblem('twitter', url)).toBe('url');
+			expect(findSoverixHomeProfileProblem('website', url)).toBe('url');
+		},
+	);
+	it('shows the path next to the host', () => {
+		expect(soverixHomeProfileTarget('https://www.twitch.tv/soverix/?a=1#b')).toBe('twitch.tv/soverix');
+		expect(soverixHomeProfileTarget('https://soverix.chat/')).toBe('soverix.chat');
+	});
+});
+
+describe('isSoverixHomeEmail', () => {
+	it.each(['hello@example.com', 'first.last+tag@mail.example.co.uk'])('accepts %s', (text) => {
+		expect(isSoverixHomeEmail(text)).toBe(true);
+	});
+	it.each([
+		'hello',
+		'hello@localhost',
+		'Hello <hello@example.com>',
+		'a@b@example.com',
+		'hello@example.com?subject=x',
+		'hello@-example.com',
+		'two words@example.com',
+		`${'a'.repeat(250)}@example.com`,
+	])('refuses %s', (text) => {
+		expect(isSoverixHomeEmail(text)).toBe(false);
+	});
 });
 
 describe('moveSoverixHomeBlock', () => {

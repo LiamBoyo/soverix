@@ -5,8 +5,14 @@ import {type HomePerson, toHomePerson} from '@app/features/soverix_server_home/S
 import {
 	SOVERIX_HOME_NOTICE_MAX_LENGTH,
 	type SoverixHomeBlockType,
+	type SoverixHomeSite,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
-import {findSoverixHomeLinkProblem, type SoverixHomeLinkDraft} from '@fluxer/constants/src/SoverixServerHomeRules';
+import {
+	findSoverixHomeLinkProblem,
+	findSoverixHomeProfileProblem,
+	isSoverixHomeEmail,
+	type SoverixHomeLinkDraft,
+} from '@fluxer/constants/src/SoverixServerHomeRules';
 import type {
 	SoverixHomeBlock,
 	SoverixHomeSettingsResponse,
@@ -28,6 +34,13 @@ export interface HomeTeamDraft {
 	title: string;
 }
 
+export interface HomeProfileDraft {
+	/** Only for React. */
+	key: string;
+	site: SoverixHomeSite;
+	url: string;
+}
+
 export interface HomeBlockDraft {
 	type: SoverixHomeBlockType;
 	enabled: boolean;
@@ -35,6 +48,8 @@ export interface HomeBlockDraft {
 	text: string;
 	links: ReadonlyArray<HomeLinkDraft>;
 	team: ReadonlyArray<HomeTeamDraft>;
+	email: string;
+	profiles: ReadonlyArray<HomeProfileDraft>;
 }
 
 export interface HomeDraft {
@@ -54,6 +69,8 @@ export const newHomeLink = (): HomeLinkDraft => ({
 	channelId: null,
 });
 
+export const newHomeProfile = (): HomeProfileDraft => ({key: `new-${nextKey++}`, site: 'website', url: ''});
+
 export const newHomeTeamMember = (person: HomePerson): HomeTeamDraft => ({
 	key: person.id,
 	entryId: null,
@@ -70,9 +87,11 @@ export function toHomeDraft(
 		enabled: settings.enabled,
 		openOnJoin: settings.open_on_join,
 		baseRoleId: settings.base_role_id,
-		blocks: settings.blocks.map(({type, enabled, text, links, team}) => ({
+		blocks: settings.blocks.map(({type, enabled, text, links, team, email, profiles}) => ({
 			type,
 			enabled,
+			email: email ?? '',
+			profiles: (profiles ?? []).map(({site, url}, index) => ({key: `saved-${index}`, site, url})),
 			text: toEditorText(text ?? '', channels),
 			links: (links ?? []).map((link, index) => ({
 				key: `saved-${index}`,
@@ -102,11 +121,15 @@ export function toHomeUpdate(draft: HomeDraft, channels: ReadonlyArray<LinkableC
 		enabled: draft.enabled,
 		open_on_join: draft.openOnJoin,
 		base_role_id: draft.baseRoleId,
-		blocks: draft.blocks.map(({type, enabled, text, links, team}) => ({
+		blocks: draft.blocks.map(({type, enabled, text, links, team, email, profiles}) => ({
 			type,
 			enabled,
 			...(type === 'notice' && {text: toStoredText(text, channels).text}),
 			...(type === 'links' && {links: links.map(toStoredLink)}),
+			...(type === 'contact' && {
+				email: email.trim() || null,
+				profiles: profiles.map(({site, url}) => ({site, url: url.trim()})),
+			}),
 			...(type === 'team' && {
 				team: team.map(({entryId, person, title}) => ({
 					entry_id: entryId,
@@ -125,6 +148,13 @@ export const isSameHome = (a: HomeDraft, b: HomeDraft, channels: ReadonlyArray<L
 export function isHomeBlockValid(block: HomeBlockDraft, channels: ReadonlyArray<LinkableChannel>): boolean {
 	if (block.type === 'links') return block.links.every((link) => findSoverixHomeLinkProblem(link) === null);
 	if (block.type === 'team') return block.team.every(({title}) => title.trim() !== '');
+	if (block.type === 'contact') {
+		const email = block.email.trim();
+		return (
+			(!email || isSoverixHomeEmail(email)) &&
+			block.profiles.every(({site, url}) => findSoverixHomeProfileProblem(site, url) === null)
+		);
+	}
 	if (block.type !== 'notice') return true;
 	const {text, unknown} = toStoredText(block.text, channels);
 	return unknown === null && text.length <= SOVERIX_HOME_NOTICE_MAX_LENGTH;

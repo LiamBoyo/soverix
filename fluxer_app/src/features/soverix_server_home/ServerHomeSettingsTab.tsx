@@ -8,6 +8,7 @@ import type {LinkableChannel} from '@app/features/soverix_automation/AutomationT
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {ServerHomeApi, serverHomeErrorText} from '@app/features/soverix_server_home/ServerHomeApi';
 import {ServerHomeBlockEditor} from '@app/features/soverix_server_home/ServerHomeBlockEditor';
+import {ServerHomeContactEditor} from '@app/features/soverix_server_home/ServerHomeContactEditor';
 import {ServerHomeCoverEditor} from '@app/features/soverix_server_home/ServerHomeCoverEditor';
 import {
 	type HomeBlockDraft,
@@ -243,6 +244,15 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							onMove={(step) => change({blocks: moveSoverixHomeBlock(shown.blocks, block.type, step)})}
 							data-flx="soverix-server-home.server-home-settings-tab.block"
 						>
+							{block.type === 'contact' && (
+								<ServerHomeContactEditor
+									block={block}
+									showProblems={showProblems}
+									disabled={saving}
+									onChange={(patch) => changeBlock(block.type, patch)}
+									data-flx="soverix-server-home.server-home-settings-tab.contact"
+								/>
+							)}
 							{block.type === 'team' && (
 								<ServerHomeTeamEditor
 									guildId={guildId}

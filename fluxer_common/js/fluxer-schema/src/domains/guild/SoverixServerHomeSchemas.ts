@@ -2,14 +2,19 @@
 
 import {
 	SOVERIX_HOME_BLOCK_TYPES,
+	SOVERIX_HOME_EMAIL_MAX_LENGTH,
 	SOVERIX_HOME_LINK_LABEL_MAX_LENGTH,
 	SOVERIX_HOME_LINK_URL_MAX_LENGTH,
 	SOVERIX_HOME_MAX_LINKS,
+	SOVERIX_HOME_MAX_PROFILES,
 	SOVERIX_HOME_MAX_TEAM,
 	SOVERIX_HOME_NOTICE_MAX_LENGTH,
+	SOVERIX_HOME_SITES,
 	SOVERIX_HOME_TEAM_TITLE_MAX_LENGTH,
 	type SoverixHomeBlockType,
+	type SoverixHomeSite,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
+import {isSoverixHomeEmail} from '@fluxer/constants/src/SoverixServerHomeRules';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 import {createBase64ImageType} from '@fluxer/schema/src/primitives/FileValidators';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
@@ -45,6 +50,17 @@ const BlockRequest = z.object({
 	links: z.array(LinkRequest).max(SOVERIX_HOME_MAX_LINKS).optional(),
 	/** Only the team block has a team. Missing: it stays as it is. */
 	team: z.array(TeamMemberRequest).max(SOVERIX_HOME_MAX_TEAM).optional(),
+	/** Only the contact block has an address and profiles. Missing: they stay as they are. null: no address. */
+	email: z.string().trim().max(SOVERIX_HOME_EMAIL_MAX_LENGTH).refine(isSoverixHomeEmail).nullable().optional(),
+	profiles: z
+		.array(
+			z.object({
+				site: z.enum(SOVERIX_HOME_SITES),
+				url: z.string().trim().min(1).max(SOVERIX_HOME_LINK_URL_MAX_LENGTH),
+			}),
+		)
+		.max(SOVERIX_HOME_MAX_PROFILES)
+		.optional(),
 });
 
 /** A missing field stays as it is. */
@@ -92,6 +108,15 @@ export interface SoverixHomeBlock {
 	links?: Array<SoverixHomeLink>;
 	/** Only in the team block. */
 	team?: Array<SoverixHomeTeamMember>;
+	/** Only in the contact block. */
+	email?: string | null;
+	profiles?: Array<SoverixHomeProfile>;
+}
+
+/** The address belongs to the site, except where everybody can have their own domain. */
+export interface SoverixHomeProfile {
+	site: SoverixHomeSite;
+	url: string;
 }
 
 export interface SoverixHomeTeamMember {
@@ -167,7 +192,7 @@ export type SoverixHomeWarning =
 	| {code: 'levels_off'}
 	| {code: 'link_missing' | 'link_hidden'; channel_id: string}
 	/** The text was forbidden on the instance after it was saved. Members do not see it. */
-	| {code: 'content_blocked'; type: 'notice' | 'links' | 'team'};
+	| {code: 'content_blocked'; type: 'notice' | 'links' | 'team' | 'contact'};
 
 export interface SoverixHomeSettingsResponse {
 	enabled: boolean;

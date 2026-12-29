@@ -109,7 +109,8 @@
 .newcomerPerson:focus-visible,
 .teamPerson:focus-visible,
 .teamLeave:focus-visible,
-.link:focus-visible {
+.link:focus-visible,
+.profile:focus-visible {
 	outline: 2px solid var(--home-blue-text);
 	outline-offset: 2px;
 }
@@ -607,6 +608,68 @@
 	white-space: nowrap;
 }
 
+/* Contact */
+.email,
+.profile {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 0.625rem 0.75rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.625rem;
+	background: var(--background-primary);
+	box-sizing: border-box;
+	color: var(--text-primary);
+	text-decoration: none;
+}
+
+.email {
+	flex-wrap: wrap;
+}
+
+.profile:hover {
+	border-color: var(--home-blue-light);
+	text-decoration: none;
+}
+
+.profileIcon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.625rem;
+	background: var(--home-blue-tint);
+	color: var(--home-blue-text);
+}
+
+.blueskyIcon {
+	fill: currentColor;
+}
+
+.profileTarget {
+	overflow: hidden;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.emailText {
+	display: flex;
+	flex: 1 1 10rem;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.emailAddress {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
 /* The app keeps this class in step with its own Reduced Motion setting and with the one of the system. */
 :global(html:not(.reduced-motion)) .barFill {
 	transform-origin: 0 50%;
@@ -765,6 +828,11 @@
 
 .teamRowTitle {
 	flex: 2 1 11rem;
+	min-width: 0;
+}
+
+.profileSite {
+	flex: 1 1 9rem;
 	min-width: 0;
 }
 

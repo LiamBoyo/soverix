@@ -46,6 +46,7 @@ const ERROR_TEXT: Readonly<Record<string, ServerHomeTextKey>> = {
 	[SoverixHomeErrorCodes.FEATURE_DISABLED]: 'errorDisabled',
 	[SoverixHomeErrorCodes.ROLE_UNAVAILABLE]: 'errorRole',
 	[SoverixHomeErrorCodes.LINK_NOT_HTTPS]: 'errorNotHttps',
+	[SoverixHomeErrorCodes.PROFILE_OTHER_SITE]: 'errorOtherSite',
 	[SoverixHomeErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannel',
 	[SoverixHomeErrorCodes.TEAM_MEMBER_UNAVAILABLE]: 'errorTeamMember',
 	[SoverixHomeErrorCodes.TITLE_RESERVED]: 'errorTitleReserved',

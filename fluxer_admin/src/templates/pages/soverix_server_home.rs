@@ -137,7 +137,7 @@ fn about_card(config: &AdminConfig) -> Markup {
                 }
                 li { "Members who left the leaderboard or hide their profile are never listed." }
                 li { "Whoever turns off “I appear on the home pages of communities” in My Profile is on no page at all, also not in a team." }
-                li { "Phrase bans and blocked sites apply to notices, links and the titles in the team, also to those saved earlier." }
+                li { "Phrase bans and blocked sites apply to notices, links, contacts and the titles in the team, also to those saved earlier." }
             }
         },
     )

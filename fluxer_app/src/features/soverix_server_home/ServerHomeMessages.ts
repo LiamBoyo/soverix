@@ -66,6 +66,23 @@ const T = {
 	},
 	teamLeft: {en: 'You are no longer shown in the team', hu: 'Már nem szerepelsz a csapatban'},
 
+	contactTitle: {en: 'Contact', hu: 'Kapcsolat'},
+	contactEmail: {en: 'Email', hu: 'E-mail'},
+	contactCopy: {en: 'Copy', hu: 'Másolás'},
+	site_website: {en: 'Website', hu: 'Weboldal'},
+	site_twitter: {en: 'Twitter', hu: 'Twitter'},
+	site_bluesky: {en: 'Bluesky', hu: 'Bluesky'},
+	site_mastodon: {en: 'Mastodon', hu: 'Mastodon'},
+	site_telegram: {en: 'Telegram', hu: 'Telegram'},
+	site_instagram: {en: 'Instagram', hu: 'Instagram'},
+	site_facebook: {en: 'Facebook', hu: 'Facebook'},
+	site_tiktok: {en: 'TikTok', hu: 'TikTok'},
+	site_youtube: {en: 'YouTube', hu: 'YouTube'},
+	site_twitch: {en: 'Twitch', hu: 'Twitch'},
+	site_github: {en: 'GitHub', hu: 'GitHub'},
+	site_discord: {en: 'Discord', hu: 'Discord'},
+	site_furaffinity: {en: 'FurAffinity', hu: 'FurAffinity'},
+
 	// My Profile
 	leftTeams: {en: 'Teams you left', hu: 'Csapatok, ahonnan levetted magad'},
 	leftTeamsHint: {
@@ -200,6 +217,24 @@ const T = {
 	sampleAdmin: {en: 'Administrator', hu: 'Adminisztrátor'},
 	sampleModerator: {en: 'Moderator', hu: 'Moderátor'},
 	sampleEvents: {en: 'Event organizer', hu: 'Eseményszervező'},
+	block_contact: {en: 'Contact', hu: 'Kapcsolat'},
+	block_contact_hint: {
+		en: 'An email address and your profiles on other sites. While it is empty, it does not appear.',
+		hu: 'E-mail-cím és a közösségi oldalaitok. Amíg üres, nem jelenik meg.',
+	},
+	contactEmailField: {en: 'Email address', hu: 'E-mail-cím'},
+	contactEmailHint: {
+		en: 'Every member sees it, do not enter a private address.',
+		hu: 'Minden tag látja, ne privát címet adj meg.',
+	},
+	contactEmailProblem: {en: 'This is not an email address.', hu: 'Ez nem e-mail-cím.'},
+	profileSite: {en: 'Site', hu: 'Oldal'},
+	profileAdd: {en: 'Add a profile', hu: 'Közösségi oldal hozzáadása'},
+	profileRemove: {en: 'Remove', hu: 'Törlés'},
+	profileProblem_site: {
+		en: 'This address does not belong to the chosen site.',
+		hu: 'Ez a cím nem a kiválasztott oldalhoz tartozik.',
+	},
 	moveUp: {en: 'Move up', hu: 'Feljebb'},
 	moveDown: {en: 'Move down', hu: 'Lejjebb'},
 	noticeText: {en: 'Text', hu: 'Szöveg'},
@@ -244,6 +279,10 @@ const T = {
 		en: 'Only links that start with https:// are allowed.',
 		hu: 'Csak https:// kezdetű link lehet az oldalon.',
 	},
+	errorOtherSite: {
+		en: 'An address does not belong to the chosen site.',
+		hu: 'Az egyik cím nem a kiválasztott oldalhoz tartozik.',
+	},
 	errorChannel: {
 		en: 'A link leads to a channel that is not here, or that you cannot see.',
 		hu: 'Az egyik link olyan csatornára mutat, ami nincs itt, vagy amit nem látsz.',
@@ -282,6 +321,7 @@ const T = {
 	audit_notice: {en: 'Changed the notice of the home page', hu: 'Módosította a kezdőlap közleményét'},
 	audit_links: {en: 'Changed the links of the home page', hu: 'Módosította a kezdőlap linkjeit'},
 	audit_team: {en: 'Changed the team of the home page', hu: 'Módosította a kezdőlap csapatát'},
+	audit_contact: {en: 'Changed the contacts of the home page', hu: 'Módosította a kezdőlap kapcsolati adatait'},
 	audit_cover: {en: 'Uploaded a cover image for the home page', hu: 'Borítóképet töltött fel a kezdőlaphoz'},
 	audit_cover_removed: {en: 'Removed the cover image of the home page', hu: 'Eltávolította a kezdőlap borítóképét'},
 } as const;

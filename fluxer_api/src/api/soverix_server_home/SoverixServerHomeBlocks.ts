@@ -44,6 +44,7 @@ function emptyBlock(type: SoverixHomeBlockType, enabled: boolean): SoverixHomeSt
 	if (type === 'notice') return {type, enabled, text: ''};
 	if (type === 'links') return {type, enabled, links: []};
 	if (type === 'team') return {type, enabled, team_members: []};
+	if (type === 'contact') return {type, enabled, email: null, profiles: []};
 	return {type, enabled};
 }
 

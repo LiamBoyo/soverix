@@ -12,6 +12,7 @@ import {MarkdownContext} from '@app/features/messaging/components/markdown/rende
 import {isTrustedExternalUrl, openExternalUrlWithWarning} from '@app/features/messaging/utils/ExternalLinkUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
+import {ServerHomeContact} from '@app/features/soverix_server_home/ServerHomeContact';
 import {type ServerHomeTextKey, serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import {
 	type HomeNewPerson,
@@ -38,6 +39,7 @@ import type {
 	SoverixHomeCover,
 	SoverixHomeLink,
 	SoverixHomeOwnRank,
+	SoverixHomeProfile,
 } from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import {useLingui} from '@lingui/react';
 import {ArrowSquareOutIcon, HashIcon} from '@phosphor-icons/react';
@@ -66,6 +68,8 @@ interface ServerHomeViewProps {
 	newcomers: HomeNewcomers;
 	/** Instead of the team of the block, for the preview. */
 	team?: ReadonlyArray<HomeTeamPerson>;
+	/** The same for the contact block. */
+	contact?: {email: string; profiles: ReadonlyArray<SoverixHomeProfile>};
 	/** Called before the page leads to a channel. */
 	onLeave?: () => void;
 }
@@ -223,7 +227,7 @@ const toTeam = (block: SoverixHomeBlock): Array<HomeTeamPerson> =>
 
 /** The page itself, also in the preview of the settings. */
 export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
-	({guild, blocks, cover, ranking, newcomers, team, onLeave}) => {
+	({guild, blocks, cover, ranking, newcomers, team, contact, onLeave}) => {
 		useLingui();
 		const render = (block: SoverixHomeBlock) => {
 			switch (block.type) {
@@ -305,6 +309,16 @@ export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
 								guildId={guild.id}
 								people={team ?? toTeam(block)}
 								data-flx="soverix-server-home.server-home-view.team-list"
+							/>
+						</Section>
+					);
+				case 'contact':
+					return (
+						<Section title="contactTitle" data-flx="soverix-server-home.server-home-view.contact">
+							<ServerHomeContact
+								email={contact?.email ?? block.email ?? null}
+								profiles={contact?.profiles ?? block.profiles ?? []}
+								data-flx="soverix-server-home.server-home-view.contact-list"
 							/>
 						</Section>
 					);

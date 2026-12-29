@@ -10,7 +10,7 @@ import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
-/* Made up on purpose: the preview never asks who is really active here. */
+/* Made up on purpose: the preview never asks who is really active here. The addresses lead nowhere either. */
 const RANKED: ReadonlyArray<[name: string, share: number]> = [
 	['Luna', 100],
 	['Marci', 85],
@@ -26,6 +26,15 @@ const TEAM: ReadonlyArray<[name: string, title: ServerHomeTextKey]> = [
 	['Csenge', 'sampleModerator'],
 	['Robi', 'sampleEvents'],
 ];
+const CONTACT = {
+	email: 'hello@example.com',
+	profiles: [
+		{site: 'website', url: 'https://example.com/'},
+		{site: 'twitter', url: 'https://twitter.com/example'},
+		{site: 'youtube', url: 'https://youtube.com/@example'},
+		{site: 'discord', url: 'https://discord.gg/example'},
+	],
+} as const;
 const DAY_MS = 86_400_000;
 
 const samplePerson = (name: string) => ({id: `sample-${name}`, name, user: null});
@@ -72,6 +81,7 @@ export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({gu
 							})),
 						}}
 						team={TEAM.map(([name, title]) => ({...samplePerson(name), title: serverHomeText(title)}))}
+						contact={CONTACT}
 						data-flx="soverix-server-home.server-home-preview.view"
 					/>
 				</div>

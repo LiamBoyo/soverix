@@ -54,6 +54,7 @@ import {clearWorkerDependencies, setWorkerDependenciesForTest} from '@app/api/wo
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {SOVERIX_LEVEL_DEFAULT_TUNING} from '@fluxer/constants/src/SoverixLevelConstants';
+import type {SoverixHomeSite} from '@fluxer/constants/src/SoverixServerHomeConstants';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import type {
 	SoverixHomeNewcomersResponse,
@@ -223,6 +224,7 @@ describe('Soverix server home', () => {
 				{type: 'ranking', enabled: true},
 				{type: 'newcomers', enabled: true},
 				{type: 'team', enabled: false, team: []},
+				{type: 'contact', enabled: false, email: null, profiles: []},
 			]);
 			expect((await home()).blocks.map(({type}) => type)).toEqual(['links', 'notice', 'ranking', 'newcomers']);
 			const twice = {type: 'hero' as const, enabled: true};
@@ -242,6 +244,7 @@ describe('Soverix server home', () => {
 				['newcomers', false],
 				['links', false],
 				['team', false],
+				['contact', false],
 			]);
 			expect(JSON.parse((await homes.get(gid()))!.blocks)).toContainEqual(future);
 		});
@@ -507,6 +510,62 @@ describe('Soverix server home', () => {
 				expect(response.status).toBe(400);
 				expect(text).toContain('SOVERIX_HOME_CHANNEL_UNAVAILABLE');
 			}
+		});
+	});
+
+	describe('contact', () => {
+		const contact = (part: {email?: string | null; profiles?: Array<{site: SoverixHomeSite; url: string}>}) => ({
+			blocks: [{type: 'contact' as const, enabled: true, ...part}],
+		});
+		const shown = async (account?: TestAccount) =>
+			(await home(account)).blocks.find(({type}) => type === 'contact') ?? null;
+		const X = {site: 'twitter' as const, url: 'https://x.com/soverix'};
+
+		test('is not there while it is empty, and everybody sees it, whatever the base role is', async () => {
+			await saved(contact({}));
+			expect(await shown()).toBeNull();
+			await saved({...contact({email: ' hello@example.com ', profiles: [X]}), base_role_id: await role('Verified')});
+			expect(await shown(members[0])).toEqual({type: 'contact', email: 'hello@example.com', profiles: [X]});
+			// An older client does not know the fields.
+			await saved(contact({}));
+			expect(await shown()).not.toBeNull();
+			await saved(contact({email: ''}));
+			expect(await shown()).toEqual({type: 'contact', email: null, profiles: [X]});
+		});
+
+		test('takes real addresses only, up to ten, at the chosen site', async () => {
+			for (const email of ['nobody', 'Name <a@example.com>', 'a@example.com?cc=b@example.com']) {
+				await refused(contact({email}), 'INVALID_FORM_BODY');
+			}
+			await refused(contact({profiles: Array.from({length: 11}, () => X)}), 'INVALID_FORM_BODY');
+			await refused(contact({profiles: [{...X, url: 'http://x.com/a'}]}), 'SOVERIX_HOME_LINK_NOT_HTTPS');
+			for (const url of ['https://x.com.evil.example/a', 'https://bsky.app/a']) {
+				await refused(contact({profiles: [{...X, url}]}), 'SOVERIX_HOME_PROFILE_OTHER_SITE');
+			}
+			expect(await shown()).toBeNull();
+		});
+
+		test('runs through the phrase bans and the blocked sites, also later', async () => {
+			const site = {site: 'website' as const, url: 'https://later.example/'};
+			await saved(contact({email: 'hello@later.example', profiles: [site, X]}));
+			urlBlocklistCache.addDomain('later.example', true);
+			phraseBlocklistCache.add('badword');
+			expect(await shown()).toEqual({type: 'contact', email: null, profiles: [X]});
+			expect((await settings()).warnings).toContainEqual({code: 'content_blocked', type: 'contact'});
+			await refused(contact({email: 'hello@later.example'}), 'CONTENT_BLOCKED');
+			await refused(contact({email: 'badword@example.com'}), 'CONTENT_BLOCKED');
+			await refused(contact({profiles: [site]}), 'CONTENT_BLOCKED');
+			await refused(contact({profiles: [{...X, url: 'https://x.com/badword'}]}), 'CONTENT_BLOCKED');
+		});
+
+		test('tells the audit log only that it changed', async () => {
+			await saved(contact({email: 'hello@example.com', profiles: [X]}));
+			const log = JSON.stringify(
+				await createBuilder(harness, owner.token).get(`/guilds/${guildId}/audit-logs`).execute(),
+			);
+			expect(log).toContain('soverix_home_contact');
+			expect(log).not.toContain('hello@example.com');
+			expect(log).not.toContain('x.com/soverix');
 		});
 	});
 

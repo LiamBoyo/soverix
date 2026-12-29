@@ -6,10 +6,15 @@ import {contentModerationService, type ModerationContext} from '@app/api/infrast
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
 import {isSoverixTeamTitleRefused} from '@app/api/soverix_names/SoverixNameHooks';
-import {homeLinkNotHttpsError, homeTitleReservedError} from '@app/api/soverix_server_home/SoverixServerHomeErrors';
+import {
+	homeLinkNotHttpsError,
+	homeProfileOtherSiteError,
+	homeTitleReservedError,
+} from '@app/api/soverix_server_home/SoverixServerHomeErrors';
+import {isSoverixHomeSiteUrl, parseSoverixHomeUrl} from '@fluxer/constants/src/SoverixServerHomeRules';
 import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import {resolveLinkUrl} from '@fluxer/markdown_parser/ts/ResolveLinkUrl';
-import type {SoverixHomeLink} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
+import type {SoverixHomeLink, SoverixHomeProfile} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 
 /* What people write on the page: only https links, and nothing the instance forbids (Phrase Bans, blocked sites). */
 
@@ -25,12 +30,14 @@ const context = (guildId: GuildID, userId: UserID): ModerationContext => ({
 	surface: 'message_content',
 });
 
-/** The address as it is stored. Throws when it is no plain https address. */
-function toHttpsUrl(text: string): string {
-	const url = HTTPS.test(text) && URL.canParse(text) ? new URL(text) : null;
-	// A name before the host is made to mislead: https://bank.com@evil.example
-	if (!url || url.username || url.password) throw homeLinkNotHttpsError(text);
-	return url.href;
+/** Throws when it is no plain https address, or when the instance forbids it. */
+function checkUrl(guildId: GuildID, userId: UserID, text: string): URL {
+	const url = parseSoverixHomeUrl(text);
+	if (!url) throw homeLinkNotHttpsError(text);
+	const scan = context(guildId, userId);
+	contentModerationService.scanText(url.href, scan);
+	contentModerationService.scanUrl(url.href, scan);
+	return url;
 }
 
 export async function assertSoverixHomeNoticeAllowed(guildId: GuildID, userId: UserID, text: string): Promise<void> {
@@ -51,13 +58,25 @@ export async function assertSoverixHomeNoticeAllowed(guildId: GuildID, userId: U
 
 /** Checks the label and the address, and returns the link as it is stored. */
 export function checkSoverixHomeLink(guildId: GuildID, userId: UserID, link: SoverixHomeLink): SoverixHomeLink {
+	contentModerationService.scanText(link.label, context(guildId, userId));
+	return link.url === null ? link : {...link, url: checkUrl(guildId, userId, link.url).href};
+}
+
+/** Checks the address against the site too, and returns the profile as it is stored. */
+export function checkSoverixHomeProfile(
+	guildId: GuildID,
+	userId: UserID,
+	{site, url: text}: SoverixHomeProfile,
+): SoverixHomeProfile {
+	const url = checkUrl(guildId, userId, text);
+	if (!isSoverixHomeSiteUrl(site, url)) throw homeProfileOtherSiteError(text);
+	return {site, url: url.href};
+}
+
+export function assertSoverixHomeEmailAllowed(guildId: GuildID, userId: UserID, email: string): void {
 	const scan = context(guildId, userId);
-	contentModerationService.scanText(link.label, scan);
-	if (link.url === null) return link;
-	const url = toHttpsUrl(link.url);
-	contentModerationService.scanText(url, scan);
-	contentModerationService.scanUrl(url, scan);
-	return {...link, url};
+	contentModerationService.scanText(email, scan);
+	contentModerationService.scanUrl(`https://${email.split('@').at(-1)}/`, scan);
 }
 
 /** What a member of the team is called. A title must not pass somebody off as the staff of the instance or as Sovi. */
@@ -70,6 +89,14 @@ export async function assertSoverixHomeTitleAllowed(guildId: GuildID, userId: Us
 export const isSoverixHomeTextBlocked = (text: string): boolean =>
 	phraseBlocklistCache.containsBannedPhrase(text) || urlBlocklistCache.containsBannedLink(text);
 
+const isUrlBlocked = (url: string): boolean =>
+	isSoverixHomeTextBlocked(url) || urlBlocklistCache.isUrlOrDomainBanned(url);
+
 export const isSoverixHomeLinkBlocked = ({label, url}: SoverixHomeLink): boolean =>
-	isSoverixHomeTextBlocked(label) ||
-	(url !== null && (isSoverixHomeTextBlocked(url) || urlBlocklistCache.isUrlOrDomainBanned(url)));
+	isSoverixHomeTextBlocked(label) || (url !== null && isUrlBlocked(url));
+
+export const isSoverixHomeProfileBlocked = ({url}: SoverixHomeProfile): boolean => isUrlBlocked(url);
+
+/** An address at a blocked site is blocked too. */
+export const isSoverixHomeEmailBlocked = (email: string): boolean =>
+	isSoverixHomeTextBlocked(email) || urlBlocklistCache.isUrlOrDomainBanned(`https://${email.split('@').at(-1)}/`);
