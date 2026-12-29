@@ -24,6 +24,7 @@ import {
 	isSoverixHomeLinkBlocked,
 	isSoverixHomeTextBlocked,
 } from '@app/api/soverix_server_home/SoverixServerHomeContent';
+import {getSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
 import {
 	homeChannelUnavailableError,
 	homeDisabledError,
@@ -80,13 +81,18 @@ async function visibleBlock(
 
 export async function getSoverixHome(viewer: GuildMember): Promise<SoverixHomeResponse> {
 	const row = await homes.get(viewer.guildId);
-	if (!row?.enabled) return {enabled: false, open_on_join: false, blocks: []};
+	if (!row?.enabled) return {enabled: false, open_on_join: false, blocks: [], cover: null};
 	const [ranking, raid] = await Promise.all([isRankingOffered(), isSoverixHomeUnderRaid(row)]);
 	const shown = readSoverixHomeBlocks(row).filter(
 		({type, enabled}) => enabled && (type !== 'ranking' || ranking) && (type !== 'newcomers' || !raid),
 	);
 	const blocks = await Promise.all(shown.map((block) => visibleBlock(block, viewer)));
-	return {enabled: true, open_on_join: row.open_on_join, blocks: blocks.filter((block) => block !== null)};
+	return {
+		enabled: true,
+		open_on_join: row.open_on_join,
+		blocks: blocks.filter((block) => block !== null),
+		cover: isSoverixHomeBlockOn(row, 'hero') ? await getSoverixHomeCover(viewer.guildId) : null,
+	};
 }
 
 export async function getSoverixHomePeopleBlock(
@@ -242,6 +248,7 @@ export async function getSoverixHomeSettings(guildId: GuildID): Promise<SoverixH
 		open_on_join: row?.open_on_join ?? true,
 		base_role_id: row?.base_role_id?.toString() ?? null,
 		blocks,
+		cover: await getSoverixHomeCover(guildId),
 		warnings,
 	};
 }

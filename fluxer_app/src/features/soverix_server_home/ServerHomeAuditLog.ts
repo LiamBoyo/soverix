@@ -50,5 +50,10 @@ export function presentSoverixServerHome(
 	}
 	if (readChange(entry, KEYS.notice)) add(KEYS.notice, 'neutral', 'audit_notice');
 	if (readChange(entry, KEYS.links)) add(KEYS.links, 'neutral', 'audit_links');
+	const cover = readChange(entry, KEYS.cover);
+	if (cover) {
+		const uploaded = readString(cover.newValue) !== null;
+		add(KEYS.cover, uploaded ? 'add' : 'remove', uploaded ? 'audit_cover' : 'audit_cover_removed');
+	}
 	return changes;
 }

@@ -27,11 +27,17 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route(PAGE_PATH, get(page))
         .route("/soverix-server-home/enabled", post(set_enabled))
+        .route("/soverix-server-home/covers/remove", post(remove_cover))
 }
 
 #[derive(Debug, Deserialize)]
 struct EnabledForm {
     enabled: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct CoverForm {
+    guild_id: u64,
 }
 
 async fn page(
@@ -71,6 +77,32 @@ async fn set_enabled(
         Err(error) => {
             tracing::warn!(%error, "admin API request failed: server home switch");
             FlashData::error(error.refusal_message("The change could not be saved"))
+        }
+    };
+    let back = format!("{}{PAGE_PATH}", config.base_path);
+    flash::redirect_with_flash(&back, flash, config.secure_cookies())
+}
+
+async fn remove_cover(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    Form(form): Form<CoverForm>,
+) -> Response {
+    let config = state.config();
+    let client = AdminApiClient::new(state.http_client(), config, &auth.0.session);
+    let result: Result<Value, _> = client
+        .send(
+            Method::DELETE,
+            &format!("{API_PATH}/covers/{}", form.guild_id),
+            None::<&Value>,
+            None,
+        )
+        .await;
+    let flash = match result {
+        Ok(_) => FlashData::success("Cover image removed"),
+        Err(error) => {
+            tracing::warn!(%error, "admin API request failed: server home cover");
+            FlashData::error(error.refusal_message("The cover image could not be removed"))
         }
     };
     let back = format!("{}{PAGE_PATH}", config.base_path);

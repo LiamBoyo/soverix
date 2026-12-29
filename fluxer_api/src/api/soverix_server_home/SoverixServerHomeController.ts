@@ -5,6 +5,7 @@ import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware
 import {RateLimitMiddleware, type RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import type {GuildMember} from '@app/api/models/GuildMember';
+import {removeOwnSoverixHomeCover, setSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 import {
 	assertSoverixHomeEnabled,
@@ -20,6 +21,7 @@ import {MissingAccessError} from '@fluxer/errors/src/domains/core/MissingAccessE
 import {GuildIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
 	SoverixHomeBlockParam,
+	SoverixHomeCoverRequest,
 	SoverixHomeUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import type {Context} from 'hono';
@@ -31,6 +33,7 @@ const rateLimit = (bucket: string, limit: number, windowMs: number): RouteRateLi
 const READ_LIMIT = rateLimit('soverix:home:read', 60, ms('10 seconds'));
 const PEOPLE_LIMIT = rateLimit('soverix:home:people', 20, ms('10 seconds'));
 const WRITE_LIMIT = rateLimit('soverix:home:update::guild_id', 20, ms('1 minute'));
+const COVER_LIMIT = rateLimit('soverix:home:cover::guild_id', 10, ms('5 minutes'));
 
 /** Only for real members: somebody who just visits the community gets nothing. */
 async function requireMember(ctx: Context<HonoEnv>, guildId: GuildID): Promise<GuildMember> {
@@ -101,6 +104,39 @@ export function SoverixServerHomeController(app: HonoApp) {
 			await ctx
 				.get('guildService')
 				.withUpdateLock(guildId, () => updateSoverixHome(guildId, ctx.get('user').id, ctx.req.valid('json')));
+			return ctx.json(await getSoverixHomeSettings(guildId));
+		},
+	);
+	app.put(
+		'/guilds/:guild_id/soverix-home/cover',
+		RateLimitMiddleware(COVER_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		Validator('json', SoverixHomeCoverRequest),
+		async (ctx) => {
+			await assertSoverixHomeEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			await setSoverixHomeCover(guildId, ctx.get('user').id, ctx.req.valid('json').image, (fn) =>
+				ctx.get('guildService').withUpdateLock(guildId, fn),
+			);
+			return ctx.json(await getSoverixHomeSettings(guildId));
+		},
+	);
+	app.delete(
+		'/guilds/:guild_id/soverix-home/cover',
+		RateLimitMiddleware(WRITE_LIMIT),
+		LoginRequired,
+		DefaultUserOnly,
+		Validator('param', GuildIdParam),
+		async (ctx) => {
+			await assertSoverixHomeEnabled();
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			await requireManageGuild(ctx, guildId);
+			await ctx
+				.get('guildService')
+				.withUpdateLock(guildId, () => removeOwnSoverixHomeCover(guildId, ctx.get('user').id));
 			return ctx.json(await getSoverixHomeSettings(guildId));
 		},
 	);

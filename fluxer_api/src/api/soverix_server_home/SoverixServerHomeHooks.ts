@@ -5,6 +5,7 @@ import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import {getSoverixLevelHotStore} from '@app/api/soverix_levels/SoverixLevelHotStore';
 import {isSoverixHomeBlockOn} from '@app/api/soverix_server_home/SoverixServerHomeBlocks';
+import {removeSoverixHomeCover} from '@app/api/soverix_server_home/SoverixServerHomeCover';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 
 /*
@@ -42,6 +43,11 @@ export async function deleteSoverixHomeData(userId: UserID, guildIds: ReadonlyAr
 }
 
 export async function onSoverixHomeGuildDeleted(guildId: GuildID): Promise<void> {
+	try {
+		await removeSoverixHomeCover(guildId, 'soverix_home_guild_deleted');
+	} catch (error) {
+		Logger.error({error, guildId: guildId.toString()}, 'Failed to remove the home page cover of a deleted guild');
+	}
 	try {
 		await homes.delete(guildId);
 		const store = getSoverixLevelHotStore();

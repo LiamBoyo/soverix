@@ -109,9 +109,33 @@ const T = {
 	blocksTitle: {en: 'Contents of the page', hu: 'Az oldal tartalma'},
 	block_hero: {en: 'Cover', hu: 'Borító'},
 	block_hero_hint: {
-		en: 'The banner, icon and name of the community, with the number of members.',
-		hu: 'A közösség borítóképe, ikonja és neve, a taglétszámmal.',
+		en: 'The cover image, icon and name of the community, with the number of members.',
+		hu: 'A borítókép, a közösség ikonja és neve, a taglétszámmal.',
 	},
+	coverHint: {
+		en: 'An image only for this page. Without one, the banner of the community is shown.',
+		hu: 'Csak ezen az oldalon látszó kép. Ha nincs, a közösség bannere látszik.',
+	},
+	coverSize: {
+		en: 'Recommended: {size} pixels (4:1), at least {minWidth} pixels wide. PNG, JPG, WebP or AVIF, up to {maxSize}.',
+		hu: 'Ajánlott: {size} képpont (4:1), legalább {minWidth} képpont széles. PNG, JPG, WebP vagy AVIF, legfeljebb {maxSize}.',
+	},
+	coverImmediate: {
+		en: 'An upload or removal takes effect at once, you do not need to save.',
+		hu: 'A feltöltés és az eltávolítás azonnal érvényes, menteni nem kell.',
+	},
+	coverUpload: {en: 'Upload cover image', hu: 'Borítókép feltöltése'},
+	coverReplace: {en: 'Replace cover image', hu: 'Borítókép cseréje'},
+	coverRemove: {en: 'Remove cover image', hu: 'Borítókép eltávolítása'},
+	coverUploaded: {en: 'Cover image uploaded', hu: 'Borítókép feltöltve'},
+	coverRemoved: {en: 'Cover image removed', hu: 'Borítókép eltávolítva'},
+	cropTitle: {en: 'Crop cover image', hu: 'Borítókép vágása'},
+	cropText: {
+		en: 'Computers show the whole frame. Phones show the part between the dashed lines.',
+		hu: 'Számítógépen a teljes keret látszik, mobilon a szaggatott vonalak közötti rész.',
+	},
+	cropPhone: {en: 'On phones', hu: 'Mobilon'},
+	cropSave: {en: 'Upload', hu: 'Feltöltés'},
 	block_notice: {en: 'Notice', hu: 'Közlemény'},
 	block_notice_hint: {en: 'A text of your own, with formatting.', hu: 'Saját szöveg, formázással.'},
 	block_ranking: {en: 'Most active this week', hu: 'A hét legaktívabbjai'},
@@ -174,6 +198,10 @@ const T = {
 		en: 'A link leads to a channel that is not here, or that you cannot see.',
 		hu: 'Az egyik link olyan csatornára mutat, ami nincs itt, vagy amit nem látsz.',
 	},
+	errorCover: {
+		en: 'This image cannot be used. It must be a PNG, JPG, WebP or AVIF up to 8 MB, and at least 960 × 240 pixels.',
+		hu: 'Ez a kép nem használható. PNG, JPG, WebP vagy AVIF lehet, legfeljebb 8 MB, és legalább 960 × 240 képpont.',
+	},
 	errorIncomplete: {
 		en: 'Something is missing or wrong in the marked fields.',
 		hu: 'A megjelölt mezőkben hiányzik vagy hibás valami.',
@@ -195,6 +223,8 @@ const T = {
 	audit_blocks_none: {en: 'The home page shows nothing', hu: 'A kezdőlapon semmi nem látszik'},
 	audit_notice: {en: 'Changed the notice of the home page', hu: 'Módosította a kezdőlap közleményét'},
 	audit_links: {en: 'Changed the links of the home page', hu: 'Módosította a kezdőlap linkjeit'},
+	audit_cover: {en: 'Uploaded a cover image for the home page', hu: 'Borítóképet töltött fel a kezdőlaphoz'},
+	audit_cover_removed: {en: 'Removed the cover image of the home page', hu: 'Eltávolította a kezdőlap borítóképét'},
 } as const;
 
 export type ServerHomeTextKey = keyof typeof T;
@@ -207,6 +237,7 @@ const WITH_VALUES: ReadonlySet<string> = new Set([
 	'ownPlace',
 	'ownBehind',
 	'useSuggested',
+	'coverSize',
 ] satisfies Array<ServerHomeTextKey>);
 
 const idOf = (key: string) => `soverix.server_home.${key}`;

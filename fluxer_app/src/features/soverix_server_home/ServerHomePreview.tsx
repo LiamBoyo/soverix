@@ -5,7 +5,7 @@ import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import {ServerHomeView} from '@app/features/soverix_server_home/ServerHomeView';
 import {getFormattedShortDate} from '@app/features/user/utils/DateFormatting';
-import type {SoverixHomeBlock} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
+import type {SoverixHomeBlock, SoverixHomeCover} from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
 import {useLingui} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -24,46 +24,51 @@ const DAY_MS = 86_400_000;
 
 const samplePerson = (name: string) => ({id: `sample-${name}`, name, user: null});
 
+interface ServerHomePreviewProps {
+	guild: Guild;
+	blocks: ReadonlyArray<SoverixHomeBlock>;
+	cover: SoverixHomeCover | null | undefined;
+}
+
 /** The unsaved page with made-up people. Nothing in it can be used, screen readers skip it. */
-export const ServerHomePreview: React.FC<{guild: Guild; blocks: ReadonlyArray<SoverixHomeBlock>}> = observer(
-	({guild, blocks}) => {
-		useLingui();
-		return (
-			<>
-				<div data-flx="soverix-server-home.server-home-preview.header">
-					<div className={styles.previewHeader} data-flx="soverix-server-home.server-home-preview.title-row">
-						<h2 className={styles.sectionTitlePlain} data-flx="soverix-server-home.server-home-preview.title">
-							{serverHomeText('preview')}
-						</h2>
-						<span className={styles.sampleTag} data-flx="soverix-server-home.server-home-preview.sample">
-							{serverHomeText('sample')}
-						</span>
-					</div>
-					<p className={styles.muted} data-flx="soverix-server-home.server-home-preview.note">
-						{serverHomeText(blocks.length > 0 ? 'previewNote' : 'previewEmpty')}
-					</p>
+export const ServerHomePreview: React.FC<ServerHomePreviewProps> = observer(({guild, blocks, cover}) => {
+	useLingui();
+	return (
+		<>
+			<div data-flx="soverix-server-home.server-home-preview.header">
+				<div className={styles.previewHeader} data-flx="soverix-server-home.server-home-preview.title-row">
+					<h2 className={styles.sectionTitlePlain} data-flx="soverix-server-home.server-home-preview.title">
+						{serverHomeText('preview')}
+					</h2>
+					<span className={styles.sampleTag} data-flx="soverix-server-home.server-home-preview.sample">
+						{serverHomeText('sample')}
+					</span>
 				</div>
-				{blocks.length > 0 && (
-					<div className={styles.preview} inert data-flx="soverix-server-home.server-home-preview.preview">
-						<ServerHomeView
-							guild={guild}
-							blocks={blocks}
-							ranking={{
-								state: 'ready',
-								people: RANKED.map(([name, share], index) => ({...samplePerson(name), rank: index + 1, share})),
-							}}
-							newcomers={{
-								state: 'ready',
-								people: NEW.map((name, index) => ({
-									...samplePerson(name),
-									joined: getFormattedShortDate(Date.now() - index * DAY_MS),
-								})),
-							}}
-							data-flx="soverix-server-home.server-home-preview.view"
-						/>
-					</div>
-				)}
-			</>
-		);
-	},
-);
+				<p className={styles.muted} data-flx="soverix-server-home.server-home-preview.note">
+					{serverHomeText(blocks.length > 0 ? 'previewNote' : 'previewEmpty')}
+				</p>
+			</div>
+			{blocks.length > 0 && (
+				<div className={styles.preview} inert data-flx="soverix-server-home.server-home-preview.preview">
+					<ServerHomeView
+						guild={guild}
+						blocks={blocks}
+						cover={cover}
+						ranking={{
+							state: 'ready',
+							people: RANKED.map(([name, share], index) => ({...samplePerson(name), rank: index + 1, share})),
+						}}
+						newcomers={{
+							state: 'ready',
+							people: NEW.map((name, index) => ({
+								...samplePerson(name),
+								joined: getFormattedShortDate(Date.now() - index * DAY_MS),
+							})),
+						}}
+						data-flx="soverix-server-home.server-home-preview.view"
+					/>
+				</div>
+			)}
+		</>
+	);
+});

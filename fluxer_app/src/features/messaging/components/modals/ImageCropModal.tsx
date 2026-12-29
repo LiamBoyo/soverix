@@ -256,13 +256,16 @@ function computeCropGeometry(input: ComputeCropGeometryInput): ComputeCropGeomet
 	};
 }
 
+// The sizes went through display pixels and back: 960 can arrive as 959.9999.
+const CONTAIN_SIZE_EPSILON = 1e-6;
+
 function containSize(srcW: number, srcH: number, boxW: number, boxH: number): {w: number; h: number} {
 	if (!(srcW > 0 && srcH > 0 && boxW > 0 && boxH > 0)) return {w: 0, h: 0};
 	const scale = Math.min(boxW / srcW, boxH / srcH);
 	const eff = Math.min(scale, 1);
 	return {
-		w: Math.max(1, Math.floor(srcW * eff)),
-		h: Math.max(1, Math.floor(srcH * eff)),
+		w: Math.max(1, Math.floor(srcW * eff + CONTAIN_SIZE_EPSILON)),
+		h: Math.max(1, Math.floor(srcH * eff + CONTAIN_SIZE_EPSILON)),
 	};
 }
 
@@ -494,6 +497,10 @@ interface ImageCropModalProps {
 	minHeightRatio?: number;
 	maxHeightRatio?: number;
 	canSkipOriginal?: (dimensions: Size) => boolean;
+	/** Stops the zoom before the cropped part of the image gets narrower than this. */
+	minCropWidth?: number;
+	/** Drawn over the crop area. */
+	cropOverlay?: React.ReactNode;
 }
 
 export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
@@ -513,6 +520,8 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 		minHeightRatio,
 		maxHeightRatio,
 		canSkipOriginal,
+		minCropWidth,
+		cropOverlay,
 	}) => {
 		const {i18n} = useLingui();
 		const popOwningModal = usePopOwningModal();
@@ -542,7 +551,13 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 		const [isSkipAllowed, setIsSkipAllowed] = useState(false);
 		const isRound = cropShape === 'round';
 		const MIN_ZOOM = 1;
-		const MAX_ZOOM = 3;
+		const cropWidthAtMinZoom =
+			displayDimensions && cropDimensions && imageRef.current
+				? (imageRef.current.naturalWidth * cropDimensions.width) / displayDimensions.width
+				: 0;
+		const MAX_ZOOM = minCropWidth ? clamp(cropWidthAtMinZoom / minCropWidth, MIN_ZOOM, 3) : 3;
+		// A slider needs a range.
+		const sliderMaxZoom = Math.max(MAX_ZOOM, MIN_ZOOM + 0.01);
 		const effectiveMinHeightRatio = !isRound ? (minHeightRatio ?? 1) : 1;
 		const effectiveMaxHeightRatio = !isRound ? (maxHeightRatio ?? 1) : 1;
 		const heightSliderEnabled = !isRound && effectiveMinHeightRatio < effectiveMaxHeightRatio;
@@ -898,7 +913,9 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 								}}
 								aria-hidden
 								data-flx="messaging.image-crop-modal.overlay-rect"
-							/>
+							>
+								{cropOverlay}
+							</div>
 						)}
 						{cropDimensions && isRound && (
 							<div aria-hidden className={styles.roundOverlay} data-flx="messaging.image-crop-modal.round-overlay">
@@ -938,9 +955,9 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 											key={sliderKey}
 											value={zoomRatio}
 											minValue={MIN_ZOOM}
-											maxValue={MAX_ZOOM}
+											maxValue={sliderMaxZoom}
 											factoryDefaultValue={1}
-											step={Math.min(0.01, (MAX_ZOOM - MIN_ZOOM) / 200)}
+											step={Math.min(0.01, (sliderMaxZoom - MIN_ZOOM) / 200)}
 											onValueChange={(z) => handleZoomChange(z)}
 											asValueChanges={(z) => handleZoomChange(z)}
 											defaultValue={1}

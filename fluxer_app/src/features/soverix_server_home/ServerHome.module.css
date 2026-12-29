@@ -124,15 +124,16 @@
 
 /* Cover */
 .hero {
+	isolation: isolate;
 	overflow: hidden;
 	border: 1px solid var(--background-modifier-accent);
 	border-radius: 1rem;
 	background: var(--background-secondary);
 }
 
-/* Slanted bands, like the S of the logo. */
+/* SOVERIX_HOME_COVER_ASPECT. Slanted bands, like the S of the logo. */
 .heroCover {
-	height: 9rem;
+	aspect-ratio: 4 / 1;
 	background: linear-gradient(
 		150deg,
 		var(--home-blue) 0 38%,
@@ -156,7 +157,10 @@
 	padding: 0 1.25rem 1.25rem;
 }
 
+/* Every img is positioned (globals.css), so the banner is painted over whatever is not. */
 .heroIcon {
+	position: relative;
+	z-index: 1;
 	flex-shrink: 0;
 	margin-top: -2rem;
 	box-shadow: 0 0 0 0.25rem var(--background-secondary);
@@ -552,8 +556,9 @@
 }
 
 @container (max-width: 30rem) {
+	/* SOVERIX_HOME_COVER_PHONE_ASPECT */
 	.heroCover {
-		height: 6.5rem;
+		aspect-ratio: 3 / 1;
 	}
 
 	.heroBody {
@@ -664,4 +669,48 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* The cover in the settings */
+.coverEditor {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+}
+
+.coverButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* In the crop window, over the frame of the crop area: what phones show. */
+.phoneCrop {
+	position: absolute;
+	inset: -0.3125rem;
+	display: flex;
+	justify-content: center;
+}
+
+.phoneCropArea {
+	position: relative;
+	box-sizing: border-box;
+	height: 100%;
+	border-inline: 2px dashed #fff;
+	filter: drop-shadow(0 0 1px #000);
+}
+
+.phoneCropLabel {
+	position: absolute;
+	bottom: 0.5rem;
+	left: 50%;
+	max-width: calc(100% - 1rem);
+	padding: 0.125rem 0.5rem;
+	transform: translateX(-50%);
+	border-radius: 1rem;
+	background: rgb(0 0 0 / 75%);
+	color: #fff;
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
 }

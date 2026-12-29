@@ -9,6 +9,7 @@ import {
 	type SoverixHomeBlockType,
 } from '@fluxer/constants/src/SoverixServerHomeConstants';
 import type {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
+import {createBase64ImageType} from '@fluxer/schema/src/primitives/FileValidators';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
@@ -47,6 +48,8 @@ export type SoverixHomeUpdateRequest = z.infer<typeof SoverixHomeUpdateRequest>;
 /** What a client sends: snowflakes as strings. */
 export type SoverixHomeUpdateBody = z.input<typeof SoverixHomeUpdateRequest>;
 
+export const SoverixHomeCoverRequest = z.object({image: createBase64ImageType()});
+
 export const SoverixHomeBlockParam = z.object({guild_id: SnowflakeType, type: z.enum(['ranking', 'newcomers'])});
 
 export interface SoverixHomeLink {
@@ -63,12 +66,21 @@ export interface SoverixHomeBlock {
 	links?: Array<SoverixHomeLink>;
 }
 
+/** An image only for this page. It is stored like a banner: banners/<id>/<hash>. */
+export interface SoverixHomeCover {
+	id: string;
+	/** Starts with a_ when the image is animated. */
+	hash: string;
+}
+
 /** What a member sees. The ranking and the newcomers are asked for on their own. */
 export interface SoverixHomeResponse {
 	enabled: boolean;
 	/** Whoever has just joined starts here once, with every invite. The page then leads on to the channel of the invite. */
 	open_on_join: boolean;
 	blocks: Array<SoverixHomeBlock>;
+	/** null: the banner of the community. */
+	cover: SoverixHomeCover | null;
 }
 
 export interface SoverixHomeMember {
@@ -126,5 +138,6 @@ export interface SoverixHomeSettingsResponse {
 	base_role_id: string | null;
 	/** Every block, in the order of the page. */
 	blocks: Array<SoverixHomeBlock & {enabled: boolean}>;
+	cover: SoverixHomeCover | null;
 	warnings: Array<SoverixHomeWarning>;
 }

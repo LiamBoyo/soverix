@@ -3,8 +3,10 @@
 import type {TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createTestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {createChannelID, createGuildID, createRoleID, createUserID} from '@app/api/BrandedTypes';
+import {Config} from '@app/api/Config';
 import {setGuildFeatures} from '@app/api/channel/tests/AnnouncementTestUtils';
 import {createPermissionOverwrite} from '@app/api/channel/tests/ChannelTestUtils';
+import {getGifDataUrl, getPngDataUrl} from '@app/api/emoji/tests/EmojiTestUtils';
 import {
 	acceptInvite,
 	addMemberRole,
@@ -14,9 +16,16 @@ import {
 	leaveGuild,
 	setupTestGuildWithMembers,
 } from '@app/api/guild/tests/GuildTestUtils';
+import {NoopPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import {sendMessage} from '@app/api/message/tests/MessageTestUtils';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
-import {getChannelRepository, getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
+import {
+	getAssetDeletionQueue,
+	getChannelRepository,
+	getEntityAssetService,
+	getGuildRepository,
+	getUserRepository,
+} from '@app/api/middleware/ServiceSingletons';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
 import {Channel} from '@app/api/models/Channel';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
@@ -36,8 +45,11 @@ import {countSoverixHomeActivity} from '@app/api/soverix_server_home/SoverixServ
 import {onSoverixHomeGuildDeleted} from '@app/api/soverix_server_home/SoverixServerHomeHooks';
 import {soverixServerHomeRepository as homes} from '@app/api/soverix_server_home/SoverixServerHomeRepository';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
+import {createTestWorkerHelpers} from '@app/api/test/SyncTaskWorkerService';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {setPendingDeletionAt} from '@app/api/user/tests/UserTestUtils';
+import processAssetDeletionQueue from '@app/api/worker/tasks/ProcessAssetDeletionQueue';
+import {clearWorkerDependencies, setWorkerDependenciesForTest} from '@app/api/worker/WorkerContext';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {SOVERIX_LEVEL_DEFAULT_TUNING} from '@fluxer/constants/src/SoverixLevelConstants';
@@ -166,7 +178,7 @@ describe('Soverix server home', () => {
 
 		test('is off until the community turns it on, and has every block then', async () => {
 			await homes.delete(gid());
-			expect(await home()).toEqual({enabled: false, open_on_join: false, blocks: []});
+			expect(await home()).toEqual({enabled: false, open_on_join: false, blocks: [], cover: null});
 			expect((await raw(members[0]!, `${base()}/blocks/ranking`)).response.status).toBe(404);
 			expect(await settings()).toMatchObject({enabled: false, open_on_join: true, base_role_id: null});
 			await saved({enabled: true});
@@ -175,6 +187,7 @@ describe('Soverix server home', () => {
 				enabled: true,
 				open_on_join: true,
 				blocks: [{type: 'hero'}, {type: 'ranking'}, {type: 'newcomers'}],
+				cover: null,
 			});
 		});
 
@@ -245,6 +258,157 @@ describe('Soverix server home', () => {
 			expect(logged).toContainEqual(expect.objectContaining({key: 'soverix_home_enabled', new_value: true}));
 			await saved({enabled: true});
 			expect(await entries()).toHaveLength(logged.length);
+		});
+	});
+
+	describe('cover', () => {
+		/** Only the header tells the size, and that is what the media service of the tests reads. */
+		const png = (width: number, extra = '') => {
+			const bytes = Buffer.from(getPngDataUrl().split(',')[1]!, 'base64');
+			bytes.writeUInt32BE(width, 16);
+			bytes.writeUInt32BE(480, 20);
+			return `data:image/png;base64,${Buffer.concat([bytes, Buffer.from(extra)]).toString('base64')}`;
+		};
+		const put = (image: string, account = owner) =>
+			createBuilder(harness, account.token).put(`${base()}/cover`).body({image}).executeRaw();
+		const uploaded = async (image: string) => {
+			const {response, json} = await put(image);
+			expect(response.status).toBe(200);
+			return (json as SoverixHomeSettingsResponse).cover!;
+		};
+		const remove = (account = owner) => createBuilder(harness, account.token).delete(`${base()}/cover`).executeRaw();
+		const queued = async () =>
+			(await getAssetDeletionQueue().getBatch(100)).map(({s3Key, reason}) => ({s3Key, reason}));
+		const keyOf = ({id, hash}: {id: string; hash: string}) => `banners/${id}/${hash.replace(/^a_/, '')}`;
+
+		test('shows the image to members, and the banner again when it is removed', async () => {
+			expect((await home()).cover).toBeNull();
+			const cover = await uploaded(png(1920));
+			expect((await home()).cover).toEqual(cover);
+			expect((await settings()).cover).toEqual(cover);
+			expect(await queued()).toEqual([]);
+			expect((await remove()).response.status).toBe(200);
+			expect((await home()).cover).toBeNull();
+			expect(await queued()).toEqual([{s3Key: keyOf(cover), reason: 'soverix_home_cover_removed'}]);
+			expect((await remove()).response.status).toBe(200);
+			expect(await queued()).toEqual([]);
+		});
+
+		test('removes the old file on replacing, even when the same file comes again', async () => {
+			const first = await uploaded(png(1920));
+			const second = await uploaded(png(1920));
+			expect(second.hash).toBe(first.hash);
+			expect(second.id).not.toBe(first.id);
+			expect(await queued()).toEqual([{s3Key: keyOf(first), reason: 'soverix_home_cover_replaced'}]);
+		});
+
+		test('has the old file deleted from the storage, and keeps the new one', async () => {
+			const first = await uploaded(png(1920));
+			const second = await uploaded(png(1920));
+			const stored = (cover: {id: string; hash: string}) =>
+				harness.storageService.hasObject(Config.s3.buckets.cdn, keyOf(cover));
+			expect([stored(first), stored(second)]).toEqual([true, true]);
+			const runWorker = async () => {
+				setWorkerDependenciesForTest({
+					assetDeletionQueue: getAssetDeletionQueue(),
+					purgeQueue: new NoopPurgeQueue(),
+					storageService: harness.storageService,
+					guildRepository: getGuildRepository(),
+					userRepository: getUserRepository(),
+				});
+				try {
+					await processAssetDeletionQueue({}, createTestWorkerHelpers());
+				} finally {
+					clearWorkerDependencies();
+				}
+			};
+			await runWorker();
+			expect([stored(first), stored(second)]).toEqual([false, true]);
+			await remove();
+			await runWorker();
+			expect(stored(second)).toBe(false);
+		});
+
+		test('is not sent while the block is off', async () => {
+			await uploaded(png(1920));
+			await saved({blocks: [{type: 'hero', enabled: false}]});
+			expect((await home()).cover).toBeNull();
+			expect((await settings()).cover).not.toBeNull();
+		});
+
+		test('marks an animated image', async () => {
+			expect((await uploaded(png(960, 'acTL'))).hash).toMatch(/^a_/);
+		});
+
+		test('takes the listed formats up to the size, and wide images only', async () => {
+			const rollback = vi.spyOn(getEntityAssetService(), 'rollbackAssetUpload');
+			for (const image of [
+				png(959),
+				getGifDataUrl(),
+				`data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="480"/>').toString('base64')}`,
+				png(1920, 'x'.repeat(8 * 1024 * 1024)),
+				'data:image/png;base64,bm90IGFuIGltYWdl',
+			]) {
+				const {response, text} = await put(image);
+				expect(response.status).toBe(400);
+				expect(text).toContain('SOVERIX_HOME_COVER_UNUSABLE');
+			}
+			expect(rollback).toHaveBeenCalled();
+			expect((await settings()).cover).toBeNull();
+			await uploaded(png(960));
+		});
+
+		test('leaves the old image alone when the new one cannot be stored', async () => {
+			const cover = await uploaded(png(1920));
+			const rollback = vi.spyOn(getEntityAssetService(), 'rollbackAssetUpload');
+			vi.spyOn(homes, 'upsertCover').mockRejectedValueOnce(new Error('down'));
+			expect((await put(png(1000))).response.status).toBe(500);
+			expect(rollback).toHaveBeenCalledTimes(1);
+			expect((await settings()).cover).toEqual(cover);
+			expect(await queued()).toEqual([]);
+		});
+
+		test('is for managers only, and not while the instance has home pages turned off', async () => {
+			expect((await put(png(1920), members[0]!)).response.status).toBe(403);
+			expect((await remove(members[0]!)).response.status).toBe(403);
+			await homes.setEnabled(false);
+			expect((await put(png(1920))).response.status).toBe(403);
+			expect((await remove()).response.status).toBe(403);
+		});
+
+		test('is in the audit log', async () => {
+			const cover = await uploaded(png(1920));
+			await remove();
+			const {audit_log_entries: entries} = await createBuilder<{
+				audit_log_entries: Array<{changes?: Array<{key: string; old_value?: unknown; new_value?: unknown}>}>;
+			}>(harness, owner.token)
+				.get(`/guilds/${guildId}/audit-logs`)
+				.execute();
+			const changes = entries.flatMap((entry) => entry.changes ?? []).filter(({key}) => key === 'soverix_home_cover');
+			const value = `${cover.id}/${cover.hash}`;
+			expect(changes).toHaveLength(2);
+			expect(changes).toContainEqual(expect.objectContaining({new_value: value}));
+			expect(changes).toContainEqual(expect.objectContaining({old_value: value}));
+		});
+
+		test('goes with the community, whether or not it has a home page row', async () => {
+			const cover = await uploaded(png(1920));
+			await homes.delete(gid());
+			await onSoverixHomeGuildDeleted(gid());
+			expect(await homes.getCover(gid())).toBeNull();
+			expect(await queued()).toEqual([{s3Key: keyOf(cover), reason: 'soverix_home_guild_deleted'}]);
+		});
+
+		test('is not kept when the community is deleted during the upload', async () => {
+			const service = getEntityAssetService();
+			const prepare = service.prepareAssetUpload.bind(service);
+			vi.spyOn(service, 'prepareAssetUpload').mockImplementationOnce(async (params) => {
+				const prepared = await prepare(params);
+				vi.spyOn(getGuildRepository(), 'findUnique').mockResolvedValueOnce(null);
+				return prepared;
+			});
+			expect((await put(png(1920))).response.status).toBe(404);
+			expect(await homes.getCover(gid())).toBeNull();
 		});
 	});
 

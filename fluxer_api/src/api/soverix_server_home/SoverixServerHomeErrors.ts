@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {SoverixHomeErrorCodes} from '@fluxer/constants/src/SoverixServerHomeConstants';
+import {SOVERIX_HOME_COVER_MIN_WIDTH, SoverixHomeErrorCodes} from '@fluxer/constants/src/SoverixServerHomeConstants';
 import {FluxerError} from '@fluxer/errors/src/FluxerError';
 
 /* The web client translates these by code. The English message is for API users. */
@@ -40,4 +40,11 @@ export const homeChannelUnavailableError = (channelId: string) =>
 		code: SoverixHomeErrorCodes.CHANNEL_UNAVAILABLE,
 		message: 'Choose a channel of this community that you can see.',
 		data: {channel_id: channelId},
+	});
+
+export const homeCoverUnusableError = () =>
+	new FluxerError({
+		status: 400,
+		code: SoverixHomeErrorCodes.COVER_UNUSABLE,
+		message: `Use a PNG, JPG, WebP or AVIF image up to 8 MB that is at least ${SOVERIX_HOME_COVER_MIN_WIDTH} pixels wide.`,
 	});

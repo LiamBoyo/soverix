@@ -26,6 +26,10 @@ export const ServerHomeApi = {
 		(await http.get<SoverixHomeSettingsResponse>(`${homePath(guildId)}/settings`)).body,
 	save: async (guildId: string, body: SoverixHomeUpdateBody) =>
 		(await http.put<SoverixHomeSettingsResponse>(`${homePath(guildId)}/settings`, {body})).body,
+	uploadCover: async (guildId: string, image: string) =>
+		(await http.put<SoverixHomeSettingsResponse>(`${homePath(guildId)}/cover`, {body: {image}})).body,
+	removeCover: async (guildId: string) =>
+		(await http.delete<SoverixHomeSettingsResponse>(`${homePath(guildId)}/cover`)).body,
 };
 
 const ERROR_TEXT: Readonly<Record<string, ServerHomeTextKey>> = {
@@ -34,6 +38,7 @@ const ERROR_TEXT: Readonly<Record<string, ServerHomeTextKey>> = {
 	[SoverixHomeErrorCodes.ROLE_UNAVAILABLE]: 'errorRole',
 	[SoverixHomeErrorCodes.LINK_NOT_HTTPS]: 'errorNotHttps',
 	[SoverixHomeErrorCodes.CHANNEL_UNAVAILABLE]: 'errorChannel',
+	[SoverixHomeErrorCodes.COVER_UNUSABLE]: 'errorCover',
 };
 
 export function serverHomeErrorText(error: unknown): string {

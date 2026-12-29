@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {GuildID, RoleID, UserID} from '@app/api/BrandedTypes';
-import {deleteOneOrMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
+import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import {defineTable} from '@app/api/database/CassandraTableDsl';
 
 /* Soverix tables live here and not in Tables.ts, see SoverixGuildTagTables. */
@@ -24,6 +24,21 @@ const Homes = defineTable<SoverixHomeRow, 'guild_id'>({
 	primaryKey: ['guild_id'],
 });
 
+/** Apart from the settings: an API without covers writes whole rows there, and would lose track of the image. */
+export interface SoverixHomeCoverRow {
+	guild_id: GuildID;
+	/** Every upload gets a new id, see SoverixServerHomeCover. */
+	cover_id: bigint;
+	hash: string;
+	uploaded_at: Date;
+}
+
+const HomeCovers = defineTable<SoverixHomeCoverRow, 'guild_id'>({
+	name: 'soverix_server_home_covers',
+	columns: ['guild_id', 'cover_id', 'hash', 'uploaded_at'],
+	primaryKey: ['guild_id'],
+});
+
 interface ConfigRow {
 	key: string;
 	value: string;
@@ -37,6 +52,8 @@ const HomeConfig = defineTable<ConfigRow, 'key'>({
 
 const ENABLED_KEY = 'enabled';
 const FETCH_HOME = Homes.select({where: Homes.where.eq('guild_id'), limit: 1});
+const FETCH_COVER = HomeCovers.select({where: HomeCovers.where.eq('guild_id'), limit: 1});
+const LIST_COVERS = HomeCovers.select();
 const FETCH_CONFIG = HomeConfig.select({where: HomeConfig.where.eq('key'), limit: 1});
 
 export class SoverixServerHomeRepository {
@@ -50,6 +67,22 @@ export class SoverixServerHomeRepository {
 
 	async delete(guildId: GuildID): Promise<void> {
 		await deleteOneOrMany(Homes.deleteByPk({guild_id: guildId}));
+	}
+
+	async getCover(guildId: GuildID): Promise<SoverixHomeCoverRow | null> {
+		return await fetchOne<SoverixHomeCoverRow>(FETCH_COVER.bind({guild_id: guildId}));
+	}
+
+	async listCovers(): Promise<Array<SoverixHomeCoverRow>> {
+		return await fetchMany<SoverixHomeCoverRow>(LIST_COVERS.bind({}));
+	}
+
+	async upsertCover(row: SoverixHomeCoverRow): Promise<void> {
+		await upsertOne(HomeCovers.upsertAll(row));
+	}
+
+	async deleteCover(guildId: GuildID): Promise<void> {
+		await deleteOneOrMany(HomeCovers.deleteByPk({guild_id: guildId}));
 	}
 
 	async isEnabled(): Promise<boolean> {

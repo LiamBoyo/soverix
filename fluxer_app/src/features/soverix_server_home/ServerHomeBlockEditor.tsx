@@ -123,10 +123,12 @@ interface ServerHomeBlockEditorProps {
 	disabled: boolean;
 	onChange: (patch: Partial<HomeBlockDraft>) => void;
 	onMove: (step: -1 | 1) => void;
+	/** More settings, shown while the block is on. */
+	children?: React.ReactNode;
 }
 
 export const ServerHomeBlockEditor: React.FC<ServerHomeBlockEditorProps> = observer(
-	({block, channels, warnings, isFirst, isLast, showProblems, disabled, onChange, onMove}) => {
+	({block, channels, warnings, isFirst, isLast, showProblems, disabled, onChange, onMove, children}) => {
 		useLingui();
 		const name = serverHomeText(`block_${block.type}`);
 		const {unknown} = toStoredText(block.text, channels);
@@ -183,6 +185,7 @@ export const ServerHomeBlockEditor: React.FC<ServerHomeBlockEditorProps> = obser
 							{warning}
 						</div>
 					))}
+				{block.enabled && children}
 				{block.enabled && block.type === 'notice' && (
 					<Textarea
 						label={serverHomeText('noticeText')}

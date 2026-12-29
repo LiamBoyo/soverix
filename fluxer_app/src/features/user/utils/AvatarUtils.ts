@@ -380,6 +380,7 @@ export function getGuildBannerURL(
 		banner: string | null;
 	},
 	animated = false,
+	cssWidth = GUILD_BANNER_CSS_WIDTH,
 ) {
 	if (!banner) {
 		return '';
@@ -389,7 +390,7 @@ export function getGuildBannerURL(
 		path: 'banners',
 		id,
 		hash,
-		size: snapWideAssetImageSize(GUILD_BANNER_CSS_WIDTH),
+		size: snapWideAssetImageSize(cssWidth),
 		animated: shouldAnimate,
 	});
 }

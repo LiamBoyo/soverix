@@ -22,6 +22,17 @@ export const SOVERIX_HOME_RANKING_SIZE = 10;
 export const SOVERIX_HOME_RANKING_DEPTH = 50;
 export const SOVERIX_HOME_NEWCOMERS_SIZE = 12;
 
+/** The cover image of the page. The styles of the client use the same shapes. */
+export const SOVERIX_HOME_COVER_WIDTH = 1920;
+export const SOVERIX_HOME_COVER_HEIGHT = 480;
+export const SOVERIX_HOME_COVER_MIN_WIDTH = 960;
+export const SOVERIX_HOME_COVER_ASPECT = SOVERIX_HOME_COVER_WIDTH / SOVERIX_HOME_COVER_HEIGHT;
+/** Narrow screens show the middle of the image. */
+export const SOVERIX_HOME_COVER_PHONE_ASPECT = 3;
+export const SOVERIX_HOME_COVER_MAX_BYTES = 8 * 1024 * 1024;
+/** apng: an animated PNG. */
+export const SOVERIX_HOME_COVER_FORMATS: ReadonlyArray<string> = ['png', 'apng', 'jpeg', 'webp', 'avif'];
+
 /** Audit log change keys (action GUILD_UPDATE). */
 export const SOVERIX_HOME_AUDIT_KEYS = {
 	enabled: 'soverix_home_enabled',
@@ -31,6 +42,7 @@ export const SOVERIX_HOME_AUDIT_KEYS = {
 	blocks: 'soverix_home_blocks',
 	notice: 'soverix_home_notice',
 	links: 'soverix_home_links',
+	cover: 'soverix_home_cover',
 } as const;
 
 export const SoverixHomeErrorCodes = {
@@ -40,4 +52,6 @@ export const SoverixHomeErrorCodes = {
 	ROLE_UNAVAILABLE: 'SOVERIX_HOME_ROLE_UNAVAILABLE',
 	LINK_NOT_HTTPS: 'SOVERIX_HOME_LINK_NOT_HTTPS',
 	CHANNEL_UNAVAILABLE: 'SOVERIX_HOME_CHANNEL_UNAVAILABLE',
+	/** Wrong format, too large or too narrow. */
+	COVER_UNUSABLE: 'SOVERIX_HOME_COVER_UNUSABLE',
 } as const;

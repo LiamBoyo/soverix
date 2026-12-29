@@ -163,6 +163,7 @@ export const ServerHomeContent: React.FC<ServerHomeContentProps> = observer(({gu
 				<ServerHomeView
 					guild={guild}
 					blocks={home.blocks}
+					cover={home.cover}
 					ranking={toRanking(ranking)}
 					newcomers={toNewcomers(newcomers)}
 					onLeave={onLeave}

@@ -8,6 +8,7 @@ import type {LinkableChannel} from '@app/features/soverix_automation/AutomationT
 import styles from '@app/features/soverix_server_home/ServerHome.module.css';
 import {ServerHomeApi, serverHomeErrorText} from '@app/features/soverix_server_home/ServerHomeApi';
 import {ServerHomeBlockEditor} from '@app/features/soverix_server_home/ServerHomeBlockEditor';
+import {ServerHomeCoverEditor} from '@app/features/soverix_server_home/ServerHomeCoverEditor';
 import {
 	type HomeDraft,
 	isHomeBlockValid,
@@ -237,7 +238,20 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 							}
 							onMove={(step) => change({blocks: moveSoverixHomeBlock(shown.blocks, block.type, step)})}
 							data-flx="soverix-server-home.server-home-settings-tab.block"
-						/>
+						>
+							{block.type === 'hero' && (
+								<ServerHomeCoverEditor
+									guildId={guildId}
+									hasCover={Boolean(settings.cover)}
+									disabled={saving}
+									onChanged={(next) => {
+										setSettings(next);
+										void ServerHomes.ensureHome(guildId, 0);
+									}}
+									data-flx="soverix-server-home.server-home-settings-tab.cover"
+								/>
+							)}
+						</ServerHomeBlockEditor>
 					))}
 				</ol>
 			</div>
@@ -245,6 +259,7 @@ const ServerHomeSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 				<ServerHomePreview
 					guild={guild}
 					blocks={toPreviewBlocks(shown, channels, rankingOffered)}
+					cover={settings.cover}
 					data-flx="soverix-server-home.server-home-settings-tab.preview"
 				/>
 			</div>

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import Channels from '@app/features/channel/state/Channels';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import type {Guild} from '@app/features/guild/models/Guild';
@@ -23,9 +25,14 @@ import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import {
+	SOVERIX_HOME_COVER_ASPECT,
+	SOVERIX_HOME_COVER_PHONE_ASPECT,
+} from '@fluxer/constants/src/SoverixServerHomeConstants';
 import {soverixHomeLinkHost} from '@fluxer/constants/src/SoverixServerHomeRules';
 import type {
 	SoverixHomeBlock,
+	SoverixHomeCover,
 	SoverixHomeLink,
 	SoverixHomeOwnRank,
 } from '@fluxer/schema/src/domains/guild/SoverixServerHomeSchemas';
@@ -50,6 +57,8 @@ export type HomeNewcomers =
 interface ServerHomeViewProps {
 	guild: Guild;
 	blocks: ReadonlyArray<SoverixHomeBlock>;
+	/** The image only for this page. Without it the banner of the community is shown. */
+	cover: SoverixHomeCover | null | undefined;
 	ranking: HomeRanking;
 	newcomers: HomeNewcomers;
 	/** Called before the page leads to a channel. */
@@ -89,10 +98,31 @@ const Status: React.FC<{state: string; text?: string}> = observer(({state, text}
 	</p>
 ));
 
-const Hero: React.FC<{guild: Guild}> = observer(({guild}) => {
+/** The content of the page is never wider than this (.inner). */
+const COVER_MAX_CSS_WIDTH = 800;
+
+function useCoverUrl(guild: Guild, cover: SoverixHomeCover | null | undefined): string | null {
+	const animate = useShouldAnimate({
+		kind: 'banner',
+		isAnimated: cover?.hash.startsWith('a_') ?? false,
+		isHovering: true,
+	});
+	// On phones the sides of the image hang over.
+	const cssWidth = Math.min(
+		window.innerWidth * (SOVERIX_HOME_COVER_ASPECT / SOVERIX_HOME_COVER_PHONE_ASPECT),
+		COVER_MAX_CSS_WIDTH,
+	);
+	if (cover) {
+		const image = {id: cover.id, banner: cover.hash};
+		return AvatarUtils.getGuildBannerURL(image, animate && !Accessibility.useReducedMotion, cssWidth);
+	}
+	return guild.banner ? AvatarUtils.getGuildBannerURL({id: guild.id, banner: guild.banner}, false, cssWidth) : null;
+}
+
+const Hero: React.FC<{guild: Guild; cover: SoverixHomeCover | null | undefined}> = observer(({guild, cover}) => {
 	useEffect(() => GuildCount.requestCounts(guild.id), [guild.id]);
 	const counts = GuildCount.getCounts(guild.id);
-	const banner = guild.banner ? AvatarUtils.getGuildBannerURL({id: guild.id, banner: guild.banner}) : null;
+	const banner = useCoverUrl(guild, cover);
 	const count = (value: number) => formatNumber(value, getFormattingLocale());
 	return (
 		<header className={styles.hero} data-flx="soverix-server-home.hero.header">
@@ -185,12 +215,12 @@ const LinkButton: React.FC<{guildId: string; link: SoverixHomeLink; onLeave?: ()
 
 /** The page itself, also in the preview of the settings. */
 export const ServerHomeView: React.FC<ServerHomeViewProps> = observer(
-	({guild, blocks, ranking, newcomers, onLeave}) => {
+	({guild, blocks, cover, ranking, newcomers, onLeave}) => {
 		useLingui();
 		const render = (block: SoverixHomeBlock) => {
 			switch (block.type) {
 				case 'hero':
-					return <Hero guild={guild} data-flx="soverix-server-home.server-home-view.hero" />;
+					return <Hero guild={guild} cover={cover} data-flx="soverix-server-home.server-home-view.hero" />;
 				case 'notice':
 					return (
 						<Section title="noticeTitle" data-flx="soverix-server-home.server-home-view.notice">
