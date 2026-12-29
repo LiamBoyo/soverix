@@ -49,6 +49,7 @@ await build({
 		join(API_ROOT, 'src/AppEntrypoint.ts'),
 		join(API_ROOT, 'src/WorkerEntrypoint.ts'),
 		join(API_ROOT, 'src/MigrateEntrypoint.ts'),
+		join(API_ROOT, 'src/SoverixNewsEntrypoint.ts'),
 	],
 	outdir: OUT_DIR,
 	bundle: true,

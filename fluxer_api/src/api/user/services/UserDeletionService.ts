@@ -44,6 +44,7 @@ import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
 import {deleteSoverixCaseData} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {deleteSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
+import {deleteSoverixNewsData} from '@app/api/soverix_news/SoverixNewsService';
 import {deleteSoverixHomeData} from '@app/api/soverix_server_home/SoverixServerHomeHooks';
 import {deleteSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypingStyleService';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
@@ -552,6 +553,7 @@ export async function processUserDeletion(
 		deleteSoverixLevelData(userId),
 		deleteSoverixCaseData(userId),
 		deleteSoverixHomeData(userId, guildIds),
+		deleteSoverixNewsData(userId),
 	]);
 	const unlockUserTag = await lockUserTag(deps.cacheService, userId);
 	let anonymisedUser: User;
