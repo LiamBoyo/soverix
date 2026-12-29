@@ -56,8 +56,8 @@ export function toSoverixQuoteText(content: string): string {
 		.replace(/\s+/gu, ' ')
 		// Before the mentions: an invisible character could hide one.
 		.replace(/\p{C}/gu, '')
-		// eslint-disable-next-line fluxer/no-message-syntax-scan -- makes plain text, nothing is rendered
 		.replace(/<a?(:\w+:)\d+>/gu, '$1')
+		// eslint-disable-next-line fluxer/no-message-syntax-scan -- makes plain text, nothing is rendered
 		.replace(/<@[!&]?\d+>/gu, '@\u2026')
 		// eslint-disable-next-line fluxer/no-message-syntax-scan -- makes plain text, nothing is rendered
 		.replace(/<#\d+>/gu, '#\u2026')
