@@ -41,11 +41,9 @@ import expireStaleJobs from '@app/api/worker/tasks/ExpireStaleJobs';
 import expireVoiceQosRules from '@app/api/worker/tasks/ExpireVoiceQosRules';
 import extractEmbeds from '@app/api/worker/tasks/ExtractEmbeds';
 import {
-	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
 	favoritesCheckSources,
-	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
 	favoritesSourcesGone,
@@ -97,6 +95,7 @@ import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
 import sendEmail from '@app/api/worker/tasks/SendEmail';
 import {sendSystemDm} from '@app/api/worker/tasks/SendSystemDm';
 import sweepFilesystemStorage from '@app/api/worker/tasks/SweepFilesystemStorage';
+import sweepOrphanAttachments from '@app/api/worker/tasks/SweepOrphanAttachments';
 import sweepVoiceParticipants from '@app/api/worker/tasks/SweepVoiceParticipants';
 import syncCrosspostCopies from '@app/api/worker/tasks/SyncCrosspostCopies';
 import syncCrosspostedMessage from '@app/api/worker/tasks/SyncCrosspostedMessage';
@@ -191,6 +190,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	prunePostgresKvTtl,
 	recordPublicStats,
 	sweepFilesystemStorage,
+	sweepOrphanAttachments,
 	sweepVoiceParticipants,
 	syncStageRelays,
 	retryFluxerVoiceRemovals,
@@ -202,11 +202,9 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	seedThreadPermissions,
 	scanBillingNotices,
 	sendBillingEmail,
-	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
 	favoritesCheckSources,
-	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
 	favoritesSourcesGone,

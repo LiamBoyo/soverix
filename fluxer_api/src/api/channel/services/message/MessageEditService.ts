@@ -8,7 +8,7 @@ import type {CrosspostPropagation} from '@app/api/channel/services/message/Cross
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
-import {isOperationDisabled} from '@app/api/channel/services/message/MessageHelpers';
+import {isOperationDisabled, purgeDroppedMessageAttachments} from '@app/api/channel/services/message/MessageHelpers';
 import type {MessageMentionService} from '@app/api/channel/services/message/MessageMentionService';
 import type {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
 import type {MessageProcessingService} from '@app/api/channel/services/message/MessageProcessingService';
@@ -18,8 +18,10 @@ import type {MessageWriteLock} from '@app/api/channel/services/message/MessageWr
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import {assertThreadInteractionAllowed} from '@app/api/channel/services/thread/ThreadInteractionGuards';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Message} from '@app/api/models/Message';
@@ -54,6 +56,8 @@ interface MessageEditServiceDeps {
 	mentionService: MessageMentionService;
 	messageWriteLock: MessageWriteLock;
 	crosspostPropagation: CrosspostPropagation;
+	storageService: IStorageService;
+	purgeQueue: IPurgeQueue;
 }
 
 export class MessageEditService {
@@ -147,8 +151,10 @@ export class MessageEditService {
 			});
 		}
 		if (message.authorId !== userId) {
+			let messageBeforeModeratorEdit = message;
 			const editedMessage = await this.deps.messageWriteLock.withFreshMessage(channelId, messageId, (fresh) => {
 				if (!fresh) throw new UnknownMessageError();
+				messageBeforeModeratorEdit = fresh;
 				return this.deps.processingService.handleNonAuthorEdit({
 					message: fresh,
 					messageId,
@@ -160,6 +166,12 @@ export class MessageEditService {
 					persistenceService: this.deps.persistenceService,
 				});
 			});
+			await purgeDroppedMessageAttachments(
+				messageBeforeModeratorEdit,
+				editedMessage,
+				this.deps.storageService,
+				this.deps.purgeQueue,
+			);
 			await this.deps.crosspostPropagation.propagateEdit(editedMessage);
 			return {message: editedMessage, authChannel};
 		}
@@ -177,8 +189,10 @@ export class MessageEditService {
 			});
 		}
 		const dmNsfwContext = guild ? undefined : await this.deps.persistenceService.resolveDmNsfwContext(channel, userId);
+		let messageBeforeEdit = message;
 		const updateResult = await this.deps.messageWriteLock.withFreshMessage(channelId, messageId, async (fresh) => {
 			if (!fresh) throw new UnknownMessageError();
+			messageBeforeEdit = fresh;
 			return this.deps.crosspostPropagation.withPublishedEditBudget({fresh, actor: 'author'}, () =>
 				this.deps.persistenceService.updateMessage({
 					message: fresh,
@@ -197,6 +211,13 @@ export class MessageEditService {
 			);
 		});
 		let updatedMessage = updateResult.message;
+		await purgeDroppedMessageAttachments(
+			messageBeforeEdit,
+			updatedMessage,
+			this.deps.storageService,
+			this.deps.purgeQueue,
+			userId,
+		);
 		if (data.content !== undefined || data.allowed_mentions !== undefined || data.embeds !== undefined) {
 			const mentionResult = await this.deps.processingService.handleMentions({
 				channel,

@@ -35,6 +35,7 @@ import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import {
 	getEnforcementDecisionRepository,
 	getInstanceConfigRepository,
+	getKVAccountDeletionQueue,
 	getVoiceIdentityService,
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
@@ -42,6 +43,7 @@ import type {ApplicationRepository} from '@app/api/oauth/repositories/Applicatio
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {deleteSoverixCaseData} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {deleteSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
 import {deleteSoverixNewsData} from '@app/api/soverix_news/SoverixNewsService';
@@ -60,9 +62,11 @@ import {
 	deletedUserIdentity,
 	isEnforcementDeletion,
 	isSsoLinkedUser,
+	isUnderLegalHold,
 	personalFieldsToClear,
 } from '@app/api/user/UserHelpers';
 import {extensionUserDeletionJobKey} from '@app/api/worker/tasks/DeleteExtensionUserData';
+import {schedulePurgeChannelMessages} from '@app/api/worker/tasks/PurgeChannelMessages';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
@@ -173,6 +177,11 @@ export async function processUserDeletion(
 	} = deps;
 	Logger.debug({userId, deletionReasonCode}, 'Starting user account deletion');
 	const scheduledUser = await userRepository.findUnique(userId);
+	if (scheduledUser?.pendingDeletionAt && isUnderLegalHold(scheduledUser)) {
+		Logger.info({userId}, 'Account is under legal hold, keeping the deletion queued');
+		await getKVAccountDeletionQueue().scheduleDeletion(userId, scheduledUser.pendingDeletionAt, deletionReasonCode);
+		return;
+	}
 	if (
 		!scheduledUser ||
 		scheduledUser.pendingDeletionAt?.getTime() !== pendingDeletionAt.getTime() ||
@@ -334,7 +343,9 @@ export async function processUserDeletion(
 				newOwnerId = Array.from(updatedRecipientIds)[0];
 			}
 			if (updatedRecipientIds.size === 0) {
+				await schedulePurgeChannelMessages(workerService, channel.id);
 				await channelRepository.channelData.delete(channel.id);
+				queueChannelMessageSearchDocumentDeletion(channel.id, {context: {source: 'group_dm_delete'}});
 				await userRepository.closeDmForUser(userId, channel.id);
 				const channelResponse = await mapChannelToResponse({
 					channel,
@@ -524,6 +535,9 @@ export async function processUserDeletion(
 	} catch (error) {
 		Logger.error({error, userId}, 'Failed to schedule application deletions');
 	}
+	if (isUnderLegalHold(await userRepository.findUniqueAssert(userId))) {
+		throw new Error(`User ${userId} came under legal hold while the account deletion was running`);
+	}
 	Logger.debug({userId}, 'Deleting user data');
 	await Promise.all([
 		guildRepository.deleteAllBansForUser(userId),
@@ -547,7 +561,7 @@ export async function processUserDeletion(
 		deleteRecoveryKit(userId),
 		userRepository.deleteAllPushSubscriptions(userId),
 		userRepository.deleteAllRecentMentions(userId),
-		userRepository.deleteAllAuthorizedIps(userId),
+		userRepository.deleteAllAuthorizedIps(user),
 		userRepository.deletePinnedDmsByUserId(userId),
 		deleteSoverixTypingStyle(userId),
 		deleteSoverixLevelData(userId),

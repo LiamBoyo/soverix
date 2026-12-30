@@ -3,8 +3,10 @@
 import {attachmentCacheKey, stripAttachmentSignature} from '@app/features/messaging/utils/AttachmentCdnUrl';
 import {retainImage} from '@app/features/messaging/utils/ImageRetention';
 import {
+	freshRoundSpacingMs,
 	MEDIA_RETRY_DELAYS_MS,
 	MEDIA_RETRY_FRESH_ROUND_FAILURES,
+	MEDIA_RETRY_FRESH_ROUNDS_MAX,
 	mediaRetryDelayMs,
 } from '@app/features/messaging/utils/MediaRetryConstants';
 import {LRUCache} from 'lru-cache';
@@ -36,7 +38,7 @@ const MAX_CACHE_ENTRIES = 1000;
 const MAX_IMAGE_SOURCE_LENGTH = 16 * 1024;
 const MAX_PENDING_IMAGE_CALLBACKS_PER_LOAD = 256;
 const IMAGE_LOAD_TIMEOUT_MS = 30_000;
-const IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS = 1000;
+const RECOVERY_WAKE_INTERVAL_MS = 1000;
 const IMAGE_STUCK_FAILURES = 2;
 
 interface RecoveryWaiter {
@@ -61,9 +63,18 @@ export interface AwaitImageOptions {
 const recoveries = new Map<string, ImageRecovery>();
 const wakeListeners = new Set<(fresh: boolean) => void>();
 let recoveryWakeListenersInstalled = false;
-let lastExpediteAt = Number.NEGATIVE_INFINITY;
+let lastWakeAt = Number.NEGATIVE_INFINITY;
+let wakeTimerId = 0;
+let wakePendingFresh = false;
 
 const loadedPaths = new Map<string, number>();
+
+interface FreshRoundBudget {
+	rounds: number;
+	notBefore: number;
+}
+
+const freshRoundBudgets = new LRUCache<string, FreshRoundBudget>({max: MAX_CACHE_ENTRIES});
 
 const imageCache = new LRUCache<string, ImageCacheEntry>({
 	max: MAX_CACHE_ENTRIES,
@@ -184,11 +195,12 @@ function settleLoaded(entry: ImageCacheEntry, image: HTMLImageElement): void {
 	entry.height = image.naturalHeight;
 	entry.failures = 0;
 	entry.failedUntil = 0;
+	freshRoundBudgets.delete(entry.key);
 	try {
 		notifySubscribers(entry, true);
 	} finally {
 		resolveRecovery(entry.key);
-		if (recovered) expediteRecoveries();
+		if (recovered) wakeRecoveries(false);
 	}
 }
 
@@ -332,6 +344,8 @@ export function awaitImage(
 	recovery.src = src;
 	const waiter: RecoveryWaiter = {onLoad, onStuck: options.onStuck, element: options.element};
 	recovery.waiters.add(waiter);
+	const entry = imageCache.peek(recovery.key);
+	if (entry != null && hasGivenUp(entry) && entry.failures >= IMAGE_STUCK_FAILURES) options.onStuck?.();
 	if (recovery.timeoutId === 0 && recovery.cancelLoad == null) attemptRecovery(recovery);
 	return () => {
 		recovery.waiters.delete(waiter);
@@ -424,9 +438,23 @@ function isRecoveryOnScreen(recovery: ImageRecovery): boolean {
 	return false;
 }
 
+export function claimFreshRound(src: string): boolean {
+	const key = identityKey(src);
+	const now = Date.now();
+	const budget = freshRoundBudgets.get(key) ?? {rounds: 0, notBefore: 0};
+	if (budget.rounds >= MEDIA_RETRY_FRESH_ROUNDS_MAX || now < budget.notBefore) return false;
+	freshRoundBudgets.set(key, {rounds: budget.rounds + 1, notBefore: now + freshRoundSpacingMs(budget.rounds)});
+	return true;
+}
+
+export function forgetFreshRounds(src: string): void {
+	freshRoundBudgets.delete(identityKey(src));
+}
+
 function grantFreshRounds(): void {
 	for (const recovery of [...recoveries.values()]) {
 		if (!isRecoveryOnScreen(recovery)) continue;
+		if (!claimFreshRound(recovery.src)) continue;
 		const entry = imageCache.peek(recovery.key);
 		if (entry != null) entry.failures = Math.min(entry.failures, MEDIA_RETRY_FRESH_ROUND_FAILURES);
 		if (recovery.cancelLoad != null) continue;
@@ -436,10 +464,26 @@ function grantFreshRounds(): void {
 	runCallbacks([...wakeListeners].map((listener) => () => listener(true)));
 }
 
+function wakeRecoveries(fresh: boolean): void {
+	wakePendingFresh ||= fresh;
+	const wait = lastWakeAt + RECOVERY_WAKE_INTERVAL_MS - Date.now();
+	if (wait > 0) {
+		if (wakeTimerId === 0) {
+			wakeTimerId = window.setTimeout(() => {
+				wakeTimerId = 0;
+				wakeRecoveries(false);
+			}, wait);
+		}
+		return;
+	}
+	lastWakeAt = Date.now();
+	const grant = wakePendingFresh;
+	wakePendingFresh = false;
+	if (grant) grantFreshRounds();
+	else expediteRecoveries();
+}
+
 function expediteRecoveries(): void {
-	const now = Date.now();
-	if (now - lastExpediteAt < IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS) return;
-	lastExpediteAt = now;
 	for (const recovery of [...recoveries.values()]) {
 		if (recovery.cancelLoad != null) continue;
 		const entry = imageCache.peek(recovery.key);
@@ -453,10 +497,10 @@ function expediteRecoveries(): void {
 function installRecoveryWakeListeners(): void {
 	if (recoveryWakeListenersInstalled || typeof window === 'undefined') return;
 	recoveryWakeListenersInstalled = true;
-	window.addEventListener('online', grantFreshRounds);
-	onNetworkChange(expediteRecoveries);
+	window.addEventListener('online', () => wakeRecoveries(true));
+	onNetworkChange(() => wakeRecoveries(false));
 	document.addEventListener('visibilitychange', () => {
-		if (document.visibilityState === 'visible') grantFreshRounds();
+		if (document.visibilityState === 'visible') wakeRecoveries(true);
 	});
 }
 

@@ -51,6 +51,7 @@ import {queueBlocklistFeedStartupJobs} from '@app/api/worker/BlocklistFeedStartu
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
 import {singleCommunityJoinPending} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
+import {queueOrphanAttachmentSweep} from '@app/api/worker/tasks/SweepOrphanAttachments';
 import {clearWorkerDependencies, setWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {initializeWorkerDependencies, type WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 import {WorkerHeartbeat} from '@app/api/worker/WorkerHeartbeat';
@@ -284,6 +285,9 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			Logger.warn({err: error}, 'Failed to queue the send polls backfill');
 		});
 		await queueSoundboardPermissionBackfill(dependencies, workerService);
+		await queueOrphanAttachmentSweep(dependencies.kvClient, workerService).catch((error: unknown) => {
+			Logger.warn({err: error}, 'Failed to queue the orphan attachment sweep');
+		});
 		try {
 			const normalized = await getInstanceConfigRepository().normalizeStoredBrandingAssets(dependencies.storageService);
 			if (normalized > 0) {
