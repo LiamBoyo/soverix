@@ -10,6 +10,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {JOIN_COMMUNITY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import inviteStyles from '@app/features/invite/components/modals/InviteAcceptModal.module.css';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import {joinLabel} from '@app/features/soverix_applications/ApplicationCommands';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import foodPatternUrl from '@app/media/images/i-like-food.svg';
@@ -123,7 +124,9 @@ export const DiscoveryGuildPreviewModal = observer(function DiscoveryGuildPrevie
 									submitting={joining}
 									data-flx="discovery.discovery-guild-preview-modal.button.join"
 								>
-									{isAlreadyMember ? i18n._(OPEN_COMMUNITY_DESCRIPTOR) : i18n._(JOIN_COMMUNITY_DESCRIPTOR)}
+									{isAlreadyMember
+										? i18n._(OPEN_COMMUNITY_DESCRIPTOR)
+										: joinLabel(guild.features, i18n._(JOIN_COMMUNITY_DESCRIPTOR))}
 								</Button>
 							</div>
 						)}

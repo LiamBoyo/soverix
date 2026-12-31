@@ -36,6 +36,7 @@ import {REPORT_COMMUNITY_DESCRIPTOR} from '@app/features/moderation/utils/Modera
 import {openReportGuildModal} from '@app/features/moderation/utils/ReportActionUtils';
 import {currentInstanceTarget, type InstanceHTTPTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {applicationText} from '@app/features/soverix_applications/ApplicationMessages';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import Users from '@app/features/user/state/Users';
@@ -168,6 +169,8 @@ export const InviteAcceptModal = observer(function InviteAcceptModal({code, targ
 				return i18n._(GO_TO_COMMUNITY_DESCRIPTOR);
 			case GuildInvitePrimaryAction.OpenVisit:
 				return i18n._(PREVIEW_COMMUNITY_DESCRIPTOR);
+			case GuildInvitePrimaryAction.Apply:
+				return applicationText('apply');
 			default:
 				return i18n._(JOIN_COMMUNITY_DESCRIPTOR);
 		}

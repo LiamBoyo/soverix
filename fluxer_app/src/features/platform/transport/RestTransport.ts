@@ -26,6 +26,7 @@ import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {Headers} from '@fluxer/constants/src/Headers';
 import {HttpStatus} from '@fluxer/constants/src/HttpConstants';
+import {SOVERIX_APPLICATIONS_CAPABILITY} from '@fluxer/constants/src/SoverixApplicationConstants';
 import {MS_PER_SECOND} from '@fluxer/date_utils/src/DateConstants';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import {
@@ -603,7 +604,7 @@ function assembleHeaders(input: AssembleHeadersInput): Record<string, string> {
 	const accumulator: Record<string, string> = {};
 	if (input.sameOrigin) {
 		accumulator[Headers.X_FLUXER_FEATURES] = 'view_channel_members_permission,channel_threads,stage_channels,polls';
-		accumulator[Headers.X_FLUXER_CAPABILITIES] = 'guild_visits,gift_links';
+		accumulator[Headers.X_FLUXER_CAPABILITIES] = `guild_visits,gift_links,${SOVERIX_APPLICATIONS_CAPABILITY}`;
 	}
 	const contentType = inferContentType(input.body);
 	if (contentType) accumulator[Headers.CONTENT_TYPE] = contentType;

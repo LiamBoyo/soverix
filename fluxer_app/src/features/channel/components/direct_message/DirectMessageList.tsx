@@ -35,6 +35,7 @@ import {
 import {AddFriendSheet} from '@app/features/relationship/components/modals/AddFriendSheet';
 import Relationships from '@app/features/relationship/state/Relationships';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
+import {ApplicationsNavItem} from '@app/features/soverix_applications/ApplicationsNavItem';
 import {LevelsNavItem} from '@app/features/soverix_levels/LevelsNavItem';
 import {SocialNavItem} from '@app/features/soverix_social/components/SocialNavItem';
 import {DeleteIcon, HideIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
@@ -475,6 +476,10 @@ export const DMList = observer(() => {
 						)}
 						<SocialNavItem variant="mobile" data-flx="channel.direct-message.dm-list.soverix-social-nav-item" />
 						<LevelsNavItem variant="mobile" data-flx="channel.direct-message.dm-list.soverix-levels-nav-item" />
+						<ApplicationsNavItem
+							variant="mobile"
+							data-flx="channel.direct-message.dm-list.soverix-applications-nav-item"
+						/>
 						{showMobilePlutoniumButton && (
 							<FocusRing offset={-2} data-flx="channel.direct-message.dm-list.focus-ring--4">
 								<button
@@ -655,6 +660,10 @@ export const DMList = observer(() => {
 					)}
 					<SocialNavItem variant="desktop" data-flx="channel.direct-message.dm-list.soverix-social-nav-item--2" />
 					<LevelsNavItem variant="desktop" data-flx="channel.direct-message.dm-list.soverix-levels-nav-item--2" />
+					<ApplicationsNavItem
+						variant="desktop"
+						data-flx="channel.direct-message.dm-list.soverix-applications-nav-item--2"
+					/>
 					{showPremiumFeatures && (
 						<ClickableItem
 							isSelected={location.pathname === Routes.PLUTONIUM}

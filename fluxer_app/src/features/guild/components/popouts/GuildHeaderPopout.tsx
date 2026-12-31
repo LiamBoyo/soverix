@@ -31,6 +31,7 @@ import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import Permission from '@app/features/permissions/state/Permission';
+import {joinLabel} from '@app/features/soverix_applications/ApplicationCommands';
 import {onboardingMenuLabel, openOnboarding} from '@app/features/soverix_onboarding/OnboardingCommands';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -217,7 +218,7 @@ export const GuildHeaderPopout = observer(({guild}: {guild: Guild}) => {
 			>
 				<GuildHeaderPopoutItem
 					icon={DoorOpenIcon}
-					title={i18n._(JOIN_COMMUNITY_DESCRIPTOR)}
+					title={joinLabel(guild.features, i18n._(JOIN_COMMUNITY_DESCRIPTOR))}
 					onClick={() => void joinVisitedGuild(guild.id)}
 					data-flx="guild.guild-header-popout.guild-header-popout-item.join-visit"
 				/>

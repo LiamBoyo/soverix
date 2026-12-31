@@ -6,6 +6,7 @@ import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
 import * as DiscoveryCommands from '@app/features/discovery/commands/DiscoveryCommands';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {openRequiredApplication} from '@app/features/soverix_applications/ApplicationCommands';
 import {openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -103,6 +104,7 @@ function resolveJoinGuildErrorContent(code: string | undefined): {title: string;
 }
 
 function showJoinGuildErrorModal(error: unknown): void {
+	if (openRequiredApplication(error)) return;
 	const code = failureCode(error);
 	if (code === APIErrorCodes.ACCOUNT_LIMITED) {
 		showAccountLimitedModal(failureMessage(error));

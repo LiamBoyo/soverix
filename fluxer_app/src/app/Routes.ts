@@ -47,6 +47,8 @@ export const Routes = {
 	PREMIUM_CALLBACK: '/premium-callback',
 	CONNECTION_CALLBACK: '/connection-callback',
 	USER_PROFILE: '/users/:userId',
+	// Soverix applications. The API writes this one into its messages.
+	APPLY: '/apply/:guildId',
 	PLUTONIUM: '/channels/@premium',
 	// Soverix Social feed. Not `/social`: the edge routes `/social/*` to the Social backend.
 	SOCIAL: '/channels/@social',
@@ -88,6 +90,7 @@ export const Routes = {
 	themeRegister: (themeId: string) => `/theme/${themeId}`,
 	themeLogin: (themeId: string) => `/theme/${themeId}/login`,
 	userProfile: (userId: string) => `/users/${userId}`,
+	apply: (guildId: string) => `/apply/${guildId}`,
 	isSpecialPage: (pathname: string) =>
 		pathname === Routes.BOOKMARKS ||
 		pathname === Routes.MENTIONS ||

@@ -84,7 +84,8 @@ function isRoutableDeepLinkPath(path: string): boolean {
 		path.startsWith('/invite/') ||
 		path.startsWith('/gift/') ||
 		path.startsWith('/theme/') ||
-		path.startsWith('/users/')
+		path.startsWith('/users/') ||
+		path.startsWith('/apply/')
 	);
 }
 

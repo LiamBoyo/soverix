@@ -5,6 +5,7 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import {isGuildInvite} from '@app/features/invite/types/InviteTypes';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {takesApplications} from '@app/features/soverix_applications/ApplicationCommands';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {Invite} from '@fluxer/schema/src/domains/invite/InviteSchemas';
@@ -29,6 +30,7 @@ interface GuildInviteActionState {
 export enum GuildInvitePrimaryAction {
 	JoinCommunity = 'join',
 	OpenVisit = 'visit',
+	Apply = 'apply',
 	GoToCommunity = 'go',
 	InvitesDisabled = 'disabled',
 }
@@ -68,6 +70,9 @@ export function getGuildInvitePrimaryAction(state: GuildInviteActionState): Guil
 	}
 	if (state.visitsEnabled) {
 		return GuildInvitePrimaryAction.OpenVisit;
+	}
+	if (takesApplications(state.features)) {
+		return GuildInvitePrimaryAction.Apply;
 	}
 	return GuildInvitePrimaryAction.JoinCommunity;
 }

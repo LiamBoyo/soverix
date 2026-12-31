@@ -48,6 +48,7 @@ import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {joinLabel} from '@app/features/soverix_applications/ApplicationCommands';
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
 import {onboardingMenuLabel, openOnboarding} from '@app/features/soverix_onboarding/OnboardingCommands';
@@ -361,7 +362,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				{
 					items: [
 						{
-							label: i18n._(JOIN_COMMUNITY_DESCRIPTOR),
+							label: joinLabel(guild.features, i18n._(JOIN_COMMUNITY_DESCRIPTOR)),
 							onClick: () => {
 								onClose();
 								void joinVisitedGuild(guild.id);

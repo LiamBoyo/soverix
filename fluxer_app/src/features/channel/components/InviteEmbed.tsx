@@ -45,6 +45,7 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {applicationText} from '@app/features/soverix_applications/ApplicationMessages';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import {InviteEmbedContextMenu} from '@app/features/ui/action_menu/InviteEmbedContextMenu';
 import {Button} from '@app/features/ui/button/Button';
@@ -300,6 +301,8 @@ const InviteEmbedInner = observer(function InviteEmbedInner({
 					return i18n._(GO_TO_COMMUNITY_DESCRIPTOR);
 				case GuildInvitePrimaryAction.OpenVisit:
 					return i18n._(PREVIEW_COMMUNITY_DESCRIPTOR);
+				case GuildInvitePrimaryAction.Apply:
+					return applicationText('apply');
 				default:
 					return i18n._(JOIN_COMMUNITY_DESCRIPTOR);
 			}

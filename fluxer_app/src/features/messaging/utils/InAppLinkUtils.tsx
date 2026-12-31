@@ -29,6 +29,7 @@ import {
 	parseUserSettingsDeepLink,
 } from '@app/features/navigation/utils/DeepLinkUtils';
 import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
+import {getApplicationLinkAction} from '@app/features/soverix_applications/ApplicationLinks';
 import * as ThemeCommands from '@app/features/theme/commands/ThemeCommands';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
 import {threadRoute} from '@app/features/threads/commands/ThreadNavigation';
@@ -131,6 +132,8 @@ export function getInAppLinkAction(url: string, context: InAppLinkContext): InAp
 			void UserProfileCommands.openLinkedUserProfile(userProfileId, context.guildId);
 		};
 	}
+	const applicationAction = getApplicationLinkAction(url);
+	if (applicationAction) return applicationAction;
 	const messageJumpTarget = parseMessageJumpLink(url);
 	const channelJumpTarget = messageJumpTarget ? null : parseChannelJumpLink(url);
 	const jumpTarget = messageJumpTarget ?? channelJumpTarget;

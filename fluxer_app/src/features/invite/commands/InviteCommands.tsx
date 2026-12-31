@@ -17,12 +17,21 @@ import Invites from '@app/features/invite/state/Invites';
 import {isGroupDmInvite, isGuildInvite} from '@app/features/invite/types/InviteTypes';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
-import {type InstanceHTTPTarget, instanceRequest} from '@app/features/platform/transport/InstanceHTTP';
+import {
+	currentInstanceTarget,
+	type InstanceHTTPTarget,
+	instanceRequest,
+} from '@app/features/platform/transport/InstanceHTTP';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {
+	openApplication,
+	openRequiredApplication,
+	takesApplications,
+} from '@app/features/soverix_applications/ApplicationCommands';
 import {hasJustJoinedGuild, openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -109,6 +118,7 @@ const ADULTS_ONLY_COMMUNITY_DESCRIPTOR = msg({
 });
 
 export function showGuildJoinRefusal(error: unknown): boolean {
+	if (openRequiredApplication(error)) return true;
 	const errorCode = failureCode(error);
 	if (errorCode === APIErrorCodes.ACCOUNT_LIMITED) {
 		showAccountLimitedModal(failureMessage(error));
@@ -275,6 +285,10 @@ export async function acceptAndTransitionToChannel(
 				await openGuildWhenAvailable(visit.body.guild_id, targetChannelId);
 				return;
 			}
+		}
+		if (takesApplications(invite.guild.features) && target.instanceKey === currentInstanceTarget().instanceKey) {
+			openApplication({guildId, invite: code});
+			return;
 		}
 		logger.debug(`User not in guild ${guildId}, accepting invite ${code}`);
 		await accept(code, target);

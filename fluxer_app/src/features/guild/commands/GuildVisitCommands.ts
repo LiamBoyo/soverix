@@ -12,6 +12,7 @@ import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {openRequiredApplication} from '@app/features/soverix_applications/ApplicationCommands';
 import {openServerHomeAfterJoin} from '@app/features/soverix_server_home/ServerHomeCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
@@ -79,6 +80,7 @@ export async function joinVisitedGuild(guildId: string): Promise<void> {
 		if (promptForAccountTier(error, () => void joinVisitedGuild(guildId))) {
 			return;
 		}
+		if (openRequiredApplication(error)) return;
 		const code = failureCode(error);
 		if (code === APIErrorCodes.GUILD_VISIT_NOT_FOUND || code === APIErrorCodes.UNKNOWN_INVITE) {
 			showVisitEndedToast(Guilds.getGuild(guildId)?.name ?? '');

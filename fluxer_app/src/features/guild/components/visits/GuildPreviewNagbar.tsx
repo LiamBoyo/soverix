@@ -7,6 +7,7 @@ import {NAGBAR_TONES, NagbarToneKind} from '@app/features/app/components/layout/
 import {joinVisitedGuild, leaveVisit} from '@app/features/guild/commands/GuildVisitCommands';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
+import {joinLabel} from '@app/features/soverix_applications/ApplicationCommands';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -75,7 +76,7 @@ export const GuildPreviewNagbar = observer(function GuildPreviewNagbar({
 							disabled={pending === 'stop'}
 							data-flx="guild.visits.preview-nagbar.button.join"
 						>
-							{i18n._(JOIN_COMMUNITY_DESCRIPTOR)}
+							{joinLabel(guild.features, i18n._(JOIN_COMMUNITY_DESCRIPTOR))}
 						</NagbarButton>
 					</>
 				}

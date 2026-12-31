@@ -59,6 +59,7 @@ import {handlePresenceUpdate} from '@app/features/presence/events/PresenceUpdate
 import {handleRelationshipAdd} from '@app/features/relationship/events/RelationshipAdd';
 import {handleRelationshipRemove} from '@app/features/relationship/events/RelationshipRemove';
 import {handleRelationshipUpdate} from '@app/features/relationship/events/RelationshipUpdate';
+import Applications from '@app/features/soverix_applications/Applications';
 import {handleSoverixLevelUp} from '@app/features/soverix_levels/LevelEvents';
 import News from '@app/features/soverix_news/News';
 import Onboardings from '@app/features/soverix_onboarding/Onboardings';
@@ -106,6 +107,7 @@ import {handleVoiceChannelEffectSend} from '@app/features/voice/events/VoiceChan
 import {handleVoiceServerUpdate} from '@app/features/voice/events/VoiceServerUpdate';
 import {handleVoiceSignal} from '@app/features/voice/events/VoiceSignal';
 import {handleVoiceStateUpdate} from '@app/features/voice/events/VoiceStateUpdate';
+import {SOVERIX_APPLICATION_STATE_EVENT} from '@fluxer/constants/src/SoverixApplicationConstants';
 import {SOVERIX_LEVEL_UP_EVENT} from '@fluxer/constants/src/SoverixLevelConstants';
 import {SOVERIX_NEWS_STATE_EVENT} from '@fluxer/constants/src/SoverixNewsConstants';
 import {SOVERIX_ONBOARDING_STATE_EVENT} from '@fluxer/constants/src/SoverixOnboardingConstants';
@@ -234,6 +236,7 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('FAVORITE_ITEM_DELETE', BookmarkCommands.handleItemDelete as GatewayEventHandler);
 	registry.set('FAVORITES_STATE_UPDATE', FavoriteItemCommands.handleStateUpdate as GatewayEventHandler);
 	registry.set('SESSIONS_REPLACE', () => {});
+	registry.set(SOVERIX_APPLICATION_STATE_EVENT, Applications.handleState as GatewayEventHandler);
 	registry.set(SOVERIX_LEVEL_UP_EVENT, handleSoverixLevelUp as GatewayEventHandler);
 	registry.set(SOVERIX_NEWS_STATE_EVENT, News.handleState as GatewayEventHandler);
 	registry.set(SOVERIX_ONBOARDING_STATE_EVENT, Onboardings.handleState as GatewayEventHandler);
