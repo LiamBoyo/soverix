@@ -46,6 +46,7 @@ import type {GuildChannelAuthContext, IGatewayService} from '@app/api/infrastruc
 import type {Channel} from '@app/api/models/Channel';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
+import {withSoverixRulesGate} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
 import {startEarly} from '@app/api/utils/ConcurrencyUtils';
@@ -590,16 +591,16 @@ export abstract class BaseChannelAuthService {
 		memberData: GuildMemberResponse;
 	}): Promise<GuildMemberResponse> {
 		if (memberData.communication_disabled_until !== undefined) {
-			return memberData;
+			return withSoverixRulesGate(guildId, userId, memberData);
 		}
 		const persistedMember = await this.guildRepository.getMember(guildId, userId);
 		if (!persistedMember) {
 			this.throwGuildAccessError();
 		}
-		return {
+		return withSoverixRulesGate(guildId, userId, {
 			...memberData,
 			communication_disabled_until: this.formatCommunicationDisabledUntil(persistedMember),
-		};
+		});
 	}
 
 	private formatCommunicationDisabledUntil(member: GuildMember): string | null {

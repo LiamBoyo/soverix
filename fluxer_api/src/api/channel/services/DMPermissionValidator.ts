@@ -7,6 +7,7 @@ import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import {isSoverixSender} from '@app/api/soverix_automation/SoverixAutomationSenderAccount';
+import {limitSoverixPendingDm} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
 import {assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {checkGuildVerificationWithGuildModel} from '@app/api/utils/GuildVerificationUtils';
@@ -67,12 +68,15 @@ export class DMPermissionValidator {
 		const senderGuildIds: ReadonlySet<bigint> = new Set(senderGuilds.map((guild) => guild.id));
 		const sharedGuilds = targetGuilds.filter((guild) => senderGuildIds.has(guild.id));
 		const involvesBot = senderUser.isBot || targetUser.isBot;
-		const mutualGuilds = involvesBot
+		const allowedGuilds = involvesBot
 			? sharedGuilds
 			: sharedGuilds.filter((guild) => !guild.features.has(GuildFeatures.MEMBER_DMS_DISABLED));
-		if (mutualGuilds.length === 0) {
+		if (allowedGuilds.length === 0) {
 			throw sharedGuilds.length > 0 ? new CommunityMemberDmsDisabledError() : new CannotSendMessagesToUserError();
 		}
+		const mutualGuilds = await limitSoverixPendingDm(allowedGuilds, senderId, () =>
+			this.deps.userRepository.findExistingDmState(senderId, recipientId),
+		);
 		const targetHasRestrictions = hasDmRestrictions(targetSettings, senderUser.isBot);
 		const senderHasRestrictions = hasDmRestrictions(senderSettings, targetUser.isBot);
 		if (!targetHasRestrictions && !senderHasRestrictions) {

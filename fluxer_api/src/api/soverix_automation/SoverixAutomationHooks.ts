@@ -10,6 +10,7 @@ import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automatio
 import {soverixCaseRepository as caseLog} from '@app/api/soverix_automation/SoverixCaseRepository';
 import {soverixProtectionRepository as protections} from '@app/api/soverix_automation/SoverixProtectionRepository';
 import {soverixWordFilterRepository as wordFilters} from '@app/api/soverix_automation/SoverixWordFilterRepository';
+import {startSoverixOnboarding, wasSoverixMemberUnwelcomed} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
 import {onSoverixHomeMemberJoined} from '@app/api/soverix_server_home/SoverixServerHomeHooks';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {SoverixAutomationModule} from '@fluxer/constants/src/SoverixAutomationConstants';
@@ -42,11 +43,22 @@ function logFailure(error: unknown, guildId: GuildID, userId: UserID, message: s
 
 /** A user or a bot became a member, and upstream would announce it too (not a bulk add by staff). */
 export async function onSoverixAutomationMemberJoined(member: GuildMember, user: User): Promise<void> {
-	if (!user.isBot) await onSoverixAutoRoleMemberJoined(member);
-	if (!user.isBot) await onSoverixHomeMemberJoined(member);
+	if (user.isBot) return;
+	await onSoverixAutoRoleMemberJoined(member);
+	let waits: Awaited<ReturnType<typeof startSoverixOnboarding>> = null;
 	try {
-		if (user.isBot || !(await isModuleOn(member.guildId, 'welcome'))) return;
-		await enqueue('welcome', member);
+		waits = await startSoverixOnboarding(member);
+	} catch (error) {
+		logFailure(error, member.guildId, member.userId, 'Failed to start an onboarding');
+	}
+	if (waits !== 'rules') await onSoverixHomeMemberJoined(member);
+	if (waits === null) await queueSoverixWelcome(member);
+}
+
+/** At the join, or at the end of the onboarding. */
+export async function queueSoverixWelcome(member: GuildMember): Promise<void> {
+	try {
+		if (await isModuleOn(member.guildId, 'welcome')) await enqueue('welcome', member);
 	} catch (error) {
 		logFailure(error, member.guildId, member.userId, 'Failed to queue a welcome message');
 	}
@@ -59,6 +71,7 @@ export async function onSoverixAutomationMemberLeft(member: GuildMember | null, 
 	try {
 		if (!(await isModuleOn(guildId, 'goodbye'))) return;
 		// Nobody says goodbye to someone who was never welcomed.
+		if (await wasSoverixMemberUnwelcomed(guildId, userId)) return;
 		const queue = await automation.listQueue(guildId, LEAVE_LOOKUP_LIMIT);
 		const unwelcomed = queue.filter((entry) => entry.kind === 'welcome' && entry.user_id === userId);
 		if (unwelcomed.length > 0) {

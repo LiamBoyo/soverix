@@ -54,6 +54,7 @@ import {
 import {assertSoverixWordFilterAllowsNickname} from '@app/api/soverix_automation/SoverixWordFilterHooks';
 import {onSoverixLevelGuildMembersChanged} from '@app/api/soverix_levels/SoverixLevelHooks';
 import {isSoverixSenderNickname} from '@app/api/soverix_names/SoverixNameHooks';
+import {beforeSoverixMemberJoins} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {TierContext} from '@app/api/user/AccountTier';
@@ -567,6 +568,13 @@ export class GuildMemberOperationsService {
 			metadata?.communication_disabled_until && metadata.communication_disabled_until.getTime() > Date.now()
 				? metadata.communication_disabled_until
 				: null;
+		await beforeSoverixMemberJoins({
+			guildId,
+			userId,
+			isBot: user.isBot,
+			announced: sendJoinMessage,
+			addedBy: initiatorId,
+		});
 		const guildMember = await this.guildRepository.upsertMember({
 			guild_id: guildId,
 			user_id: userId,

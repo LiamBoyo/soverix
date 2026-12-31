@@ -36,6 +36,7 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {Channel} from '@app/api/models/Channel';
 import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
+import {assertSoverixVoiceAllowed, isSoverixRulesPending} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
 import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import type {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
 import {assertTierAllows, canReachOthers, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -391,6 +392,7 @@ export class VoiceService {
 			if (!member) {
 				throw new UnknownGuildMemberError();
 			}
+			await assertSoverixVoiceAllowed(guildId, userId);
 			mute = member.isMute;
 			deaf = member.isDeaf;
 			guild = await this.guildRepository.findUnique(guildId);
@@ -991,6 +993,10 @@ export class VoiceService {
 			}
 			if (ageRestricted && !canUserAccessNsfwContent(user)) {
 				denied.set(request.connectionId, 'age_restricted');
+				continue;
+			}
+			if (await isSoverixRulesPending(guildId, request.userId)) {
+				denied.set(request.connectionId, 'token_failed');
 				continue;
 			}
 			if (canReachOthers(user)) continue;

@@ -18,6 +18,7 @@ import {SoverixBirthdayController} from '@app/api/soverix_birthday/SoverixBirthd
 import {SoverixGuildTagController} from '@app/api/soverix_guild_tags/SoverixGuildTagController';
 import {SoverixLevelController} from '@app/api/soverix_levels/SoverixLevelController';
 import {SoverixNewsController} from '@app/api/soverix_news/SoverixNewsController';
+import {SoverixOnboardingController} from '@app/api/soverix_onboarding/SoverixOnboardingController';
 import {SoverixServerHomeController} from '@app/api/soverix_server_home/SoverixServerHomeController';
 import {SoverixTypingStyleController} from '@app/api/soverix_typing_style/SoverixTypingStyleController';
 import type {HonoApp} from '@app/api/types/HonoEnv';
@@ -42,5 +43,6 @@ export function GuildController(app: HonoApp) {
 	SoverixLevelController(app);
 	SoverixNewsController(app);
 	SoverixServerHomeController(app);
+	SoverixOnboardingController(app);
 	SoverixTypingStyleController(app);
 }

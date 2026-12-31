@@ -47,6 +47,7 @@ import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/Message
 import {deleteSoverixCaseData} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {deleteSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
 import {deleteSoverixNewsData} from '@app/api/soverix_news/SoverixNewsService';
+import {deleteSoverixOnboardingData} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
 import {deleteSoverixHomeData} from '@app/api/soverix_server_home/SoverixServerHomeHooks';
 import {deleteSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypingStyleService';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
@@ -567,6 +568,7 @@ export async function processUserDeletion(
 		deleteSoverixLevelData(userId),
 		deleteSoverixCaseData(userId),
 		deleteSoverixHomeData(userId, guildIds),
+		deleteSoverixOnboardingData(userId, guildIds),
 		deleteSoverixNewsData(userId),
 	]);
 	const unlockUserTag = await lockUserTag(deps.cacheService, userId);

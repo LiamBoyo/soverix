@@ -8,8 +8,7 @@ import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository, getUserRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Guild} from '@app/api/models/Guild';
-import {GuildMember} from '@app/api/models/GuildMember';
-import type {User} from '@app/api/models/User';
+import type {GuildMember} from '@app/api/models/GuildMember';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {wakeSoverixAutoRole} from '@app/api/soverix_automation/SoverixAutoRoleHooks';
 import {
@@ -24,18 +23,14 @@ import {
 	findSoverixAutoRoleProblems,
 	soverixAutoRoleSettings,
 } from '@app/api/soverix_automation/SoverixAutoRoleService';
+import {soverixVerificationRetryAt} from '@app/api/soverix_automation/SoverixVerificationWait';
+import {isSoverixRulesPendingIn} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
+import {soverixOnboardingRepository as onboarding} from '@app/api/soverix_onboarding/SoverixOnboardingRepository';
+import {getSoverixRulesSince} from '@app/api/soverix_onboarding/SoverixOnboardingSections';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
-import {checkGuildVerificationWithGuildModel} from '@app/api/utils/GuildVerificationUtils';
-import {
-	GuildFeatures,
-	GuildVerificationLevel,
-	getEffectiveGuildVerificationLevel,
-} from '@fluxer/constants/src/GuildConstants';
-import {getGuildVerificationWait} from '@fluxer/constants/src/GuildVerificationRules';
+import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
-import {FluxerError} from '@fluxer/errors/src/FluxerError';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
-import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 
 /*
@@ -52,9 +47,8 @@ const LOCK_KEY = 'svx:autorole:lock';
 const LOCK_TTL_SECONDS = 120;
 /** How often a community that cannot give roles now (a raid, a problem in the settings) is looked at. */
 const BLOCKED_RETRY_MS = 5 * 60_000;
-/** After an error, and when the account of the member does not pass the verification and no event told us otherwise. */
+/** After an error. */
 const ERROR_RETRY_MS = 60_000;
-const ACCOUNT_RETRY_MS = 24 * 60 * 60_000;
 const GONE_FLAGS = UserFlags.DELETED | UserFlags.SELF_DELETED;
 
 export interface SoverixAutoRoleDeps {
@@ -65,6 +59,8 @@ export interface SoverixAutoRoleDeps {
 interface ActiveGuild {
 	guild: Guild;
 	settings: SoverixAutoRoleGuildRow;
+	/** Set when the roles wait for the rules of the onboarding, see isSoverixRulesPendingIn. */
+	rulesSince: Date | null;
 }
 
 /** null: nothing to do here. 'blocked': the members wait. */
@@ -84,7 +80,11 @@ async function loadGuild(guildId: GuildID): Promise<ActiveGuild | 'blocked' | nu
 		roles,
 		await areSoverixSelfAssignableRolesOn(),
 	);
-	return problems.length > 0 ? 'blocked' : {guild, settings};
+	if (problems.length > 0) return 'blocked';
+	if (!(await autoRoles.needsRules(guildId))) return {guild, settings, rulesSince: null};
+	// Without rules nobody can accept them, so nobody gets a role until they are back or the condition is removed.
+	const rulesSince = await getSoverixRulesSince(guildId);
+	return rulesSince === null ? 'blocked' : {guild, settings, rulesSince};
 }
 
 /** Rounded, so the members of a community share one row however many of them were due. */
@@ -104,48 +104,29 @@ async function wakeEveryone(guildId: GuildID): Promise<void> {
 	}
 }
 
-/** When the verification level of the community may be met, or null when it is met now. */
-function verificationRetryAt(guild: Guild, member: GuildMember, user: User): number | null {
-	try {
-		// A role would exempt the member from the verification. Here nobody is exempt.
-		checkGuildVerificationWithGuildModel({
-			user,
-			guild,
-			member: new GuildMember({...member.toRow(), role_ids: new Set()}),
-		});
-		return null;
-	} catch (error) {
-		if (!(error instanceof FluxerError)) throw error;
-	}
-	const wait = getGuildVerificationWait({
-		verificationLevel: getEffectiveGuildVerificationLevel(
-			guild.verificationLevel ?? GuildVerificationLevel.NONE,
-			guild.features.has(GuildFeatures.DISCOVERABLE),
-		),
-		accountCreatedAt: snowflakeToDate(user.id).getTime(),
-		memberJoinedAt: member.joinedAt.getTime(),
-		now: Date.now(),
-	});
-	return wait?.endsAt ?? Date.now() + ACCOUNT_RETRY_MS;
-}
-
 type Verdict =
 	| {kind: 'gone'}
 	| {kind: 'ready'; member: GuildMember}
 	/** `at` is missing when only an event can help (SoverixAutoRoleHooks). */
 	| {kind: 'wait'; at?: number};
 
-async function judge({guild, settings}: ActiveGuild, waiting: SoverixAutoRoleMemberRow): Promise<Verdict> {
+async function judge({guild, settings, rulesSince}: ActiveGuild, waiting: SoverixAutoRoleMemberRow): Promise<Verdict> {
 	const member = await getGuildRepository().getMember(guild.id, waiting.user_id);
 	if (member?.joinedAt.getTime() !== waiting.joined_at.getTime()) return {kind: 'gone'};
 	const user = await getUserRepository().findUnique(waiting.user_id);
 	if (!user || user.isBot || (user.flags & GONE_FLAGS) !== 0n) return {kind: 'gone'};
 	if (settings.accept_role_id !== null && !member.roleIds.has(settings.accept_role_id)) return {kind: 'wait'};
+	if (
+		rulesSince !== null &&
+		isSoverixRulesPendingIn(await onboarding.getMember(guild.id, waiting.user_id), rulesSince)
+	) {
+		return {kind: 'wait'};
+	}
 	const now = Date.now();
 	const times = [
 		member.communicationDisabledUntil?.getTime() ?? 0,
 		member.joinedAt.getTime() + settings.delay_minutes * 60_000,
-		verificationRetryAt(guild, member, user) ?? 0,
+		soverixVerificationRetryAt(guild, member, user) ?? 0,
 	].filter((time) => time > now);
 	return times.length > 0 ? {kind: 'wait', at: Math.max(...times)} : {kind: 'ready', member};
 }

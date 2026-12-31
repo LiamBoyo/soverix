@@ -25,6 +25,7 @@ import {
 	SOVERIX_AUTO_ROLE_EVERYONE,
 	type SoverixAutoRoleGuildRow,
 } from '@app/api/soverix_automation/SoverixAutoRoleRepository';
+import {getSoverixRulesSince} from '@app/api/soverix_onboarding/SoverixOnboardingSections';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {guildOffersSelfAssignableRoles} from '@fluxer/constants/src/SelfAssignableRoleRules';
 import {isSoverixAutoRoleDangerous, SOVERIX_AUTO_ROLE_AUDIT_KEYS} from '@fluxer/constants/src/SoverixAutoRoleConstants';
@@ -41,7 +42,9 @@ export async function assertSoverixAutoRoleEnabled(): Promise<void> {
 	if (!(await autoRoles.isSwitchedOn())) throw autoRoleDisabledError();
 }
 
-export function soverixAutoRoleSettings(row: SoverixAutoRoleGuildRow | null): SoverixAutoRoleSettings {
+type StoredSettings = Omit<SoverixAutoRoleSettings, 'accept_rules'>;
+
+export function soverixAutoRoleSettings(row: SoverixAutoRoleGuildRow | null): StoredSettings {
 	return {
 		enabled: row?.enabled ?? false,
 		role_ids: [...(row?.role_ids ?? [])].map(String).sort(),
@@ -63,7 +66,7 @@ function selfAssignableRoleIds(guild: Guild): ReadonlySet<RoleID> {
 
 /** What keeps the settings from working. Checked again before every role that is given. */
 export function findSoverixAutoRoleProblems(
-	settings: SoverixAutoRoleSettings,
+	settings: StoredSettings,
 	guild: Guild,
 	roles: ReadonlyArray<GuildRole>,
 	selfAssignableOn: boolean,
@@ -143,7 +146,8 @@ export async function updateSoverixAutoRole(
 	request: SoverixAutoRoleUpdateRequest,
 ): Promise<SoverixAutoRoleGuildRow | null> {
 	const row = await autoRoles.getGuild(guildId);
-	const previous = soverixAutoRoleSettings(row);
+	const neededRules = await autoRoles.needsRules(guildId);
+	const previous: SoverixAutoRoleSettings = {...soverixAutoRoleSettings(row), accept_rules: neededRules};
 	const updated: SoverixAutoRoleGuildRow = {
 		guild_id: guildId,
 		enabled: request.enabled,
@@ -153,12 +157,15 @@ export async function updateSoverixAutoRole(
 		updated_by: userId,
 		updated_at: new Date(),
 	};
-	const next = soverixAutoRoleSettings(updated);
+	// A client without the onboarding does not send it.
+	const needsRules = request.accept_rules ?? neededRules;
+	const next: SoverixAutoRoleSettings = {...soverixAutoRoleSettings(updated), accept_rules: needsRules};
 	const same = (a: SoverixAutoRoleSettings, b: SoverixAutoRoleSettings) => JSON.stringify(a) === JSON.stringify(b);
 	if (same(previous, next)) return row;
 	// Turning it off is always allowed, whatever has become of the roles.
 	if (!same({...previous, enabled: false}, next)) await assertAllowed(guildId, userId, next);
 	await autoRoles.upsertGuild(updated);
+	if (needsRules !== neededRules) await autoRoles.setNeedsRules(guildId, needsRules);
 	// Someone may have waited for a condition that is gone now.
 	if (next.enabled) await wakeSoverixAutoRole(guildId, SOVERIX_AUTO_ROLE_EVERYONE);
 	const auditLog = getGuildAuditLogService();
@@ -181,6 +188,8 @@ export async function mapSoverixAutoRole(
 	const selectable = selfAssignableRoleIds(guild);
 	return {
 		...settings,
+		accept_rules: await autoRoles.needsRules(guildId),
+		rules_available: (await getSoverixRulesSince(guildId)) !== null,
 		problems: findSoverixAutoRoleProblems(settings, guild, roles, selfAssignableOn),
 		accept_available: selfAssignableOn,
 		accept_role_options: selfAssignableOn

@@ -7,6 +7,10 @@ import {onSoverixAutoRoleMemberRemoved} from '@app/api/soverix_automation/Soveri
 import {soverixGuildTagRepository as tags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import type {SoverixGuildTagSyncPayload} from '@app/api/soverix_guild_tags/SoverixGuildTagSync';
 import {
+	onSoverixOnboardingGuildDeleted,
+	onSoverixOnboardingMemberRemoved,
+} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
+import {
 	onSoverixHomeGuildDeleted,
 	onSoverixHomeMemberRemoved,
 } from '@app/api/soverix_server_home/SoverixServerHomeHooks';
@@ -25,6 +29,7 @@ export async function enqueueSoverixGuildTagSync(payload: SoverixGuildTagSyncPay
 export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: UserID): Promise<void> {
 	await onSoverixAutoRoleMemberRemoved(guildId, userId);
 	await onSoverixHomeMemberRemoved(guildId, userId);
+	await onSoverixOnboardingMemberRemoved(guildId, userId);
 	try {
 		const selection = await tags.getSelection(userId);
 		if (selection?.guild_id !== guildId) return;
@@ -40,6 +45,7 @@ export async function onSoverixGuildMemberRemoved(guildId: GuildID, userId: User
 export async function onSoverixGuildDeleted(guildId: GuildID): Promise<void> {
 	await onSoverixAutomationGuildDeleted(guildId);
 	await onSoverixHomeGuildDeleted(guildId);
+	await onSoverixOnboardingGuildDeleted(guildId);
 	try {
 		if (!(await tags.getTag(guildId))) return;
 		await enqueueSoverixGuildTagSync({guildId: guildId.toString()});

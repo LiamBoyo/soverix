@@ -40,6 +40,7 @@ export const SOVERIX_AUTO_ROLE_AUDIT_KEYS = {
 	role_ids: 'soverix_auto_role_role_ids',
 	delay_minutes: 'soverix_auto_role_delay_minutes',
 	accept_role_id: 'soverix_auto_role_accept_role_id',
+	accept_rules: 'soverix_auto_role_accept_rules',
 } as const;
 
 export const SoverixAutoRoleErrorCodes = {

@@ -126,6 +126,8 @@ describe('Soverix automatic roles', () => {
 			role_ids: [],
 			delay_minutes: 0,
 			accept_role_id: null,
+			accept_rules: false,
+			rules_available: false,
 			problems: [],
 			accept_available: false,
 			accept_role_options: [],

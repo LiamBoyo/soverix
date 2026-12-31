@@ -6,6 +6,7 @@ import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
+import {onSoverixOnboardingEmailVerified} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
 
 /*
  * Called from upstream code. They only note who waits and when to look at them (SoverixAutoRoleWorker gives the
@@ -77,6 +78,7 @@ export async function onSoverixAutoRoleMemberChanged(
 
 /** The verification level of a community may have waited for this. */
 export async function onSoverixAutoRoleEmailVerified(userId: UserID): Promise<void> {
+	await onSoverixOnboardingEmailVerified(userId);
 	await guarded(null, userId, async () => {
 		if (!(await autoRoles.isSwitchedOn())) return;
 		const {getGuildRepository} = await import('@app/api/middleware/ServiceSingletons');

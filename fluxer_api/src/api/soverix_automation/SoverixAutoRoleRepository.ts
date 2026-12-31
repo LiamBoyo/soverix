@@ -7,6 +7,7 @@ import {
 	SoverixAutomationConfig,
 	type SoverixAutomationConfigRow,
 } from '@app/api/soverix_automation/SoverixAutomationTables';
+import {SoverixMemberDueQueue, type SoverixMemberDueRow} from '@app/api/soverix_automation/SoverixMemberDueQueue';
 
 /* Tables of their own, for the reason in SoverixWordFilterRepository. */
 
@@ -23,6 +24,21 @@ export interface SoverixAutoRoleGuildRow {
 const Guilds = defineTable<SoverixAutoRoleGuildRow, 'guild_id'>({
 	name: 'soverix_auto_role_guilds',
 	columns: ['guild_id', 'enabled', 'role_ids', 'delay_minutes', 'accept_role_id', 'updated_by', 'updated_at'],
+	primaryKey: ['guild_id'],
+});
+
+/**
+ * Whether the roles wait until the member accepted the rules of the onboarding. Apart from the settings: an API without
+ * the onboarding writes whole rows there, and would lose it.
+ */
+interface RulesRow {
+	guild_id: GuildID;
+	required: boolean;
+}
+
+const Rules = defineTable<RulesRow, 'guild_id'>({
+	name: 'soverix_auto_role_rules',
+	columns: ['guild_id', 'required'],
 	primaryKey: ['guild_id'],
 });
 
@@ -46,55 +62,20 @@ const Members = defineTable<SoverixAutoRoleMemberRow, 'guild_id' | 'user_id', 'g
 	partitionKey: ['guild_id'],
 });
 
-/**
- * When to look at a member again. Whoever waits for something that is not a time has no row here. The rows are grouped
- * by time slot, so a tick reads only what is due and never the ones of the next days.
- */
-export interface SoverixAutoRoleDueRow {
-	/** Seconds since 1970. */
-	slot: number;
-	guild_id: GuildID;
-	/** SOVERIX_AUTO_ROLE_EVERYONE: every waiting member of the community. */
-	user_id: UserID;
-}
+/** Whoever waits for something that is not a time has no row here. */
+export type SoverixAutoRoleDueRow = SoverixMemberDueRow;
 
-const Due = defineTable<SoverixAutoRoleDueRow, 'slot' | 'guild_id' | 'user_id', 'slot'>({
-	name: 'soverix_auto_role_due',
-	columns: ['slot', 'guild_id', 'user_id'],
-	primaryKey: ['slot', 'guild_id', 'user_id'],
-	partitionKey: ['slot'],
-});
-
-/** One row for every slot with members in it. The number is the last key column: only so does Postgres filter by it. */
-interface SlotRow {
-	/** Always SLOTS. */
-	kind: string;
-	slot: number;
-}
-
-const Slots = defineTable<SlotRow, 'kind' | 'slot', 'kind'>({
-	name: 'soverix_auto_role_slots',
-	columns: ['kind', 'slot'],
-	primaryKey: ['kind', 'slot'],
-	partitionKey: ['kind'],
-});
+const due = new SoverixMemberDueQueue('soverix_auto_role');
 
 export const SOVERIX_AUTO_ROLE_EVERYONE = createUserID(0n);
 
-const SLOTS = 'slots';
-const SLOT_SECONDS = 5;
-/** Far away a minute more or less does not matter, and there are fewer slots. */
-const FAR_SLOT_SECONDS = 60;
-const FAR_MS = 10 * 60_000;
-const SLOTS_PER_READ = 20;
 const SWITCH_KEY = 'auto_role_enabled';
 const CLEAR_BATCH = 500;
 
 const FETCH_GUILD = Guilds.select({where: Guilds.where.eq('guild_id'), limit: 1});
+const FETCH_RULES = Rules.select({where: Rules.where.eq('guild_id'), limit: 1});
 const FETCH_MEMBER = Members.select({where: [Members.where.eq('guild_id'), Members.where.eq('user_id')], limit: 1});
 const FETCH_CONFIG = SoverixAutomationConfig.select({where: SoverixAutomationConfig.where.eq('key'), limit: 1});
-const listSlot = (limit: number) => Due.select({where: Due.where.eq('slot'), limit});
-const listSlots = (limit: number) => Slots.select({where: [Slots.where.eq('kind'), Slots.where.lte('slot')], limit});
 const listMembers = (limit: number) =>
 	Members.select({where: [Members.where.eq('guild_id'), Members.where.gt('user_id')], limit});
 
@@ -107,7 +88,16 @@ export class SoverixAutoRoleRepository {
 		await upsertOne(Guilds.upsertAll(row));
 	}
 
+	async needsRules(guildId: GuildID): Promise<boolean> {
+		return (await fetchOne<RulesRow>(FETCH_RULES.bind({guild_id: guildId})))?.required === true;
+	}
+
+	async setNeedsRules(guildId: GuildID, required: boolean): Promise<void> {
+		await upsertOne(Rules.upsertAll({guild_id: guildId, required}));
+	}
+
 	async deleteGuild(guildId: GuildID): Promise<void> {
+		await deleteOneOrMany(Rules.deleteByPk({guild_id: guildId}));
 		await deleteOneOrMany(Guilds.deleteByPk({guild_id: guildId}));
 		for (;;) {
 			const rows = await this.listMembers(guildId, SOVERIX_AUTO_ROLE_EVERYONE, CLEAR_BATCH);
@@ -132,36 +122,20 @@ export class SoverixAutoRoleRepository {
 		await deleteOneOrMany(Members.deleteByPk({guild_id: guildId, user_id: userId}));
 	}
 
-	/** Rounded up, so it is always in the future: the worker can never remove this row without having seen it. */
 	async schedule(guildId: GuildID, userId: UserID, dueAt: number): Promise<void> {
-		const now = Date.now();
-		const step = dueAt - now > FAR_MS ? FAR_SLOT_SECONDS : SLOT_SECONDS;
-		const slot = Math.ceil(Math.max(dueAt, now + 1) / 1000 / step) * step;
-		// The slot goes in last: closeSlot removes it only when it sees nobody in it after that.
-		await upsertOne(Due.upsertAll({slot, guild_id: guildId, user_id: userId}));
-		await this.openSlot(slot);
+		await due.schedule(guildId, userId, dueAt);
 	}
 
 	async hasDue(): Promise<boolean> {
-		return (await this.listDueSlots(1)).length > 0;
+		return await due.hasDue();
 	}
 
 	async listDue(limit: number): Promise<Array<SoverixAutoRoleDueRow>> {
-		const due: Array<SoverixAutoRoleDueRow> = [];
-		for (const slot of await this.listDueSlots(SLOTS_PER_READ)) {
-			if (due.length >= limit) break;
-			const rows = await this.listSlot(slot, limit - due.length);
-			if (rows.length === 0) await this.closeSlot(slot);
-			due.push(...rows);
-		}
-		return due;
+		return await due.listDue(limit);
 	}
 
 	async removeDue(rows: ReadonlyArray<SoverixAutoRoleDueRow>): Promise<void> {
-		await Promise.all(rows.map((row) => deleteOneOrMany(Due.deleteByPk(row))));
-		for (const slot of new Set(rows.map((row) => row.slot))) {
-			if ((await this.listSlot(slot, 1)).length === 0) await this.closeSlot(slot);
-		}
+		await due.removeDue(rows);
 	}
 
 	/** The switch of the automatic roles alone. The automation switch has to be on too. */
@@ -171,25 +145,6 @@ export class SoverixAutoRoleRepository {
 
 	async setSwitchedOn(on: boolean): Promise<void> {
 		await upsertOne(SoverixAutomationConfig.upsertAll({key: SWITCH_KEY, value: String(on)}));
-	}
-
-	private async listDueSlots(limit: number): Promise<Array<number>> {
-		const now = Math.floor(Date.now() / 1000);
-		return (await fetchMany<SlotRow>(listSlots(limit).bind({kind: SLOTS, slot: now}))).map(({slot}) => slot);
-	}
-
-	private async listSlot(slot: number, limit: number): Promise<Array<SoverixAutoRoleDueRow>> {
-		return await fetchMany<SoverixAutoRoleDueRow>(listSlot(limit).bind({slot}));
-	}
-
-	private async openSlot(slot: number): Promise<void> {
-		await upsertOne(Slots.upsertAll({kind: SLOTS, slot}));
-	}
-
-	/** Called when the slot looked empty. A very late write puts it back. */
-	private async closeSlot(slot: number): Promise<void> {
-		await deleteOneOrMany(Slots.deleteByPk({kind: SLOTS, slot}));
-		if ((await this.listSlot(slot, 1)).length > 0) await this.openSlot(slot);
 	}
 }
 
