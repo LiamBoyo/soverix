@@ -5,6 +5,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {getSelfAssignableRoleIds} from '@app/features/guild/utils/SelfAssignableRoles';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import Onboardings from '@app/features/soverix_onboarding/Onboardings';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import {type AccountGateResult, canPerform} from '@app/features/user/utils/AccountGates';
@@ -28,6 +29,7 @@ export const VerificationFailureReason = {
 	NOT_MEMBER_LONG_ENOUGH: 'NOT_MEMBER_LONG_ENOUGH',
 	SEND_MESSAGE_DISABLED: 'SEND_MESSAGE_DISABLED',
 	TIMED_OUT: 'TIMED_OUT',
+	SOVERIX_RULES: 'SOVERIX_RULES',
 } as const;
 
 export type VerificationFailureReason = ValueOf<typeof VerificationFailureReason>;
@@ -38,6 +40,8 @@ export interface VerificationStatus {
 	verificationEndsAt?: number;
 	accountGate?: TierGateDenial;
 }
+
+const SOVERIX_RULES_STATUS: VerificationStatus = {canAccess: false, reason: VerificationFailureReason.SOVERIX_RULES};
 
 function accountGateStatus(gate: AccountGateResult): VerificationStatus | null {
 	if (gate.allowed) return null;
@@ -210,11 +214,13 @@ class GuildVerification {
 	}
 
 	canAccessGuild(guildId: string): boolean {
-		return this.statuses[guildId]?.message.canAccess ?? true;
+		return this.getVerificationStatus(guildId)?.canAccess ?? true;
 	}
 
 	getVerificationStatus(guildId: string): VerificationStatus | null {
-		return this.statuses[guildId]?.message ?? null;
+		const status = this.statuses[guildId]?.message ?? null;
+		if (status?.reason === VerificationFailureReason.TIMED_OUT) return status;
+		return Onboardings.isRulesPending(guildId) ? SOVERIX_RULES_STATUS : status;
 	}
 
 	getVerificationLevelStatus(guildId: string): VerificationStatus {
@@ -222,7 +228,7 @@ class GuildVerification {
 	}
 
 	getFailureReason(guildId: string): VerificationFailureReason | null {
-		return this.statuses[guildId]?.message.reason ?? null;
+		return this.getVerificationStatus(guildId)?.reason ?? null;
 	}
 }
 

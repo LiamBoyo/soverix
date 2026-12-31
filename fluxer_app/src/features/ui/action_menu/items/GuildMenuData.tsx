@@ -50,6 +50,8 @@ import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateC
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
+import {onboardingMenuLabel, openOnboarding} from '@app/features/soverix_onboarding/OnboardingCommands';
+import Onboardings from '@app/features/soverix_onboarding/Onboardings';
 import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import {getUnreadThreadIds} from '@app/features/threads/utils/ThreadViewUtils';
 import {
@@ -98,6 +100,7 @@ import {ContentWarningLevel} from '@fluxer/constants/src/GuildConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {SignpostIcon} from '@phosphor-icons/react';
 import {useMemo} from 'react';
 
 const COMMUNITY_DEBUG_DESCRIPTOR = msg({
@@ -346,10 +349,12 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		GuildTagAccess.enabled,
 		AutomationAccess.enabled,
 		ServerHomes.enabled,
+		Onboardings.enabled,
 	]);
 	const newTabRoute = isLocationTabsActive()
 		? Routes.guildChannel(guild.id, SelectedChannel.selectedChannelIds.get(guild.id))
 		: null;
+	const onboardingLabel = onboardingMenuLabel(guild.id);
 	const groups = useMemo(() => {
 		if (guild.visiting) {
 			return [
@@ -386,6 +391,13 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		}
 		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
 		if (newTabItem !== null) quickActions.push(newTabItem);
+		if (onboardingLabel) {
+			quickActions.push({
+				icon: <SignpostIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.onboarding-icon" />,
+				label: onboardingLabel,
+				onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, () => void openOnboarding(guild.id)),
+			});
+		}
 		if (canInvite) {
 			quickActions.push({
 				icon: <InviteIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.invite-icon" />,
@@ -579,6 +591,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		handlers,
 		onClose,
 		onOpenMuteSheet,
+		onboardingLabel,
 		i18n.locale,
 	]);
 	return {

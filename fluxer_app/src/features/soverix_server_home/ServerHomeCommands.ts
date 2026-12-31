@@ -8,6 +8,7 @@ import * as NavigationCommands from '@app/features/navigation/commands/Navigatio
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import SessionManager from '@app/features/platform/state/AuthSession';
+import {openOnboardingAfterJoin} from '@app/features/soverix_onboarding/OnboardingCommands';
 import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {isSoverixHomeFreshJoin, opensSoverixHomeOnJoin} from '@fluxer/constants/src/SoverixServerHomeRules';
@@ -37,8 +38,8 @@ const withTimeout = <T>(promise: Promise<T>): Promise<T | null> =>
 	Promise.race([promise, new Promise<null>((resolve) => setTimeout(resolve, DECISION_TIMEOUT_MS, null))]);
 
 /**
- * Call it after somebody became a member, before the channel opens. When the community wants it, the home page opens
- * (true) and leads on to `channelId`. Otherwise (false) nothing happens and the caller opens the channel.
+ * Call it after somebody became a member, before the channel opens. When the community wants it, the onboarding or the
+ * home page opens (true) and leads on to `channelId`. Otherwise (false) nothing happens and the caller opens the channel.
  */
 export async function openServerHomeAfterJoin(
 	guildId: string,
@@ -46,6 +47,17 @@ export async function openServerHomeAfterJoin(
 	mode: 'push' | 'replace' = 'push',
 ): Promise<boolean> {
 	handledJoins.add(joinKey(guildId));
+	return (
+		(await openOnboardingAfterJoin(guildId, channelId, mode)) || (await openNewMemberHome(guildId, channelId, mode))
+	);
+}
+
+/** The part of it that comes after the onboarding. */
+export async function openNewMemberHome(
+	guildId: string,
+	channelId: string | null | undefined,
+	mode: 'push' | 'replace' = 'push',
+): Promise<boolean> {
 	const home = await withTimeout(ServerHomes.ensureHome(guildId, 0)).catch(() => null);
 	if (!opensSoverixHomeOnJoin(home)) return false;
 	if (MobileLayout.enabled) {

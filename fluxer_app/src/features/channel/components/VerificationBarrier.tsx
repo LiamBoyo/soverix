@@ -10,6 +10,7 @@ import {
 } from '@app/features/channel/components/barriers/BarrierComponents';
 import type {Channel} from '@app/features/channel/models/Channel';
 import GuildVerification, {VerificationFailureReason} from '@app/features/guild/state/GuildVerification';
+import {OnboardingBarrier} from '@app/features/soverix_onboarding/OnboardingBarrier';
 import {observer} from 'mobx-react-lite';
 
 interface Props {
@@ -61,6 +62,8 @@ export const VerificationBarrier = observer(({channel}: Props) => {
 					data-flx="channel.verification-barrier.timeout-barrier"
 				/>
 			);
+		case VerificationFailureReason.SOVERIX_RULES:
+			return <OnboardingBarrier guildId={guildId} data-flx="channel.verification-barrier.onboarding-barrier" />;
 		default:
 			return <DefaultBarrier data-flx="channel.verification-barrier.default-barrier" />;
 	}

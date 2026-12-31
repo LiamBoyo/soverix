@@ -61,6 +61,7 @@ import {handleRelationshipRemove} from '@app/features/relationship/events/Relati
 import {handleRelationshipUpdate} from '@app/features/relationship/events/RelationshipUpdate';
 import {handleSoverixLevelUp} from '@app/features/soverix_levels/LevelEvents';
 import News from '@app/features/soverix_news/News';
+import Onboardings from '@app/features/soverix_onboarding/Onboardings';
 import {handleForumUnreads} from '@app/features/threads/events/ForumUnreads';
 import {handleThreadCreate} from '@app/features/threads/events/ThreadCreate';
 import {handleThreadDelete} from '@app/features/threads/events/ThreadDelete';
@@ -107,6 +108,7 @@ import {handleVoiceSignal} from '@app/features/voice/events/VoiceSignal';
 import {handleVoiceStateUpdate} from '@app/features/voice/events/VoiceStateUpdate';
 import {SOVERIX_LEVEL_UP_EVENT} from '@fluxer/constants/src/SoverixLevelConstants';
 import {SOVERIX_NEWS_STATE_EVENT} from '@fluxer/constants/src/SoverixNewsConstants';
+import {SOVERIX_ONBOARDING_STATE_EVENT} from '@fluxer/constants/src/SoverixOnboardingConstants';
 
 export interface GatewayGeoipPayload {
 	country_code?: string;
@@ -234,5 +236,6 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('SESSIONS_REPLACE', () => {});
 	registry.set(SOVERIX_LEVEL_UP_EVENT, handleSoverixLevelUp as GatewayEventHandler);
 	registry.set(SOVERIX_NEWS_STATE_EVENT, News.handleState as GatewayEventHandler);
+	registry.set(SOVERIX_ONBOARDING_STATE_EVENT, Onboardings.handleState as GatewayEventHandler);
 	return registry;
 }

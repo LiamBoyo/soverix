@@ -3,6 +3,8 @@
 import {failureCode, failureContext} from '@app/features/platform/utils/ResponseInspection';
 import {automationText} from '@app/features/soverix_automation/AutomationMessages';
 import {durationText} from '@app/features/soverix_automation/WordFilterDuration';
+import {onboardingText} from '@app/features/soverix_onboarding/OnboardingMessages';
+import {SoverixOnboardingErrorCodes} from '@fluxer/constants/src/SoverixOnboardingConstants';
 import {SOVERIX_PROTECTION_RULES, SoverixProtectionErrorCodes} from '@fluxer/constants/src/SoverixProtectionConstants';
 import {SoverixWordFilterErrorCodes} from '@fluxer/constants/src/SoverixWordFilterConstants';
 
@@ -13,6 +15,9 @@ function blockedText(error: unknown, kind: 'send' | 'edit'): string | null {
 		if (place === 'nickname') return automationText('wordsBlockedNickname');
 		if (place === 'thread') return automationText('wordsBlockedThread');
 		return automationText(kind === 'send' ? 'wordsBlocked' : 'wordsBlockedEdit');
+	}
+	if (code === SoverixOnboardingErrorCodes.RULES_REQUIRED) {
+		return onboardingText(failureContext(error)?.place === 'direct_message' ? 'blockedDirect' : 'blockedMessage');
 	}
 	if (code !== SoverixProtectionErrorCodes.BLOCKED) return null;
 	const rule = SOVERIX_PROTECTION_RULES.find((name) => name === failureContext(error)?.rule);

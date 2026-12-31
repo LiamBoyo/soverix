@@ -13,6 +13,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {SOMETHING_WENT_WRONG_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import {openPendingRules} from '@app/features/soverix_onboarding/OnboardingCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import Users from '@app/features/user/state/Users';
@@ -320,6 +321,7 @@ export function runVoiceJoinPreflight(request: VoiceJoinPreflightRequest): Voice
 	const guildId = request.guildId ?? voiceChannel.guildId ?? null;
 	const currentUserId = Authentication.currentUserId;
 	const guild = guildId ? Guilds.getGuild(guildId) : null;
+	if (openPendingRules(guildId)) return {type: 'refused', unavailableChannelId: null};
 	if (guildId && currentUserId && GuildMembers.getMember(guildId, currentUserId)?.isTimedOut()) {
 		showPreflightError(
 			YOU_CAN_T_JOIN_WHILE_YOU_RE_ON_DESCRIPTOR,

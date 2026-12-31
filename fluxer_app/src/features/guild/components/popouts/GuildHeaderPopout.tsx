@@ -31,6 +31,7 @@ import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import Permission from '@app/features/permissions/state/Permission';
+import {onboardingMenuLabel, openOnboarding} from '@app/features/soverix_onboarding/OnboardingCommands';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -53,6 +54,7 @@ import {
 	PlusCircleIcon,
 	ShieldIcon,
 	SignOutIcon,
+	SignpostIcon,
 	TrashIcon,
 	UserCircleIcon,
 	UserPlusIcon,
@@ -201,6 +203,7 @@ export const GuildHeaderPopout = observer(({guild}: {guild: Guild}) => {
 	});
 	const leaveGuild = useLeaveGuild();
 	const deleteMyMessagesInGuild = useDeleteMyMessagesInGuild();
+	const onboardingLabel = onboardingMenuLabel(guild.id);
 	if (guild.visiting) {
 		return (
 			<div
@@ -238,6 +241,14 @@ export const GuildHeaderPopout = observer(({guild}: {guild: Guild}) => {
 			data-autofocus
 			data-flx="guild.guild-header-popout.container"
 		>
+			{onboardingLabel && (
+				<GuildHeaderPopoutItem
+					icon={SignpostIcon}
+					title={onboardingLabel}
+					onClick={() => void openOnboarding(guild.id)}
+					data-flx="guild.guild-header-popout.guild-header-popout-item.onboarding"
+				/>
+			)}
 			{canInvite && (
 				<GuildHeaderPopoutItem
 					icon={UserPlusIcon}

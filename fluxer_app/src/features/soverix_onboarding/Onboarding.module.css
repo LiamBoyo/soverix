@@ -1,0 +1,300 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* The window of new members, and its preview. The blues are the ones of the home page of a community. */
+.window,
+.preview {
+	--onb-blue: #0052ff;
+	--onb-blue-light: #5c92ff;
+	--onb-blue-text: color-mix(in srgb, #3d7bff 60%, var(--text-primary));
+	--onb-blue-tint: color-mix(in srgb, #3d7bff 14%, transparent);
+	color: var(--text-primary);
+}
+
+.window {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--background-primary);
+}
+
+.scroller {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.inner {
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: 1.5rem 1rem 2.5rem;
+}
+
+.center {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	padding: 2rem 1rem;
+	text-align: center;
+}
+
+.footer {
+	flex-shrink: 0;
+	padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom, 0px));
+	border-top: 1px solid var(--background-modifier-accent);
+	background: var(--background-secondary);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.625rem;
+	max-width: 44rem;
+	margin: 0 auto;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.progress {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.progressText {
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.progressBar {
+	display: flex;
+	gap: 0.375rem;
+}
+
+.progressPart {
+	flex: 1;
+	height: 0.375rem;
+	border-radius: 999px;
+	background: var(--background-modifier-accent);
+}
+
+.progressDone {
+	background: linear-gradient(90deg, var(--onb-blue), var(--onb-blue-light));
+}
+
+.step {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.title {
+	margin: 0;
+	outline: none;
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+.muted {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+	line-height: 1.45;
+}
+
+.muted:empty {
+	display: none;
+}
+
+.text {
+	min-width: 0;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+/* SOVERIX_HOME_COVER_ASPECT. Phones show the middle, as the crop window says. */
+.image {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 1;
+	border-radius: 1rem;
+	object-fit: cover;
+}
+
+.accepted {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.accepted svg {
+	flex-shrink: 0;
+	color: var(--status-online);
+}
+
+.rules,
+.channels {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rule,
+.channel,
+.card {
+	min-width: 0;
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.75rem;
+	background: var(--background-secondary);
+}
+
+.rule,
+.channel {
+	display: flex;
+	gap: 0.875rem;
+}
+
+.ruleNumber {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 0.5rem;
+	background: var(--onb-blue-tint);
+	color: var(--onb-blue-text);
+	font-size: 0.875rem;
+	font-weight: 800;
+}
+
+.ruleBody {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.ruleTitle {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+	padding-block: 0.1875rem;
+	line-height: 1.375rem;
+	overflow-wrap: anywhere;
+}
+
+.channelIcon {
+	flex-shrink: 0;
+	margin-top: 0.125rem;
+	color: var(--onb-blue-text);
+}
+
+.channelName {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+
+.channelText {
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+}
+
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+/* Settings */
+.itemCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 0.75rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+}
+
+.itemHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.itemName {
+	flex: 1;
+	min-width: 0;
+	font-weight: 700;
+}
+
+.previewBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+.previewField {
+	flex: 1 1 11rem;
+	min-width: 0;
+	max-width: 18rem;
+}
+
+.preview {
+	box-sizing: border-box;
+	width: 100%;
+	overflow: hidden;
+	border: 1px dashed var(--onb-blue-light);
+	border-radius: 0.75rem;
+	background: var(--background-primary);
+}
+
+.previewPhone {
+	max-width: 23.4375rem;
+	margin: 0 auto;
+}
+
+.previewPhone .image {
+	aspect-ratio: 3 / 1;
+}
+
+@media (max-width: 30rem) {
+	.inner {
+		padding-top: 1rem;
+	}
+
+	.title {
+		font-size: 1.25rem;
+	}
+
+	.image {
+		aspect-ratio: 3 / 1;
+	}
+}
