@@ -39,6 +39,7 @@ import {
 } from '@app/api/middleware/ServiceSingletons';
 import {publicStatsAvailable} from '@app/api/public_stats/PublicStatsStore';
 import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
+import {hasSoverixApplicationWork} from '@app/api/soverix_applications/SoverixApplicationWorker';
 import {soverixAutomationRepository} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {hasSoverixAutoRoleWork} from '@app/api/soverix_automation/SoverixAutoRoleWorker';
 import {hasSoverixOnboardingWork} from '@app/api/soverix_onboarding/SoverixOnboardingWorker';
@@ -142,6 +143,10 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 	cron.upsert('soverixOnboardingTick', 'soverixOnboardingTick', {}, '1/5 * * * * *', {
 		ledger: false,
 		enabled: () => hasSoverixOnboardingWork(),
+	});
+	cron.upsert('soverixApplicationTick', 'soverixApplicationTick', {}, '2/5 * * * * *', {
+		ledger: false,
+		enabled: () => hasSoverixApplicationWork(),
 	});
 	cron.upsert('soverixCasePurge', 'soverixCasePurge', {}, '20 */10 * * * *', {ledger: false});
 	cron.upsert('syncStageRelays', 'syncStageRelays', {}, '*/5 * * * * *', {

@@ -3,17 +3,28 @@
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
+import {assertSoverixApplicationApproved} from '@app/api/soverix_applications/SoverixApplicationGate';
 import {isSoverixRulesPendingIn} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
 import {removeSoverixOnboardingImage} from '@app/api/soverix_onboarding/SoverixOnboardingImage';
 import {
 	soverixOnboardingRepository as onboarding,
 	readSoverixWaitingRoles,
 } from '@app/api/soverix_onboarding/SoverixOnboardingRepository';
-import {hasSoverixOnboarding, hasSoverixRules} from '@app/api/soverix_onboarding/SoverixOnboardingSections';
-import {SOVERIX_ONBOARDING_WELCOME_FALLBACK_MS} from '@fluxer/constants/src/SoverixOnboardingConstants';
+import {
+	hasSoverixOnboarding,
+	hasSoverixRules,
+	readSoverixOnboardingSections,
+} from '@app/api/soverix_onboarding/SoverixOnboardingSections';
+import type {JoinSourceType} from '@fluxer/constants/src/GuildConstants';
+import {
+	SOVERIX_ONBOARDING_WELCOME_FALLBACK_MS,
+	type SoverixOnboardingSectionType,
+} from '@fluxer/constants/src/SoverixOnboardingConstants';
 import {seconds} from 'itty-time';
 
 /* Called from upstream code, and from the hooks of the automation and the guild tags. Keep the imports light. */
+
+const isAfterRules = (type: SoverixOnboardingSectionType) => type === 'roles' || type === 'channels';
 
 /**
  * Somebody is about to become a member. The row has to exist before the membership does: otherwise there would be a
@@ -27,11 +38,30 @@ export async function beforeSoverixMemberJoins(params: {
 	announced: boolean;
 	/** Not the user: staff adds them. */
 	addedBy: UserID;
+	/** Also when staff adds itself. */
+	byStaff: boolean;
+	source: JoinSourceType;
+	inviteCode: string | null;
 }): Promise<void> {
 	const {guildId, userId, isBot, announced, addedBy} = params;
+	// First of all: without an application there is no membership.
+	const application = await assertSoverixApplicationApproved(params);
 	const asked = !isBot && announced && addedBy === userId;
-	if (asked && hasSoverixOnboarding(await onboarding.getGuild(guildId)) && (await onboarding.isEnabled())) {
+	const guild = asked ? await onboarding.getGuild(guildId) : null;
+	// Whoever accepted the rules with an application goes on after them. Without anything there, it is over.
+	const accepted = application?.rules_version != null && application.rules_accepted_at !== null ? application : null;
+	const next =
+		accepted && readSoverixOnboardingSections(guild).find(({type, enabled}) => enabled && isAfterRules(type));
+	if (hasSoverixOnboarding(guild) && (!accepted || next) && (await onboarding.isEnabled())) {
 		await onboarding.startMember(guildId, userId);
+		const row = accepted && (await onboarding.getMember(guildId, userId));
+		if (row && next) {
+			await onboarding.updateMember(row, {
+				step: next.type,
+				rules_version: accepted.rules_version,
+				rules_accepted_at: accepted.rules_accepted_at,
+			});
+		}
 	} else if (await onboarding.getMember(guildId, userId)) {
 		// Left behind by a join that failed. It would hold them back.
 		await onboarding.deleteMember(guildId, userId);

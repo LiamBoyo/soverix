@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {UserID} from '@app/api/BrandedTypes';
+import {exportSoverixApplications} from '@app/api/soverix_applications/SoverixApplicationService';
 import {exportSoverixCases} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {soverixGuildTagRepository as guildTags} from '@app/api/soverix_guild_tags/SoverixGuildTagRepository';
 import {exportSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
@@ -15,16 +16,18 @@ import {parseSoverixTypingStyle} from '@app/api/soverix_typing_style/SoverixTypi
  * under soverix/, only when there is something to tell.
  */
 export async function collectSoverixUserData(userId: UserID): Promise<Array<{name: string; data: unknown}>> {
-	const [levels, typingStyle, tagSelection, cases, homeActivity, homePerson, newsData, onboarding] = await Promise.all([
-		exportSoverixLevelData(userId),
-		typingStyles.getRow(userId),
-		guildTags.getSelection(userId),
-		exportSoverixCases(userId),
-		exportSoverixHomeActivity(userId),
-		exportSoverixHomePerson(userId),
-		exportSoverixNewsData(userId),
-		exportSoverixOnboarding(userId),
-	]);
+	const [levels, typingStyle, tagSelection, cases, homeActivity, homePerson, newsData, onboarding, applications] =
+		await Promise.all([
+			exportSoverixLevelData(userId),
+			typingStyles.getRow(userId),
+			guildTags.getSelection(userId),
+			exportSoverixCases(userId),
+			exportSoverixHomeActivity(userId),
+			exportSoverixHomePerson(userId),
+			exportSoverixNewsData(userId),
+			exportSoverixOnboarding(userId),
+			exportSoverixApplications(userId),
+		]);
 	const files: Array<{name: string; data: unknown}> = [];
 	if (levels) files.push({name: 'soverix/levels.json', data: levels});
 	if (typingStyle) {
@@ -48,5 +51,6 @@ export async function collectSoverixUserData(userId: UserID): Promise<Array<{nam
 	if (homePerson) files.push({name: 'soverix/server_home.json', data: homePerson});
 	if (newsData) files.push({name: 'soverix/news.json', data: newsData});
 	if (onboarding.length > 0) files.push({name: 'soverix/onboarding.json', data: onboarding});
+	if (applications.length > 0) files.push({name: 'soverix/applications.json', data: applications});
 	return files;
 }

@@ -44,6 +44,7 @@ import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2Toke
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
 import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
+import {deleteSoverixApplicationData} from '@app/api/soverix_applications/SoverixApplicationHooks';
 import {deleteSoverixCaseData} from '@app/api/soverix_automation/SoverixCaseRetention';
 import {deleteSoverixLevelData} from '@app/api/soverix_levels/SoverixLevelService';
 import {deleteSoverixNewsData} from '@app/api/soverix_news/SoverixNewsService';
@@ -570,6 +571,7 @@ export async function processUserDeletion(
 		deleteSoverixHomeData(userId, guildIds),
 		deleteSoverixOnboardingData(userId, guildIds),
 		deleteSoverixNewsData(userId),
+		deleteSoverixApplicationData(userId),
 	]);
 	const unlockUserTag = await lockUserTag(deps.cacheService, userId);
 	let anonymisedUser: User;

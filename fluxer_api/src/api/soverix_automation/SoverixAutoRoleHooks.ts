@@ -4,6 +4,7 @@ import type {GuildID, RoleID, UserID} from '@app/api/BrandedTypes';
 import type {GuildMemberRow} from '@app/api/database/types/GuildTypes';
 import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
+import {onSoverixReviewerRolesGained} from '@app/api/soverix_applications/SoverixApplicationHooks';
 import {soverixAutomationRepository as automation} from '@app/api/soverix_automation/SoverixAutomationRepository';
 import {soverixAutoRoleRepository as autoRoles} from '@app/api/soverix_automation/SoverixAutoRoleRepository';
 import {onSoverixOnboardingEmailVerified} from '@app/api/soverix_onboarding/SoverixOnboardingHooks';
@@ -58,6 +59,7 @@ export async function onSoverixAutoRoleMemberChanged(
 	const timeoutEnded = previous.communication_disabled_until != null && next.communication_disabled_until == null;
 	if (added.length === 0 && removed.length === 0 && !timeoutEnded) return;
 	const {guild_id: guildId, user_id: userId} = next;
+	if (added.length > 0) await onSoverixReviewerRolesGained(guildId, userId, added);
 	await guarded(guildId, userId, async () => {
 		const settings = await autoRoles.getGuild(guildId);
 		if (!settings) return;

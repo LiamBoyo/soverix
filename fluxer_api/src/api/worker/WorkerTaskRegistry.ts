@@ -5,6 +5,11 @@ import backfillSoundboardPermissions, {
 } from '@app/api/guild/SoundboardPermissionBackfill';
 import sweepSoundboardSlots from '@app/api/guild/SoundboardSlotsSweep';
 import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
+import {
+	soverixApplicationNewsTask,
+	soverixApplicationNoticeTask,
+} from '@app/api/soverix_applications/SoverixApplicationNotice';
+import {soverixApplicationTickTask} from '@app/api/soverix_applications/SoverixApplicationWorker';
 import {soverixAutomationTickTask} from '@app/api/soverix_automation/SoverixAutomationSender';
 import {soverixAutoRoleTickTask} from '@app/api/soverix_automation/SoverixAutoRoleWorker';
 import {soverixCaseNoticeTask} from '@app/api/soverix_automation/SoverixCaseNotice';
@@ -210,6 +215,9 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	favoritesResolveItem,
 	favoritesSourcesGone,
 	savedMessageIndex,
+	soverixApplicationNews: soverixApplicationNewsTask,
+	soverixApplicationNotice: soverixApplicationNoticeTask,
+	soverixApplicationTick: soverixApplicationTickTask,
 	soverixAutomationTick: soverixAutomationTickTask,
 	soverixAutoRoleTick: soverixAutoRoleTickTask,
 	soverixCaseNotice: soverixCaseNoticeTask,

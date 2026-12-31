@@ -12,6 +12,7 @@ import {GuildSelfAssignableRoleController} from '@app/api/guild/controllers/Guil
 import {GuildSoundboardController} from '@app/api/guild/controllers/GuildSoundboardController';
 import {GuildStickerController} from '@app/api/guild/controllers/GuildStickerController';
 import {GuildVisitController} from '@app/api/guild/controllers/GuildVisitController';
+import {SoverixApplicationController} from '@app/api/soverix_applications/SoverixApplicationController';
 import {SoverixAutomationController} from '@app/api/soverix_automation/SoverixAutomationController';
 import {SoverixCaseController} from '@app/api/soverix_automation/SoverixCaseController';
 import {SoverixBirthdayController} from '@app/api/soverix_birthday/SoverixBirthdayController';
@@ -36,6 +37,7 @@ export function GuildController(app: HonoApp) {
 	GuildAuditLogController(app);
 	GuildDiscoveryController(app);
 	GuildVisitController(app);
+	SoverixApplicationController(app);
 	SoverixAutomationController(app);
 	SoverixBirthdayController(app);
 	SoverixCaseController(app);

@@ -29,6 +29,7 @@ import {UserAdminController} from '@app/api/admin/controllers/UserAdminControlle
 import {VoiceAdminController} from '@app/api/admin/controllers/VoiceAdminController';
 import {VoiceOpsAdminController} from '@app/api/admin/controllers/VoiceOpsAdminController';
 import {VoiceQosAdminController} from '@app/api/admin/controllers/VoiceQosAdminController';
+import {SoverixApplicationAdminController} from '@app/api/soverix_applications/SoverixApplicationAdminController';
 import {SoverixAutomationAdminController} from '@app/api/soverix_automation/SoverixAutomationAdminController';
 import {SoverixGuildTagAdminController} from '@app/api/soverix_guild_tags/SoverixGuildTagAdminController';
 import {SoverixLevelAdminController} from '@app/api/soverix_levels/SoverixLevelAdminController';
@@ -68,6 +69,7 @@ export function registerAdminControllers(app: HonoApp) {
 	SystemDmAdminController(app);
 	SupportResourcesAdminController(app);
 	JobsAdminController(app);
+	SoverixApplicationAdminController(app);
 	SoverixAutomationAdminController(app);
 	SoverixGuildTagAdminController(app);
 	SoverixLevelAdminController(app);

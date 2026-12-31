@@ -351,6 +351,23 @@ export class InviteService {
 		return this.completeInviteUse(reservedInvite, {deleteWhenExhausted: !isVanityInvite});
 	}
 
+	/**
+	 * Soverix applications: sending the application uses the invite up, not the join that may follow it. The checks are
+	 * the ones of acceptInvite. When `run` fails the use is given back.
+	 */
+	async withInviteUse(invite: Invite, run: () => Promise<void>): Promise<void> {
+		if (!invite.guildId || (invite.maxUses > 0 && invite.uses >= invite.maxUses)) throw new UnknownInviteError();
+		const guild = await this.guildService.data.operations.getGuildSystem(invite.guildId);
+		if ((guild.disabledOperations & GuildOperations.INSTANT_INVITES) !== 0) {
+			throw new FeatureTemporarilyDisabledError();
+		}
+		if (guild.features.has(GuildFeatures.INVITES_DISABLED)) throw new InvitesDisabledError();
+		const isVanityInvite = guild.vanityUrlCode !== null && invite.code === vanityCodeToInviteCode(guild.vanityUrlCode);
+		const reservedInvite = await this.reserveInviteUse(invite);
+		await this.withReservedInviteUse(reservedInvite, run);
+		await this.completeInviteUse(reservedInvite, {deleteWhenExhausted: !isVanityInvite});
+	}
+
 	private async createInviteWithRandomCode(
 		params: Omit<Parameters<InviteRepository['create']>[0], 'code'>,
 	): Promise<Invite> {

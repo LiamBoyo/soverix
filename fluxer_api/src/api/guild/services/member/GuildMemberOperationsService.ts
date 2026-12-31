@@ -47,6 +47,7 @@ import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import {defaultUserGuildSettingsRow, type UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
+import {afterSoverixMemberJoined} from '@app/api/soverix_applications/SoverixApplicationHooks';
 import {
 	onSoverixAutomationMemberJoined,
 	onSoverixAutomationMemberLeft,
@@ -574,6 +575,9 @@ export class GuildMemberOperationsService {
 			isBot: user.isBot,
 			announced: sendJoinMessage,
 			addedBy: initiatorId,
+			byStaff: params.initiatorId !== undefined,
+			source: joinSourceType,
+			inviteCode: sourceInviteCode,
 		});
 		const guildMember = await this.guildRepository.upsertMember({
 			guild_id: guildId,
@@ -604,6 +608,7 @@ export class GuildMemberOperationsService {
 			await this.rollBackAddedMember(guildId, userId);
 			throw error;
 		}
+		await afterSoverixMemberJoined(guildId, userId);
 		await this.runJoinStep('join_guild', guildMember, () => this.gatewayService.joinGuild({userId, guildId}));
 		await onSoverixLevelGuildMembersChanged(guildId);
 		const syncedGuild = await this.runJoinStep('sync_member_count', guildMember, () =>
