@@ -150,13 +150,17 @@
 	min-height: 0;
 }
 
+/*
+ * clip, not hidden: scripts can still scroll a box with hidden overflow. The thumb of the scrollbar sticks out by 4px
+ * at the end of a tab, so opening a picker there scrolled this card as well, and Chromium then stopped painting fields.
+ */
 .desktopContentCard {
 	flex: 1 1 auto;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	border-radius: 0;
-	overflow: hidden;
+	overflow: clip;
 	background: transparent;
 	border: none;
 }
