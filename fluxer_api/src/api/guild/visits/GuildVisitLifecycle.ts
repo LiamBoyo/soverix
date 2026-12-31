@@ -14,6 +14,7 @@ import {Logger} from '@app/api/Logger';
 import {getGatewayService, getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
+import {isSoverixPreviewClosed} from '@app/api/soverix_applications/SoverixApplicationGate';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {
 	type GuildVisitEndReason,
@@ -216,8 +217,10 @@ export async function pruneGuildVisits(
 	adultContentAllowed: (userId: UserID) => Promise<boolean>,
 ): Promise<number> {
 	let ended = 0;
+	const guild = mode === 'disabled' ? await getGuildRepository().findUnique(guildId) : null;
+	const keepOperators = !guild || !isSoverixPreviewClosed(guild);
 	await forEachGuildVisit(guildId, async (row) => {
-		if (mode === 'disabled' && row.source === GuildVisitSources.OPERATOR) return;
+		if (mode === 'disabled' && keepOperators && row.source === GuildVisitSources.OPERATOR) return;
 		if (mode === 'age_restricted' && (await adultContentAllowed(row.user_id))) return;
 		const reason = mode === 'age_restricted' ? GuildVisitEndReasons.AGE_RESTRICTED : GuildVisitEndReasons.DISABLED;
 		await endGuildVisit({userId: row.user_id, guildId, reason});

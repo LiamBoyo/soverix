@@ -11,6 +11,8 @@ import {
 	soverixApplicationRepository as applications,
 	type SoverixApplicationRow,
 } from '@app/api/soverix_applications/SoverixApplicationRepository';
+import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import {SOVERIX_APPLICATIONS_FEATURE} from '@fluxer/constants/src/SoverixApplicationConstants';
 
 /* Whether somebody may become a member. Every way in leads here (GuildMemberOperationsService). Keep the imports light. */
 
@@ -36,9 +38,25 @@ export async function needsSoverixApplication(guildId: GuildID): Promise<boolean
 	return (await applications.getGuild(guildId))?.enabled === true && !(await isSoverixSingleCommunity(guildId));
 }
 
+/** Without the preview of an application community, nothing of it is shown to anybody who is not a member. */
+export const isSoverixPreviewClosed = ({features}: {features: ReadonlySet<string>}): boolean =>
+	features.has(SOVERIX_APPLICATIONS_FEATURE) && !features.has(GuildFeatures.VISITS_ENABLED);
+
 /** Whether their application lets them in. */
 export const isSoverixApplicationApproved = (row: SoverixApplicationRow | null): row is SoverixApplicationRow =>
 	row?.status === 'approved' && row.until.getTime() > Date.now();
+
+/** For a visit that cannot start: like a join, it says that they have to apply. Returns when they may already join. */
+export async function offerSoverixApplication(
+	visit: Pick<SoverixJoin, 'guildId' | 'userId' | 'source'> & {inviteCode?: string},
+): Promise<void> {
+	await assertSoverixApplicationApproved({
+		...visit,
+		isBot: false,
+		byStaff: false,
+		inviteCode: visit.inviteCode ?? null,
+	});
+}
 
 /**
  * Throws unless they may join. Returns the application that lets them in, if there is one. A failure here fails the

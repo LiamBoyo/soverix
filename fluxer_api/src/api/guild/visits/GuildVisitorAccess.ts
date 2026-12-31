@@ -24,6 +24,7 @@ import {
 import {Channel} from '@app/api/models/Channel';
 import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
+import {isSoverixPreviewClosed} from '@app/api/soverix_applications/SoverixApplicationGate';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {type AccountTier, getAccountTier} from '@app/api/user/AccountTier';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
@@ -174,7 +175,7 @@ export function isGuildUnavailable(guild: Pick<Guild, 'features'>): boolean {
 }
 
 export function guildVisitAuthorizedByView(visit: Pick<GuildVisitRow, 'source'>, view: GuildVisitorView): boolean {
-	if (isGuildUnavailable(view.guild)) {
+	if (isGuildUnavailable(view.guild) || isSoverixPreviewClosed(view.guild)) {
 		return false;
 	}
 	if (visit.source === GuildVisitSources.OPERATOR) {

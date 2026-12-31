@@ -45,12 +45,18 @@ import {
 import type {Guild} from '@app/api/models/Guild';
 import type {Invite} from '@app/api/models/Invite';
 import type {User} from '@app/api/models/User';
+import {isSoverixPreviewClosed, offerSoverixApplication} from '@app/api/soverix_applications/SoverixApplicationGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {assertCanVisit, assertTierAllows, getAccountTier, type TierContext} from '@app/api/user/AccountTier';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
 import {ChannelTypes, InviteTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {DiscoveryApplicationStatus} from '@fluxer/constants/src/DiscoveryConstants';
-import {GuildFeatures, GuildOperations, JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
+import {
+	GuildFeatures,
+	GuildOperations,
+	type JoinSourceType,
+	JoinSourceTypes,
+} from '@fluxer/constants/src/GuildConstants';
 import {
 	GuildVisitEndReasons,
 	type GuildVisitSource,
@@ -100,6 +106,11 @@ function activitySource(source: GuildVisitSource): VisitSource {
 		case GuildVisitSources.OPERATOR:
 			return 'operator';
 	}
+}
+
+function joinSourceOf(source: GuildVisitSource): JoinSourceType {
+	if (source === GuildVisitSources.VANITY_URL) return JoinSourceTypes.VANITY_URL;
+	return source === GuildVisitSources.DISCOVERY ? JoinSourceTypes.DISCOVERY : JoinSourceTypes.INSTANT_INVITE;
 }
 
 export function maxGuildVisitsFor(user: User, limitConfigService: LimitConfigService): number {
@@ -170,6 +181,10 @@ export class GuildVisitService {
 			return {guild_id: guildId.toString(), member: true, visit: null};
 		}
 		if (isGuildUnavailable(guild)) throw new UnknownGuildError();
+		if (isSoverixPreviewClosed(guild)) {
+			await offerSoverixApplication({guildId, userId: user.id, source: joinSourceOf(source), inviteCode: invite?.code});
+			throw new GuildVisitsDisabledError();
+		}
 		if (source !== GuildVisitSources.OPERATOR && !guild.features.has(GuildFeatures.VISITS_ENABLED)) {
 			throw new GuildVisitsDisabledError();
 		}

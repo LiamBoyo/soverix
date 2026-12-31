@@ -48,6 +48,7 @@ import type {
 	SoverixApplicationListResponse,
 	SoverixQuestion,
 } from '@fluxer/schema/src/domains/guild/SoverixApplicationSchemas';
+import {generateSnowflake} from '@fluxer/snowflake/src/Snowflake';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 const DAY = 86_400_000;
@@ -102,6 +103,8 @@ describe('Soverix applications', () => {
 
 	beforeEach(async () => {
 		harness = await createApiTestHarness();
+		// The shared generator keeps the clock it was first used with. The files after this one need the real one.
+		generateSnowflake();
 		vi.useFakeTimers({toFake: ['Date'], now: Date.now()});
 		g = await createSoverixApplicationGuild(harness, 3);
 	});

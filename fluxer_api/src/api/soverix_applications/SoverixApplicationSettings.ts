@@ -2,11 +2,7 @@
 
 import {createChannelID, createRoleID, createUserID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
-import {mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
-import {onGuildVisitSettingsChanged} from '@app/api/guild/visits/GuildVisitLifecycle';
-import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
-import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildAuditLogService, getGuildRepository, getInviteRepository} from '@app/api/middleware/ServiceSingletons';
 import {
 	isSoverixGuildAdministrator,
@@ -20,6 +16,7 @@ import {
 	applicationSingleCommunityError,
 	applicationsDisabledError,
 } from '@app/api/soverix_applications/SoverixApplicationErrors';
+import {markSoverixApplicationGuild} from '@app/api/soverix_applications/SoverixApplicationFeatures';
 import {readSoverixFormTexts} from '@app/api/soverix_applications/SoverixApplicationForm';
 import {isSoverixSingleCommunity} from '@app/api/soverix_applications/SoverixApplicationGate';
 import {
@@ -41,10 +38,7 @@ import {getSoverixViewableChannels} from '@app/api/soverix_server_home/SoverixSe
 import {assertSoverixHomeNoticeAllowed} from '@app/api/soverix_server_home/SoverixServerHomeContent';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
-import {
-	SOVERIX_APPLICATION_AUDIT_KEYS as AUDIT_KEYS,
-	SOVERIX_APPLICATIONS_FEATURE,
-} from '@fluxer/constants/src/SoverixApplicationConstants';
+import {SOVERIX_APPLICATION_AUDIT_KEYS as AUDIT_KEYS} from '@fluxer/constants/src/SoverixApplicationConstants';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import type {
 	SoverixApplicationSettingsRequest,
@@ -54,27 +48,6 @@ import type {
 } from '@fluxer/schema/src/domains/guild/SoverixApplicationSchemas';
 
 /* How a community takes applications. Changes run under the update lock of the guild. */
-
-/**
- * The mark for the clients. Turning it on also turns the preview off, which would let everybody read without an
- * application: the owner can turn it on again on purpose.
- */
-async function setFeature(guildId: GuildID, on: boolean, actorId: UserID): Promise<void> {
-	const guilds = getGuildRepository();
-	const guild = await guilds.findUnique(guildId);
-	if (!guild || guild.features.has(SOVERIX_APPLICATIONS_FEATURE) === on) return;
-	const features = new Set<string>(guild.features);
-	if (on) {
-		features.add(SOVERIX_APPLICATIONS_FEATURE);
-		features.delete(GuildFeatures.VISITS_ENABLED);
-	} else {
-		features.delete(SOVERIX_APPLICATIONS_FEATURE);
-	}
-	const updated = await guilds.upsertPartial(guildId, {features}, guild.toRow());
-	await getGatewayService().dispatchGuild({guildId, event: 'GUILD_UPDATE', data: mapGuildToGuildResponse(updated)});
-	await onGuildVisitSettingsChanged({guildId, before: guild, after: updated});
-	emitGuildUpdated({previous: guild, updated, actorId});
-}
 
 /** Keeps the time of whoever was chosen before. */
 async function chooseReviewers(
@@ -175,7 +148,7 @@ export async function updateSoverixApplicationSettings(
 		updated_at: new Date(),
 	};
 	await applications.upsertGuild(updated);
-	await setFeature(guildId, enabled, userId);
+	await markSoverixApplicationGuild(guildId, enabled, userId);
 	if (leftovers) {
 		for (const {status, user_id: applicantId} of await applications.list(guildId)) {
 			if (status === 'open') await applications.due.schedule(guildId, applicantId, Date.now());

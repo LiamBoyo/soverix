@@ -6,6 +6,10 @@ import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {AdminRateLimitConfigs} from '@app/api/rate_limit_configs/AdminRateLimitConfig';
+import {
+	resumeSoverixApplicationJoins,
+	stopSoverixApplicationJoins,
+} from '@app/api/soverix_applications/SoverixApplicationFeatures';
 import {soverixApplicationRepository as applications} from '@app/api/soverix_applications/SoverixApplicationRepository';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
@@ -14,6 +18,7 @@ import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {z} from 'zod';
 
 const EnabledRequest = z.object({enabled: z.boolean()});
+const StoppedRequest = z.object({stopped: z.boolean()});
 
 /** The communities with applications. Staff sees how many are open, never what is in them. */
 async function listCommunities() {
@@ -68,6 +73,27 @@ export function SoverixApplicationAdminController(app: HonoApp) {
 				metadata: {enabled},
 			});
 			return ctx.json({enabled});
+		},
+	);
+	// The first step of a rollback, see stopSoverixApplicationJoins.
+	app.put(
+		'/admin/soverix/applications/stopped',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_GUILD_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', StoppedRequest),
+		async (ctx) => {
+			const {stopped} = ctx.req.valid('json');
+			const locks = ctx.get('cacheService');
+			const actorId = ctx.get('adminUserId');
+			if (stopped) await stopSoverixApplicationJoins(locks, actorId);
+			else await resumeSoverixApplicationJoins(locks, actorId);
+			await recordAdminWrite(ctx, {
+				targetType: 'instance_config',
+				targetId: 0n,
+				action: 'soverix_set_applications_stopped',
+				metadata: {stopped},
+			});
+			return ctx.json({communities: await listCommunities()});
 		},
 	);
 }

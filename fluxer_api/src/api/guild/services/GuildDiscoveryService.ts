@@ -19,6 +19,7 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {Guild} from '@app/api/models/Guild';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
+import {isSoverixPreviewClosed} from '@app/api/soverix_applications/SoverixApplicationGate';
 import {
 	DISCOVERY_DEFAULT_LANGUAGE,
 	DISCOVERY_MAX_TAGS,
@@ -33,6 +34,7 @@ import {
 	computeGuildVisitorChannelPermissions,
 	GUILD_VISITOR_PERMISSIONS_MASK,
 } from '@fluxer/constants/src/GuildVisitConstants';
+import {SOVERIX_APPLICATIONS_FEATURE} from '@fluxer/constants/src/SoverixApplicationConstants';
 import {THREAD_CHANNEL_TYPES, THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {DiscoveryAlreadyAppliedError} from '@fluxer/errors/src/domains/discovery/DiscoveryAlreadyAppliedError';
@@ -358,6 +360,7 @@ export class GuildDiscoveryService {
 			!guild ||
 			guild.nsfw ||
 			guild.features.has(GuildFeatures.INVITES_DISABLED) ||
+			isSoverixPreviewClosed(guild) ||
 			!channel ||
 			channel.guildId !== guildId ||
 			!everyoneRole ||
@@ -496,7 +499,7 @@ export class GuildDiscoveryService {
 			const newFeatures = new Set(guild.features);
 			if (enabled) {
 				newFeatures.add(GuildFeatures.DISCOVERABLE);
-				newFeatures.add(GuildFeatures.VISITS_ENABLED);
+				if (!newFeatures.has(SOVERIX_APPLICATIONS_FEATURE)) newFeatures.add(GuildFeatures.VISITS_ENABLED);
 			} else {
 				newFeatures.delete(GuildFeatures.DISCOVERABLE);
 			}

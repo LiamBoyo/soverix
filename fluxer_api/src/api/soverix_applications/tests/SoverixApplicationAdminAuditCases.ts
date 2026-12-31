@@ -32,4 +32,14 @@ export const SoverixApplicationAdminAuditCases: ReadonlyArray<AdminAuditCoverage
 			};
 		},
 	},
+	{
+		method: 'PUT',
+		route: `${BASE}/stopped`,
+		async prepare() {
+			return {
+				request: {path: `${BASE}/stopped`, body: {stopped: false}},
+				expected: instanceEntry('soverix_set_applications_stopped', {stopped: 'false'}),
+			};
+		},
+	},
 ];

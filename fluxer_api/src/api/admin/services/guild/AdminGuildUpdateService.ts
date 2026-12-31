@@ -28,6 +28,7 @@ import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {getStageInstanceRepository} from '@app/api/stage/StageSingletons';
 import {DiscoveryApplicationStatus} from '@fluxer/constants/src/DiscoveryConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import {SOVERIX_APPLICATIONS_FEATURE} from '@fluxer/constants/src/SoverixApplicationConstants';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {UnknownGuildRoleError} from '@fluxer/errors/src/domains/guild/UnknownGuildRoleError';
@@ -101,7 +102,7 @@ export class AdminGuildUpdateService {
 				const application = await discoveryRepository.findByGuildId(guildId);
 				if (application?.status === DiscoveryApplicationStatus.PENDING) {
 					newFeatures.add(GuildFeatures.DISCOVERABLE);
-					newFeatures.add(GuildFeatures.VISITS_ENABLED);
+					if (!newFeatures.has(SOVERIX_APPLICATIONS_FEATURE)) newFeatures.add(GuildFeatures.VISITS_ENABLED);
 				}
 			}
 			const patch: Partial<GuildRow> = {features: newFeatures};
