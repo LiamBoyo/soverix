@@ -44,7 +44,8 @@ async fn page(State(state): State<AppState>, auth: axum::Extension<AuthContext>)
         load(3),
         load(4),
         load(5),
-        load(6)
+        load(6),
+        load(7)
     )
     .into();
     Html(hub_page(config, &auth.0, &states).into_string()).into_response()

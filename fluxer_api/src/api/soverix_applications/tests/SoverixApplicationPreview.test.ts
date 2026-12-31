@@ -147,7 +147,12 @@ describe('Soverix applications: what others see of the community', () => {
 			},
 			guild.toRow(),
 		);
+		// The list must not call it safe for a rollback.
+		const isPaused = async () =>
+			(await g.as(admin).get('/admin/soverix/applications').execute()).communities[0].invites_disabled;
+		expect(await isPaused()).toBe(false);
 		await stop(true);
+		expect(await isPaused()).toBe(true);
 		expect((await getGuildRepository().findUnique(g.gid))!.invitesPausedUntil).toBeNull();
 		expect(await features()).toContain(GuildFeatures.INVITES_DISABLED);
 		await stop(false);

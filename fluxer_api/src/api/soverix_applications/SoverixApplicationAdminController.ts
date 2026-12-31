@@ -33,7 +33,8 @@ async function listCommunities() {
 				guild_id: guildId.toString(),
 				name: guild.name,
 				open,
-				invites_disabled: guild.features.has(GuildFeatures.INVITES_DISABLED),
+				// A pause with an end does not count, it would end during a rollback.
+				invites_disabled: guild.features.has(GuildFeatures.INVITES_DISABLED) && guild.invitesPausedUntil === null,
 				stopped: stopped.has(guildId.toString()),
 			};
 		}),

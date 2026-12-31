@@ -19,6 +19,7 @@ pub mod messages;
 pub mod registrations;
 mod report_queue;
 pub mod reports;
+pub mod soverix_applications;
 pub mod soverix_automation;
 pub mod soverix_guild_tags;
 pub mod soverix_hub;
@@ -94,6 +95,7 @@ pub fn build_router(config: AdminConfig) -> anyhow::Result<Router> {
         .merge(soverix_automation::router())
         .merge(soverix_guild_tags::router())
         .merge(soverix_news::router())
+        .merge(soverix_applications::router())
         .merge(soverix_onboarding::router())
         .merge(soverix_server_home::router())
         .merge(soverix_typing_styles::router())
