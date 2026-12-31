@@ -19,6 +19,7 @@ import {QuestionsEditor} from '@app/features/soverix_applications/QuestionsEdito
 import {ReviewersEditor} from '@app/features/soverix_applications/ReviewersEditor';
 import {openReviewModal} from '@app/features/soverix_applications/ReviewModal';
 import automationStyles from '@app/features/soverix_automation/Automation.module.css';
+import Onboardings from '@app/features/soverix_onboarding/Onboardings';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -201,6 +202,7 @@ const ApplicationSettingsTab: React.FC<{guildId: string}> = observer(({guildId})
 			<div className={automationStyles.section} data-flx="soverix-applications.application-settings-tab.general">
 				<div className={automationStyles.muted} data-flx="soverix-applications.application-settings-tab.description">
 					{applicationText('tabDescription')}
+					{Onboardings.enabled && ` ${applicationText('tabOnboarding')}`}
 				</div>
 				{!settings.available && (
 					<div

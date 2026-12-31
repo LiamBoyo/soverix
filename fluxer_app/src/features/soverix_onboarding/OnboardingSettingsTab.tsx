@@ -2,6 +2,7 @@
 
 import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
+import Applications from '@app/features/soverix_applications/Applications';
 import automationStyles from '@app/features/soverix_automation/Automation.module.css';
 import type {LinkableChannel} from '@app/features/soverix_automation/AutomationText';
 import {OnboardingApi, onboardingErrorText} from '@app/features/soverix_onboarding/OnboardingApi';
@@ -146,6 +147,7 @@ const OnboardingSettingsTab: React.FC<{guildId: string}> = observer(({guildId}) 
 			<div className={automationStyles.section} data-flx="soverix-onboarding.onboarding-settings-tab.general">
 				<div className={automationStyles.muted} data-flx="soverix-onboarding.onboarding-settings-tab.description">
 					{onboardingText('tabDescription')}
+					{Applications.enabled && ` ${onboardingText('tabApplications')}`}
 				</div>
 				<Switch
 					label={onboardingText('enable')}

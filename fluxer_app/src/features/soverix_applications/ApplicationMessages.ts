@@ -281,8 +281,13 @@ const T = {
 	// Settings
 	tabLabel: {en: 'Applications', hu: 'Felvételi'},
 	tabDescription: {
-		en: 'Whoever wants to join answers your questions first, and becomes a member when a reviewer accepts them. It covers every way in: invites, the custom link and discovery.',
-		hu: 'Aki be szeretne lépni, előbb válaszol a kérdéseidre, és akkor lesz tag, ha egy bíráló elfogadja. Minden belépési útra érvényes: meghívóra, egyéni linkre és a felfedezésre is.',
+		en: 'Before joining, with an application. Whoever wants to join answers your questions first, and becomes a member when a reviewer accepts them. It covers every way in: invites, the custom link and discovery.',
+		hu: 'Belépés előtt, jelentkezéssel. Aki be szeretne lépni, előbb válaszol a kérdéseidre, és akkor lesz tag, ha egy bíráló elfogadja. Minden belépési útra érvényes: meghívóra, egyéni linkre és a felfedezésre is.',
+	},
+	// Only while that tab is there
+	tabOnboarding: {
+		en: 'You can set what new members see after joining on the Onboarding tab.',
+		hu: 'Azt, hogy mit látnak az új tagok a belépés után, a Beléptetés fülön állíthatod be.',
 	},
 	enable: {en: 'Joining needs an application', hu: 'Belépés csak jelentkezéssel'},
 	enableHint: {
@@ -311,7 +316,7 @@ const T = {
 	},
 	warn_no_rules: {
 		en: 'There are no rules to accept. You can write them on the Onboarding tab, and the form shows them.',
-		hu: 'Nincs elfogadandó szabályzat. Az Onboarding fülön írhatod meg, és az űrlapon is megjelenik.',
+		hu: 'Nincs elfogadandó szabályzat. A Beléptetés fülön írhatod meg, és az űrlapon is megjelenik.',
 	},
 	previewOffNote: {
 		en: 'Without the preview, applicants see only the introduction, the rules and the questions.',
@@ -324,7 +329,7 @@ const T = {
 	questionsTitle: {en: 'Questions', hu: 'Kérdések'},
 	questionsHint: {
 		en: 'At most {max}. The introduction and the rules of the Onboarding tab come before them. An application that was sent keeps the questions it was sent with.',
-		hu: 'Legfeljebb {max}. Előttük az Onboarding fül bemutatkozása és szabályzata jelenik meg. A már beküldött jelentkezés az akkori kérdésekkel marad meg.',
+		hu: 'Legfeljebb {max}. Előttük a Beléptetés fül bemutatkozása és szabályzata jelenik meg. A már beküldött jelentkezés az akkori kérdésekkel marad meg.',
 	},
 	addQuestion: {en: 'Add a question', hu: 'Kérdés hozzáadása'},
 	questionName: {en: 'Question {number}', hu: '{number}. kérdés'},

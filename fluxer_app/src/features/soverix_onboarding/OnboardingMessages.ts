@@ -71,7 +71,8 @@ const T = {
 	},
 	// Errors
 	errorGeneric: {en: 'Something went wrong. Try again.', hu: 'Valami hiba történt. Próbáld újra!'},
-	errorDisabled: {en: 'The onboarding is turned off right now.', hu: 'Az onboarding most ki van kapcsolva.'},
+	// Members see this one too, so it does not name the feature.
+	errorDisabled: {en: 'This is turned off right now.', hu: 'Ez a rész most ki van kapcsolva.'},
 	errorRulesChanged: {
 		en: 'The rules have just changed. Please read them again.',
 		hu: 'A szabályzat most változott meg. Olvasd el újra!',
@@ -106,12 +107,17 @@ const T = {
 	},
 	errorIncomplete: {en: 'Fill in what is missing first.', hu: 'Előbb töltsd ki, ami hiányzik!'},
 	// Settings
-	tabLabel: {en: 'Onboarding', hu: 'Onboarding'},
+	tabLabel: {en: 'Onboarding', hu: 'Beléptetés'},
 	tabDescription: {
-		en: 'What new members see first, before the home page. People who are members already are not affected.',
-		hu: 'Ezt látják először az új tagok, még a kezdőlap előtt. A mostani tagokat nem érinti.',
+		en: 'After joining, step by step. This is what new members see first, before the home page. People who are members already are not affected.',
+		hu: 'Belépés után, lépésenként. Ezt látják először az új tagok, még a kezdőlap előtt. A mostani tagokat nem érinti.',
 	},
-	enable: {en: 'Turn on the onboarding', hu: 'Onboarding bekapcsolása'},
+	// Only while that tab is there
+	tabApplications: {
+		en: 'You can set who may join on the Applications tab.',
+		hu: 'Azt, hogy ki léphet be, a Felvételi fülön állíthatod be.',
+	},
+	enable: {en: 'Turn on the onboarding', hu: 'Beléptetés bekapcsolása'},
 	enableHint: {
 		en: 'The welcome message of the community waits until the new member is done with it, at most a day after the rules.',
 		hu: 'A közösség üdvözlő üzenete addig vár, amíg az új tag a végére nem ér, de a szabályzat után legfeljebb egy napig.',
@@ -211,15 +217,15 @@ const T = {
 	previewPhone: {en: 'Phone', hu: 'Telefon'},
 	previewStep: {en: 'Step', hu: 'Lépés'},
 	// Audit log
-	audit_on: {en: 'Turned on the onboarding', hu: 'Bekapcsolta az onboardingot'},
-	audit_off: {en: 'Turned off the onboarding', hu: 'Kikapcsolta az onboardingot'},
+	audit_on: {en: 'Turned on the onboarding', hu: 'Bekapcsolta a beléptetést'},
+	audit_off: {en: 'Turned off the onboarding', hu: 'Kikapcsolta a beléptetést'},
 	audit_sections: {
 		en: 'Changed the steps of the onboarding: {sections}',
-		hu: 'Módosította az onboarding lépéseit: {sections}',
+		hu: 'Módosította a beléptetés lépéseit: {sections}',
 	},
 	audit_sections_none: {
 		en: 'Turned off every step of the onboarding',
-		hu: 'Az onboarding minden lépését kikapcsolta',
+		hu: 'A beléptetés minden lépését kikapcsolta',
 	},
 	audit_intro: {en: 'Changed the introduction', hu: 'Módosította a bemutatkozást'},
 	audit_rules: {en: 'Changed the rules', hu: 'Módosította a szabályzatot'},
