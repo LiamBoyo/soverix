@@ -177,7 +177,12 @@
 	contain: layout style paint;
 }
 
+/*
+ * The containing block of what is positioned in a tab, such as the hidden text of character counters. Without it
+ * that text sticks out of the scroller, the card around it can scroll, and opening a picker shifts the page.
+ */
 .desktopScroll {
+	position: relative;
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow-anchor: none;
