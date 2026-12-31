@@ -76,7 +76,7 @@ export class ThreadMemberService {
 		const canViewParent =
 			(targetIsOwner || (withImplicitThreadBits(targetPermissions) & Permissions.VIEW_CHANNEL) !== 0n) &&
 			targetUser !== null;
-		assertThreadAllowed(canAddThreadMember(thread.actor, {canViewParent, isModerator: targetIsModerator}));
+		assertThreadAllowed(canAddThreadMember(thread.actor, {canViewParent, isModerator: targetIsModerator}), auth.member);
 		if (thread.state.locked || (thread.state.isPrivate && !(thread.state.invitable ?? true) && !targetIsModerator)) {
 			thread.enforceMfa(ThreadPermissionFlags.MANAGE_THREADS);
 		}
@@ -101,7 +101,7 @@ export class ThreadMemberService {
 		}
 		const auth = await this.authorizeThread(params.viewer, params.user.id, params.channelId);
 		const {thread} = auth;
-		assertThreadAllowed(canRemoveThreadMember(thread.actor));
+		assertThreadAllowed(canRemoveThreadMember(thread.actor), auth.member);
 		if (!(thread.state.isPrivate && thread.actor.isThreadOwner)) {
 			thread.enforceMfa(ThreadPermissionFlags.MANAGE_THREADS);
 		}

@@ -16,6 +16,7 @@ import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {promptForRules} from '@app/features/soverix_onboarding/OnboardingPrompt';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ThreadCommands from '@app/features/threads/commands/ThreadCommands';
 import {openThread, openThreadFullView} from '@app/features/threads/commands/ThreadNavigation';
@@ -59,6 +60,7 @@ import {useLingui} from '@lingui/react/macro';
 import {ArchiveIcon, ArrowsOutSimpleIcon, LockSimpleIcon, LockSimpleOpenIcon, SignInIcon} from '@phosphor-icons/react';
 
 export function reportThreadActionError(i18n: I18n, error: unknown): void {
+	if (promptForRules(error)) return;
 	ToastCommands.createToast({
 		type: 'error',
 		children: i18n._(D.THREAD_ACTION_FAILED_DESCRIPTOR, {detail: FormUtils.extractErrorMessage(i18n, error)}),

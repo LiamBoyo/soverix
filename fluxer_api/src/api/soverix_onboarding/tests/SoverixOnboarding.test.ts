@@ -294,6 +294,11 @@ describe('Soverix onboarding', () => {
 			await saved({sections: [{type: 'rules', enabled: false}]});
 			await join(member);
 			const own = await sendMessage(harness, member.token, chatId, 'mine');
+			const ownThread = await threadsRequest<{id: string}>(harness, member.token)
+				.post(`/channels/${chatId}/threads`)
+				.body({name: 'own', type: ChannelTypes.PUBLIC_THREAD})
+				.expect(201)
+				.execute();
 			await leaveGuild(harness, member.token, guildId);
 			pass(1000);
 			await saved({sections: [{type: 'rules', enabled: true}]});
@@ -318,6 +323,12 @@ describe('Soverix onboarding', () => {
 						.put(`/channels/${chatId}/messages/${message.id}/reactions/${encodeURIComponent('👍')}/@me`)
 						.body(null)
 						.executeRaw(),
+				'thread without a message': () =>
+					request()
+						.post(`/channels/${chatId}/threads`)
+						.body({name: 'y', type: ChannelTypes.PUBLIC_THREAD})
+						.executeRaw(),
+				'thread name': () => request().patch(`/channels/${ownThread.id}`).body({name: 'renamed'}).executeRaw(),
 				thread: () =>
 					request().post(`/channels/${chatId}/messages/${message.id}/threads`).body({name: 'x'}).executeRaw(),
 				post: () =>
@@ -327,9 +338,13 @@ describe('Soverix onboarding', () => {
 						.executeRaw(),
 			};
 			for (const [name, attempt] of Object.entries(attempts)) {
-				// Upstream decides about threads from the timeout alone, so there the reason is the one of a timeout.
-				const thread = name === 'thread' || name === 'post';
-				expect(await codeOf(attempt()), name).toBe(thread ? 'COMMUNICATION_DISABLED' : 'SOVERIX_RULES_REQUIRED');
+				const {response, text} = await attempt();
+				expect(response.status, name).toBe(403);
+				// Old clients show the message as it is.
+				expect(JSON.parse(text), name).toMatchObject({
+					code: 'SOVERIX_RULES_REQUIRED',
+					message: expect.stringContaining('Accept the rules of this community'),
+				});
 			}
 			const read = await createBuilder(harness, member.token).get(`/channels/${chatId}/messages`).executeRaw();
 			expect(read.response.status).toBe(200);
@@ -338,6 +353,21 @@ describe('Soverix onboarding', () => {
 				const {response, text} = await attempt();
 				expect(response.status, `${name} ${text}`).toBeLessThan(300);
 			}
+		});
+
+		test('leave the reason of a real timeout alone', async () => {
+			await saved({enabled: true, sections: [RULES]});
+			const member = await join();
+			await accept(member);
+			await createBuilder(harness, owner.token)
+				.patch(`/guilds/${guildId}/members/${member.userId}`)
+				.body({communication_disabled_until: new Date(Date.now() + 600_000).toISOString()})
+				.execute();
+			const thread = threadsRequest(harness, member.token)
+				.post(`/channels/${chatId}/threads`)
+				.body({name: 'x', type: ChannelTypes.PUBLIC_THREAD})
+				.executeRaw();
+			expect(await codeOf(thread)).toBe('COMMUNICATION_DISABLED');
 		});
 
 		test('never show the member as timed out', async () => {

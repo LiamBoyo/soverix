@@ -134,7 +134,7 @@ export class ThreadModifyService {
 			flags: data.flags,
 			applied_tags: data.applied_tags,
 		};
-		assertThreadAllowed(threadPatchRequirement(patch, state.flags, thread.actor));
+		assertThreadAllowed(threadPatchRequirement(patch, state.flags, thread.actor), authChannel.member);
 		const appliedTags =
 			data.applied_tags !== undefined
 				? await this.resolvePatchedTags(
@@ -253,7 +253,7 @@ export class ThreadModifyService {
 		const thread = authChannel.thread;
 		const channel = authChannel.channel;
 		if (!thread || channel.guildId === null) throw new UnknownChannelError();
-		assertThreadAllowed(canDeleteThread(thread.actor));
+		assertThreadAllowed(canDeleteThread(thread.actor), authChannel.member);
 		thread.enforceMfa(ThreadPermissionFlags.MANAGE_THREADS);
 		const view = await loadThreadView(this.deps.channelRepository, channel, thread.state, thread.parent);
 		const members = await this.deps.channelRepository.threads.listMembers(channel.id, {limit: MAX_THREAD_MEMBERS});

@@ -19,5 +19,5 @@ export function assertThreadInteractionAllowed(
 		ignoreTimeout && actor.timedOut
 			? {...actor, timedOut: false, permissions: actor.permissions & ~ThreadPermissionFlags.MANAGE_THREADS}
 			: actor;
-	assertThreadAllowed(threadWriteBlock(action, effective));
+	assertThreadAllowed(threadWriteBlock(action, effective), authChannel.member);
 }

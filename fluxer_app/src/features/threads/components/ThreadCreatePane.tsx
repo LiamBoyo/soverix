@@ -15,6 +15,7 @@ import {getParserFlagsForContext} from '@app/features/messaging/utils/markdown/M
 import {parseAndRenderToPlaintext} from '@app/features/messaging/utils/markdown/Plaintext';
 import {formatUploadingAttachmentSummary} from '@app/features/messaging/utils/UploadingAttachmentLabelUtils';
 import {shouldDisableAutofocusOnMobile} from '@app/features/platform/utils/AutofocusUtils';
+import {promptForRules} from '@app/features/soverix_onboarding/OnboardingPrompt';
 import * as ThreadCommands from '@app/features/threads/commands/ThreadCommands';
 import {openThread} from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/ThreadCreatePane.module.css';
@@ -125,6 +126,7 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 				.catch((error) => {
 					if (content && !Drafts.getDraft(draftKey)) DraftCommands.createDraft(accountKey, draftKey, content);
 					CloudUpload.restoreAttachmentsToTextarea(nonce);
+					if (promptForRules(error, parent.guildId)) return;
 					ToastCommands.createToast({
 						type: 'error',
 						children: i18n._(D.THREAD_CREATE_FAILED_DESCRIPTOR, {detail: FormUtils.extractErrorMessage(i18n, error)}),

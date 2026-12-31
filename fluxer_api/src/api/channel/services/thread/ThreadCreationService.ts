@@ -259,7 +259,7 @@ export class ThreadCreationService {
 			throw new InvalidChannelTypeError();
 		}
 		const actor = await this.ctx.parentActor(parentAuth, user.id);
-		assertThreadAllowed(canCreateThread(actor, 'forum_post'));
+		assertThreadAllowed(canCreateThread(actor, 'forum_post'), parentAuth.member);
 		const guildId = parent.guildId;
 		assert(guildId !== null);
 		const config = await this.ctx.channelRepository.threads.getParentConfig(guildId, parent.id);
@@ -420,7 +420,7 @@ export class ThreadCreationService {
 		if (!guild || !TEXT_THREAD_PARENT_CHANNEL_TYPES.has(channel.type)) {
 			throw new InvalidChannelTypeError();
 		}
-		assertThreadAllowed(canCreateThread(await this.ctx.parentActor(parentAuth, user.id), kind));
+		assertThreadAllowed(canCreateThread(await this.ctx.parentActor(parentAuth, user.id), kind), parentAuth.member);
 		return parentAuth;
 	}
 

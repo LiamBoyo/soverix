@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {assertSoverixRulesAccepted} from '@app/api/soverix_onboarding/SoverixOnboardingGate';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {ThreadDenial} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {ThreadArchivedError} from '@fluxer/errors/src/domains/channel/ThreadArchivedError';
@@ -8,6 +9,7 @@ import {UnknownThreadMemberError} from '@fluxer/errors/src/domains/channel/Unkno
 import {MissingAccessError} from '@fluxer/errors/src/domains/core/MissingAccessError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {CommunicationDisabledError} from '@fluxer/errors/src/domains/moderation/CommunicationDisabledError';
+import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 
 function threadDenialError(denial: ThreadDenial): Error {
 	switch (denial) {
@@ -26,6 +28,8 @@ function threadDenialError(denial: ThreadDenial): Error {
 	}
 }
 
-export function assertThreadAllowed(denial: ThreadDenial | null): void {
+/** `member`: whoever acts. Tells somebody who still has to accept the rules of the community apart from a timeout. */
+export function assertThreadAllowed(denial: ThreadDenial | null, member?: GuildMemberResponse | null): void {
+	if (denial === APIErrorCodes.COMMUNICATION_DISABLED) assertSoverixRulesAccepted(member);
 	if (denial !== null) throw threadDenialError(denial);
 }

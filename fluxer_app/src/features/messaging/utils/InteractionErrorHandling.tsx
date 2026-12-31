@@ -5,6 +5,7 @@ import {FeatureTemporarilyDisabledModal} from '@app/features/app/components/aler
 import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
 import type {HttpError} from '@app/features/platform/types/EndpointError';
 import {failureCode, failureMessage} from '@app/features/platform/utils/ResponseInspection';
+import {promptForRules} from '@app/features/soverix_onboarding/OnboardingPrompt';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
@@ -15,7 +16,7 @@ export function handleInteractionAccessError(
 	error: HttpError,
 	{timedOutMessage, dataFlx}: {timedOutMessage: string; dataFlx: string},
 ): boolean {
-	if (promptForAccountTier(error)) return true;
+	if (promptForAccountTier(error) || promptForRules(error)) return true;
 	if (error.status !== 403) return false;
 	switch (failureCode(error)) {
 		case APIErrorCodes.FEATURE_TEMPORARILY_DISABLED:
