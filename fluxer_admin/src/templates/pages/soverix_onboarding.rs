@@ -18,6 +18,8 @@ use maud::{Markup, html};
 use serde::Deserialize;
 
 const TITLE: &str = "Onboarding";
+/// Drawn again after the switch, so the button offers the opposite state.
+const PAGE_ID: &str = "soverix-onboarding";
 
 #[derive(Debug, Deserialize)]
 pub struct OnboardingAdminState {
@@ -43,7 +45,7 @@ pub fn onboarding_page(
     let can_edit = acl::has_permission(auth.acls(), acl::INSTANCE_CONFIG_UPDATE);
     let can_remove = acl::has_permission(auth.acls(), acl::GUILD_UPDATE_SETTINGS);
     let content = html! {
-        div class="space-y-6" {
+        div id=(PAGE_ID) class="space-y-6" {
             (soverix_page_header(config, TITLE, "What new members of a community see first: introduction, rules, role picker and channel tour"))
             @if let Some(settings) = settings {
                 (switch_card(&config.base_path, settings.enabled, can_edit, csrf_token))
@@ -72,7 +74,8 @@ fn switch_card(base_path: &str, enabled: bool, can_edit: bool, csrf_token: &str)
                 "The API follows a change at once. Open clients can take up to five minutes."
             }
             @if can_edit {
-                form method="post" action={(base_path) "/soverix-onboarding/enabled"} {
+                form method="post" action={(base_path) "/soverix-onboarding/enabled"}
+                    data-admin-refresh-on-success={"#" (PAGE_ID)} {
                     (csrf_input(csrf_token))
                     input type="hidden" name="enabled" value=(!enabled);
                     @if enabled { (danger_button("Turn off")) } @else { (submit_button("Turn on")) }
@@ -154,6 +157,7 @@ mod tests {
         let off = render(false, true);
         assert!(off.contains(r#"name="enabled" value="true""#) && off.contains("Turn on"));
         assert!(off.contains(r#"action="/admin/soverix-onboarding/enabled""#));
+        assert!(off.contains(r##"data-admin-refresh-on-success="#soverix-onboarding""##));
         let on = render(true, true);
         assert!(on.contains(r#"name="enabled" value="false""#) && on.contains("Turn off"));
         assert!(!render(true, false).contains("<form"));
