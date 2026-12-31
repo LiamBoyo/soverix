@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Guilds from '@app/features/guild/state/Guilds';
+import {takesApplications} from '@app/features/soverix_applications/ApplicationCommands';
+import {applicationDescriptor} from '@app/features/soverix_applications/ApplicationMessages';
+import Applications from '@app/features/soverix_applications/Applications';
 import AutomationAccess from '@app/features/soverix_automation/AutomationAccess';
 import {automationDescriptor} from '@app/features/soverix_automation/AutomationMessages';
 import GuildTagAccess from '@app/features/soverix_guild_tags/GuildTagAccess';
@@ -19,6 +23,7 @@ import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {
 	BookOpenIcon,
+	ClipboardTextIcon,
 	CompassIcon,
 	GearIcon,
 	HammerIcon,
@@ -123,7 +128,8 @@ export type GuildSettingsTabType =
 	| 'soverix_tag'
 	| 'soverix_automation'
 	| 'soverix_home'
-	| 'soverix_onboarding';
+	| 'soverix_onboarding'
+	| 'soverix_applications';
 export type GuildSettingsTabCategories =
 	| 'guild_settings'
 	| 'expressions'
@@ -180,6 +186,13 @@ const GUILD_SETTINGS_TABS_DESCRIPTORS: Array<GuildSettingsTabDescriptor> = [
 		category: 'guild_settings',
 		label: onboardingDescriptor('tabLabel'),
 		icon: SignpostIcon,
+		permission: Permissions.MANAGE_GUILD,
+	},
+	{
+		type: 'soverix_applications',
+		category: 'guild_settings',
+		label: applicationDescriptor('tabLabel'),
+		icon: ClipboardTextIcon,
 		permission: Permissions.MANAGE_GUILD,
 	},
 	{
@@ -324,6 +337,9 @@ export const getGuildSettingsTabs = (i18n: I18n, guildId: string): Array<GuildSe
 			(tab.type !== 'soverix_tag' || GuildTagAccess.enabled) &&
 			(tab.type !== 'soverix_home' || ServerHomes.enabled) &&
 			(tab.type !== 'soverix_onboarding' || Onboardings.enabled) &&
+			(tab.type !== 'soverix_applications' ||
+				Applications.enabled ||
+				takesApplications(Guilds.getGuild(guildId)?.features)) &&
 			(tab.type !== 'soverix_automation' || AutomationAccess.enabled),
 	).map((tab) => ({
 		...tab,

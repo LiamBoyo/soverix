@@ -34,7 +34,7 @@ interface MemberOption extends ComboboxOption<string | null> {
 }
 
 /** Also finds members whom the client has not loaded yet. */
-function useFoundMembers(guildId: string, query: string, excludedIds: ReadonlySet<string>): Array<GuildMember> {
+export function useFoundMembers(guildId: string, query: string, excludedIds: ReadonlySet<string>): Array<GuildMember> {
 	const [foundIds, setFoundIds] = useState<Array<string>>([]);
 	useEffect(() => {
 		const trimmed = query.trim();

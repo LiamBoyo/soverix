@@ -73,12 +73,12 @@ const MoveButtons: React.FC<MoveButtonsProps> = observer(({name, index, count, d
 	</div>
 ));
 
-interface ItemCardProps extends MoveButtonsProps {
+export interface ItemCardProps extends MoveButtonsProps {
 	onRemove: () => void;
 	children: React.ReactNode;
 }
 
-const ItemCard: React.FC<ItemCardProps> = observer(({onRemove, children, ...moves}) => (
+export const ItemCard: React.FC<ItemCardProps> = observer(({onRemove, children, ...moves}) => (
 	<li className={styles.itemCard} data-flx="soverix-onboarding.item-card.card">
 		<div className={styles.itemHeader} data-flx="soverix-onboarding.item-card.header">
 			<span className={styles.itemName} data-flx="soverix-onboarding.item-card.name">

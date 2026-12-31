@@ -225,3 +225,51 @@ legend.questionLabel {
 	outline: 2px solid var(--brand-primary);
 	outline-offset: 2px;
 }
+
+.review {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	min-width: 0;
+}
+
+.metaList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.125rem 1rem;
+	margin: 0;
+	padding: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	list-style: none;
+}
+
+.note {
+	padding: 0.75rem;
+	border: 1px solid var(--background-modifier-accent);
+	border-inline-start: 0.25rem solid var(--brand-primary);
+	border-radius: 0.5rem;
+	background: var(--background-secondary);
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+}
+
+.noteWarning {
+	border-inline-start-color: #d97706;
+}
+
+.noteError {
+	border-inline-start-color: var(--status-danger);
+}
+
+/* A decision can be far down in the list. */
+.outcome {
+	position: sticky;
+	z-index: 1;
+	inset-block-start: 0.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}

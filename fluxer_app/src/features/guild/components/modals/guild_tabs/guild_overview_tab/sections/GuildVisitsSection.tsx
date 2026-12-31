@@ -5,6 +5,8 @@ import {useGuildFeatureToggle} from '@app/features/guild/hooks/useGuildFeatureTo
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVisitsRollout from '@app/features/guild/state/GuildVisitsRollout';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {takesApplications} from '@app/features/soverix_applications/ApplicationCommands';
+import {applicationText} from '@app/features/soverix_applications/ApplicationMessages';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
@@ -56,7 +58,11 @@ export const GuildVisitsSection = observer(function GuildVisitsSection({
 		>
 			<Switch
 				label={i18n._(LET_PEOPLE_LOOK_AROUND_DESCRIPTOR)}
-				description={i18n._(LET_PEOPLE_LOOK_AROUND_HELP_DESCRIPTOR)}
+				description={
+					takesApplications(guild.features)
+						? `${i18n._(LET_PEOPLE_LOOK_AROUND_HELP_DESCRIPTOR)} ${applicationText('previewWarning')}`
+						: i18n._(LET_PEOPLE_LOOK_AROUND_HELP_DESCRIPTOR)
+				}
 				value={enabled}
 				onChange={setEnabled}
 				disabled={!canManageGuild || saving}

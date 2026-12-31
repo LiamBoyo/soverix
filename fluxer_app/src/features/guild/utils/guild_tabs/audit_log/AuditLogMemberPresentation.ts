@@ -114,6 +114,7 @@ import {
 	roleIdDiff,
 	summaryOnly,
 } from '@app/features/guild/utils/guild_tabs/audit_log/AuditLogValues';
+import {presentSoverixDecision} from '@app/features/soverix_applications/ApplicationsAuditLog';
 import {presentSoverixWarningsReset} from '@app/features/soverix_automation/AutomationAuditLog';
 import {MS_PER_SECOND, SECONDS_PER_DAY} from '@fluxer/date_utils/src/DateConstants';
 import type {GuildAuditLogEntryResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
@@ -602,6 +603,7 @@ export function presentMemberUpdate(entry: GuildAuditLogEntryResponse): AuditLog
 		rolesGroup(entry, subject),
 		timeoutGroup(entry, subject),
 		presentSoverixWarningsReset(entry, subject),
+		presentSoverixDecision(entry, subject),
 		voiceStateGroup(entry, subject, 'mute', SERVER_MUTE_MESSAGES),
 		voiceStateGroup(entry, subject, 'deaf', SERVER_DEAFEN_MESSAGES),
 		profileGroup(entry, subject, AVATAR_GROUP),

@@ -4,15 +4,25 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import {type ApplicationTextKey, applicationText} from '@app/features/soverix_applications/ApplicationMessages';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
-import {SoverixApplicationErrorCodes as Codes} from '@fluxer/constants/src/SoverixApplicationConstants';
+import {
+	SoverixApplicationErrorCodes as Codes,
+	type SoverixApplicationList,
+} from '@fluxer/constants/src/SoverixApplicationConstants';
 import type {
+	SoverixApplicationDecisionBody,
+	SoverixApplicationDecisionResponse,
 	SoverixApplicationForm,
+	SoverixApplicationListResponse,
+	SoverixApplicationSettingsBody,
+	SoverixApplicationSettingsResponse,
 	SoverixApplicationSubmitBody,
 	SoverixOwnApplication,
 	SoverixOwnApplicationsResponse,
 } from '@fluxer/schema/src/domains/guild/SoverixApplicationSchemas';
 
 const OWN = '/users/@me/soverix-applications';
+
+const guildPath = (guildId: string) => `/guilds/${guildId}/soverix-applications`;
 
 /** Where the form is. At least one of them. */
 export interface ApplicationTarget {
@@ -37,6 +47,18 @@ export const ApplicationApi = {
 	dropOffer: async (guildId: string) => {
 		await http.delete(`${OWN}/${guildId}/offer`);
 	},
+	list: async (guildId: string, list: SoverixApplicationList, after: string | null) =>
+		(
+			await http.get<SoverixApplicationListResponse>(guildPath(guildId), {
+				query: {list, ...(after !== null && {after})},
+			})
+		).body,
+	decide: async (guildId: string, userId: string, body: SoverixApplicationDecisionBody) =>
+		(await http.post<SoverixApplicationDecisionResponse>(`${guildPath(guildId)}/${userId}/decision`, {body})).body,
+	settings: async (guildId: string) =>
+		(await http.get<SoverixApplicationSettingsResponse>(`${guildPath(guildId)}/settings`)).body,
+	save: async (guildId: string, body: SoverixApplicationSettingsBody) =>
+		(await http.put<SoverixApplicationSettingsResponse>(`${guildPath(guildId)}/settings`, {body})).body,
 };
 
 const ERROR_TEXT: Readonly<Record<string, ApplicationTextKey>> = {
@@ -61,6 +83,15 @@ const ERROR_TEXT: Readonly<Record<string, ApplicationTextKey>> = {
 	[Codes.UNKNOWN]: 'errorUnknown',
 	[Codes.ALREADY_OPEN]: 'title_open',
 	[Codes.ALREADY_DECIDED]: 'errorDecided',
+	[Codes.APPLICANT_BANNED]: 'errorApplicantBanned',
+	[Codes.APPLICANT_GONE]: 'errorApplicantGone',
+	[Codes.QUESTIONS_EMPTY]: 'q_none',
+	[Codes.OPEN_LEFT]: 'errorOpenLeft',
+	[Codes.SINGLE_COMMUNITY]: 'errorSingle',
+	[Codes.REVIEWER_INVALID]: 'errorReviewer',
+	[Codes.CHANNEL_UNAVAILABLE]: 'errorChannel',
+	[APIErrorCodes.MISSING_PERMISSIONS]: 'errorPermission',
+	[APIErrorCodes.MISSING_ACCESS]: 'errorPermission',
 };
 
 export const applicationErrorText = (error: unknown): string =>

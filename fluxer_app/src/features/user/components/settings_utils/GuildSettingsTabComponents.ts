@@ -12,6 +12,7 @@ import GuildStickersTab from '@app/features/guild/components/modals/guild_tabs/G
 import GuildVanityURLTab from '@app/features/guild/components/modals/guild_tabs/GuildVanityURLTab';
 import GuildWebhooksTab from '@app/features/guild/components/modals/guild_tabs/GuildWebhooksTab';
 import GuildOverviewTab from '@app/features/guild/components/modals/guild_tabs/guild_overview_tab';
+import ApplicationSettingsTab from '@app/features/soverix_applications/ApplicationSettingsTab';
 import AutomationSettingsTab from '@app/features/soverix_automation/AutomationSettingsTab';
 import GuildTagSettingsTab from '@app/features/soverix_guild_tags/GuildTagSettingsTab';
 import OnboardingSettingsTab from '@app/features/soverix_onboarding/OnboardingSettingsTab';
@@ -41,6 +42,7 @@ const GUILD_SETTINGS_TAB_COMPONENTS: Record<GuildSettingsTabType, GuildSettingsT
 	soverix_automation: AutomationSettingsTab,
 	soverix_home: ServerHomeSettingsTab,
 	soverix_onboarding: OnboardingSettingsTab,
+	soverix_applications: ApplicationSettingsTab,
 };
 
 export function getGuildSettingsTabComponent(tabType: GuildSettingsTabType): GuildSettingsTabComponent {

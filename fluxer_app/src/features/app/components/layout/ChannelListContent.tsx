@@ -58,6 +58,9 @@ import Permission from '@app/features/permissions/state/Permission';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {applicationText} from '@app/features/soverix_applications/ApplicationMessages';
+import Applications from '@app/features/soverix_applications/Applications';
+import {openReviewPage} from '@app/features/soverix_applications/ReviewCommands';
 import {openServerHome} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {serverHomeText} from '@app/features/soverix_server_home/ServerHomeMessages';
 import ServerHomes from '@app/features/soverix_server_home/ServerHomes';
@@ -85,7 +88,7 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MAX_CHANNELS_PER_CATEGORY} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {HouseIcon, type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
+import {ClipboardTextIcon, HouseIcon, type Icon, ShieldIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type {MotionValue} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -293,10 +296,13 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 		!isMobile && ((Permission.getGuildPermissions(guild.id) ?? 0n) & MEMBERS_PAGE_PERMISSIONS) !== 0n;
 	const canViewRoles = shouldShowSelfAssignableRolesEntry(guild);
 	const canViewHome = ServerHomes.isShown(guild.id);
+	const waitingApplications = Applications.openCount(guild.id);
+	const canReview = waitingApplications !== null && !guild.visiting;
 	const guildPrefix = `/channels/${guild.id}/`;
 	let selectedChannelInGuildId: string | null = null;
 	let isMembersSelected = false;
 	let isRolesSelected = isMobile && SelfAssignableRoleEditor.openModalGuildId === guild.id;
+	let isReviewSelected = false;
 	let isHomeSelected = isMobile && ServerHomes.openModalGuildId === guild.id;
 	if (location.pathname.startsWith(guildPrefix)) {
 		const tail = location.pathname.slice(guildPrefix.length);
@@ -306,6 +312,8 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 			isMembersSelected = true;
 		} else if (segment === 'roles') {
 			isRolesSelected = isRolesSelected || !isMobile;
+		} else if (segment === 'applications') {
+			isReviewSelected = true;
 		} else if (segment === 'home') {
 			isHomeSelected = isHomeSelected || !isMobile;
 		} else if (segment.length > 0) {
@@ -681,6 +689,21 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									data-flx="app.channel-list-content.guild-page-row--home"
 								/>
 							)}
+							{canReview && (
+								<GuildPageRow
+									icon={ClipboardTextIcon}
+									name={
+										waitingApplications > 0
+											? `${applicationText('navLabel')} (${waitingApplications})`
+											: applicationText('navLabel')
+									}
+									selectedLabel={applicationText('navSelected')}
+									selected={isReviewSelected}
+									onActivate={() => openReviewPage(guild.id)}
+									tabRoute={Routes.guildApplications(guild.id)}
+									data-flx="app.channel-list-content.guild-page-row--applications"
+								/>
+							)}
 							{canViewMembers && (
 								<GuildPageRow
 									icon={UsersIcon}
@@ -703,7 +726,7 @@ export const ChannelListContent = observer(({guild, scrollY, banner}: ChannelLis
 									data-flx="app.channel-list-content.guild-page-row--2"
 								/>
 							)}
-							{(canViewHome || canViewMembers || canViewRoles) && (
+							{(canViewHome || canReview || canViewMembers || canViewRoles) && (
 								<div className={styles.membersSeparator} data-flx="app.channel-list-content.members-separator" />
 							)}
 							<div

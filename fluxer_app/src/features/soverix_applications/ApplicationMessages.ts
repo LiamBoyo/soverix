@@ -182,6 +182,269 @@ const T = {
 		en: 'The community has no more room right now. Try again later.',
 		hu: 'A szerver most megtelt. Próbáld meg később.',
 	},
+
+	// Deciding
+	navLabel: {en: 'Applications', hu: 'Jelentkezések'},
+	navSelected: {en: 'Applications (selected)', hu: 'Jelentkezések (kiválasztva)'},
+	list_open: {en: 'Waiting', hu: 'Elbírálásra vár'},
+	list_accepted: {en: 'Accepted', hu: 'Elfogadva'},
+	list_rejected: {en: 'Not accepted', hu: 'Elutasítva'},
+	empty_open: {en: 'No application is waiting for a decision.', hu: 'Nincs elbírálásra váró jelentkezés.'},
+	empty_accepted: {en: 'There is no accepted application.', hu: 'Nincs elfogadott jelentkezés.'},
+	empty_rejected: {en: 'There is no rejected application.', hu: 'Nincs elutasított jelentkezés.'},
+	reviewPrivacy: {
+		en: 'These answers are private. Do not share them with anybody who cannot open this page.',
+		hu: 'A válaszok bizalmasak. Ne add tovább olyannak, aki ezt az oldalt nem nyithatja meg.',
+	},
+	reviewSince: {
+		en: 'You can see closed applications from {date}, when you became a reviewer.',
+		hu: 'A lezárt jelentkezéseket {date} óta látod, akkor lettél bíráló.',
+	},
+	reviewDenied: {
+		en: 'You cannot read the applications of this community.',
+		hu: 'Ennek a szervernek a jelentkezéseit nem olvashatod.',
+	},
+	loadMore: {en: 'Show more', hu: 'Továbbiak'},
+	reload: {en: 'Reload', hu: 'Frissítés'},
+	deletedUser: {en: 'Deleted account', hu: 'Törölt fiók'},
+	accountSince: {en: 'Account created: {date}', hu: 'Fiók létrehozva: {date}'},
+	attempt: {en: 'Application number {count}', hu: '{count}. jelentkezése'},
+	openUntil: {en: 'Closes by itself: {date}', hu: 'Magától lezárul: {date}'},
+	joinUntil: {en: 'Can join until: {date}', hu: 'Eddig léphet be: {date}'},
+	decidedBy: {en: 'Decided by {name}, {date}', hu: 'Elbírálta: {name}, {date}'},
+	decidedNobody: {en: 'Accepted when applications were turned off, {date}', hu: 'Kikapcsoláskor elfogadva, {date}'},
+	reasonShared: {en: 'The applicant can see it.', hu: 'A jelentkező is látja.'},
+	reasonPrivate: {
+		en: 'The applicant does not see it here, but it is in the export of their data.',
+		hu: 'A jelentkező itt nem látja, de az adatexportjában benne van.',
+	},
+	answersGone: {en: 'The answers have been deleted.', hu: 'A válaszok törlődtek.'},
+	bannedNow: {
+		en: 'They have been banned from this community since. Lift the ban to accept them, or reject the application.',
+		hu: 'Időközben kitiltották erről a szerverről. Az elfogadáshoz oldd fel a kitiltást, vagy utasítsd el a jelentkezést.',
+	},
+	acceptAction: {en: 'Accept', hu: 'Elfogadás'},
+	rejectAction: {en: 'Reject', hu: 'Elutasítás'},
+	banAction: {en: 'Reject and ban', hu: 'Elutasítás és kitiltás'},
+	decideFor: {en: '{action}: {name}', hu: '{action}: {name}'},
+	rejectText: {
+		en: 'They are told that the application was not accepted. They are not told who decided.',
+		hu: 'Értesítést kap arról, hogy a jelentkezését nem fogadták el. Azt nem tudja meg, ki döntött.',
+	},
+	banText: {
+		en: 'The application is rejected, and they are banned from the community, so they cannot apply again.',
+		hu: 'A jelentkezés elutasítva zárul, a jelentkezőt pedig kitiltod a szerverről, így újra sem jelentkezhet.',
+	},
+	reasonLabel: {en: 'Reason (not required)', hu: 'Indok (nem kötelező)'},
+	shareReason: {en: 'Show the reason to the applicant', hu: 'Az indokot a jelentkező is lássa'},
+	shareReasonNote: {
+		en: 'Even when it is off, they get the reason if they ask for their data.',
+		hu: 'Kikapcsolva is megkapja az indokot, ha kikéri az adatait.',
+	},
+	done_joined: {en: '{name} is a member now.', hu: '{name} mostantól tag.'},
+	done_rejected: {en: 'The application of {name} was rejected.', hu: '{name} jelentkezése elutasítva.'},
+	done_banned: {en: '{name} was rejected and banned.', hu: '{name} jelentkezése elutasítva, a jelentkező kitiltva.'},
+	ban_failed: {
+		en: 'The application of {name} was rejected, but the ban did not work. Try it in the settings of the community.',
+		hu: '{name} jelentkezése elutasítva, de a kitiltás nem sikerült. Próbáld meg a szerver beállításaiban.',
+	},
+	join_guild_limit: {
+		en: '{name} was accepted, but is in the maximum number of communities. They were told, and can join as soon as they leave one.',
+		hu: '{name} elfogadva, de elérte a szerverek megengedett számát, ezért még nem tag. Értesítést kapott, és belép, ha máshonnan kilépett.',
+	},
+	join_guild_full: {
+		en: '{name} was accepted, but the community is full. They can join when there is room.',
+		hu: '{name} elfogadva, de a szerver megtelt. Akkor léphet be, ha lesz hely.',
+	},
+	join_account: {
+		en: '{name} was accepted, but cannot join with their account yet. They were told, and can join later.',
+		hu: '{name} elfogadva, de a fiókjával most nem léphet be. Értesítést kapott, később beléphet.',
+	},
+	join_other: {
+		en: '{name} was accepted, but could not be added. They were told, and can join on their own.',
+		hu: '{name} elfogadva, de a beléptetés nem sikerült. Értesítést kapott, és maga is beléphet.',
+	},
+	errorAlready: {
+		en: 'Somebody has already decided about this application, or it was withdrawn. The list is up to date again.',
+		hu: 'Erről a jelentkezésről közben már döntöttek, vagy visszavonták. A lista frissült.',
+	},
+	errorApplicantBanned: {
+		en: 'The applicant has been banned from the community since. Lift the ban first, or reject the application.',
+		hu: 'A jelentkezőt közben kitiltották a szerverről. Előbb oldd fel a kitiltást, vagy utasítsd el a jelentkezést.',
+	},
+	errorApplicantGone: {
+		en: 'The applicant has deleted their account, so they cannot become a member.',
+		hu: 'A jelentkező közben törölte a fiókját, ezért nem lehet tag.',
+	},
+	errorPermission: {en: 'You have no permission for this.', hu: 'Ehhez nincs jogod.'},
+
+	// Settings
+	tabLabel: {en: 'Applications', hu: 'Felvételi'},
+	tabDescription: {
+		en: 'Whoever wants to join answers your questions first, and becomes a member when a reviewer accepts them. It covers every way in: invites, the custom link and discovery.',
+		hu: 'Aki be szeretne lépni, előbb válaszol a kérdéseidre, és akkor lesz tag, ha egy bíráló elfogadja. Minden belépési útra érvényes: meghívóra, egyéni linkre és a felfedezésre is.',
+	},
+	enable: {en: 'Joining needs an application', hu: 'Belépés csak jelentkezéssel'},
+	enableHint: {
+		en: 'Nothing changes for the members you already have. Existing invites lead to the form.',
+		hu: 'A mostani tagokat nem érinti. A meglévő meghívók az űrlapra vezetnek.',
+	},
+	unavailable: {
+		en: 'Applications are turned off on this instance for now. Communities that need one stay closed until then, and nobody can apply.',
+		hu: 'A jelentkezés most az egész szolgáltatáson ki van kapcsolva. A felvételis szerverek addig zárva maradnak, és senki nem tud jelentkezni.',
+	},
+	warn_channel_public: {
+		en: 'Everybody can see the channel where new applications are announced, so everybody learns who applied. Choose a channel that only reviewers see.',
+		hu: 'Az értesítő csatornát mindenki látja, így mindenki megtudja, ki jelentkezett. Válassz olyat, amit csak a bírálók látnak.',
+	},
+	warn_channel_missing: {
+		en: 'The channel for new applications does not exist any more, or no message can be sent there.',
+		hu: 'Az értesítő csatorna már nem létezik, vagy oda nem lehet üzenetet küldeni.',
+	},
+	warn_preview_on: {
+		en: 'The preview of this community is on: anybody with an invite can read the channels that @everyone sees, without an application. You can turn it off under Overview.',
+		hu: 'Az előnézet be van kapcsolva: akinek van meghívója, jelentkezés nélkül is elolvashatja azokat a csatornákat, amelyeket az @everyone lát. Az Áttekintés fülön kapcsolhatod ki.',
+	},
+	warn_auto_join: {
+		en: 'New accounts of this instance are sent to this community, so each of them is asked to apply.',
+		hu: 'Az új fiókokat a szolgáltatás ide irányítja, így mindegyiküknek jelentkeznie kell.',
+	},
+	warn_no_rules: {
+		en: 'There are no rules to accept. You can write them on the Onboarding tab, and the form shows them.',
+		hu: 'Nincs elfogadandó szabályzat. Az Onboarding fülön írhatod meg, és az űrlapon is megjelenik.',
+	},
+	previewOffNote: {
+		en: 'Without the preview, applicants see only the introduction, the rules and the questions.',
+		hu: 'Előnézet nélkül a jelentkező csak a bemutatkozást, a szabályzatot és a kérdéseket látja.',
+	},
+	previewWarning: {
+		en: 'This community takes members by application. With the preview, anybody with an invite can read the open channels without one.',
+		hu: 'Erre a szerverre jelentkezni kell. Előnézettel viszont a meghívóval érkezők jelentkezés nélkül is elolvashatják a nyilvános csatornákat.',
+	},
+	questionsTitle: {en: 'Questions', hu: 'Kérdések'},
+	questionsHint: {
+		en: 'At most {max}. The introduction and the rules of the Onboarding tab come before them. An application that was sent keeps the questions it was sent with.',
+		hu: 'Legfeljebb {max}. Előttük az Onboarding fül bemutatkozása és szabályzata jelenik meg. A már beküldött jelentkezés az akkori kérdésekkel marad meg.',
+	},
+	addQuestion: {en: 'Add a question', hu: 'Kérdés hozzáadása'},
+	questionName: {en: 'Question {number}', hu: '{number}. kérdés'},
+	questionText: {en: 'Question', hu: 'Kérdés'},
+	questionType: {en: 'Answer', hu: 'Válasz'},
+	type_short: {en: 'Short text', hu: 'Rövid szöveg'},
+	type_long: {en: 'Long text', hu: 'Hosszú szöveg'},
+	type_single: {en: 'One choice', hu: 'Egy választás'},
+	type_multiple: {en: 'Several choices', hu: 'Több választás'},
+	questionRequired: {en: 'An answer is required', hu: 'Kötelező válaszolni'},
+	options: {en: 'Options, one in each line', hu: 'Lehetőségek, soronként egy'},
+	questionSensitive: {
+		en: 'This seems to ask for a password or for sensitive data. Only ask for what you need for the decision. Nobody may ask for a password.',
+		hu: 'Ez a kérdés jelszóra vagy érzékeny adatra vonatkozhat. Csak olyat kérdezz, ami a döntéshez kell. Jelszót senki nem kérhet.',
+	},
+	q_text: {en: 'Write the question.', hu: 'Írd be a kérdést.'},
+	q_options: {en: 'Give 2 to 10 different options.', hu: 'Adj meg 2–10 különböző lehetőséget.'},
+	q_option_long: {
+		en: 'An option can have at most {max} characters.',
+		hu: 'Egy lehetőség legfeljebb {max} karakter lehet.',
+	},
+	q_none: {en: 'Add at least one question to turn it on.', hu: 'A bekapcsoláshoz legalább egy kérdés kell.'},
+	fixProblems: {en: 'Something is still missing above.', hu: 'Fent még hiányzik valami.'},
+	reviewersTitle: {en: 'Reviewers', hu: 'Bírálók'},
+	reviewersHint: {
+		en: 'The owner and the administrators can always decide. Everybody you add can read what applicants write, open applications included. Closed ones only from the day they were added.',
+		hu: 'A tulajdonos és az adminisztrátorok mindig dönthetnek. Akit hozzáadsz, elolvashatja a jelentkezők válaszait, a most nyitottakat is. A lezártakat csak a hozzáadása napjától.',
+	},
+	reviewersVisible: {
+		en: 'Applicants see the names of these roles and how many members you chose one by one, but no names of people.',
+		hu: 'A jelentkezők a rangok nevét és a külön kijelölt tagok számát látják, a nevüket nem.',
+	},
+	reviewersLocked: {
+		en: 'Only the owner and the administrators can change the reviewers.',
+		hu: 'A bírálókat csak a tulajdonos és az adminisztrátorok módosíthatják.',
+	},
+	reviewerRoles: {en: 'Roles', hu: 'Rangok'},
+	reviewerMembers: {en: 'Members', hu: 'Tagok'},
+	chooseRole: {en: 'Choose a role', hu: 'Válassz rangot'},
+	chooseMember: {en: 'Search for a member', hu: 'Tag keresése'},
+	unknownRole: {en: 'Deleted role', hu: 'Törölt rang'},
+	moreTitle: {en: 'More', hu: 'További beállítások'},
+	cooldown: {en: 'Applying again after a rejection', hu: 'Újrajelentkezés elutasítás után'},
+	cooldown_0: {en: 'Right away', hu: 'Azonnal'},
+	cooldown_one: {en: 'After 1 day', hu: '1 nap múlva'},
+	cooldown_days: {en: 'After {days} days', hu: '{days} nap múlva'},
+	channel: {en: 'Channel for new applications', hu: 'Értesítő csatorna új jelentkezéskor'},
+	channelHint: {
+		en: 'A message there tells who applied, without the answers.',
+		hu: 'Ide kerül üzenet arról, ki jelentkezett. A válaszok nincsenek benne.',
+	},
+	channelNone: {en: 'No message', hu: 'Nincs értesítés'},
+	openPage: {en: 'Open the applications ({count})', hu: 'Jelentkezések megnyitása ({count})'},
+	save: {en: 'Save', hu: 'Mentés'},
+	reset: {en: 'Undo changes', hu: 'Változtatások elvetése'},
+	saved: {en: 'Saved', hu: 'Elmentve'},
+	leftoversTitle: {en: 'What should happen to the open applications?', hu: 'Mi legyen a nyitott jelentkezésekkel?'},
+	leftoversText: {
+		en: 'Waiting for a decision: {count}. After this, anybody with an invite can join without an application.',
+		hu: 'Elbírálásra vár: {count}. Ezután bárki beléphet meghívóval, jelentkezés nélkül.',
+	},
+	leftover_keep: {en: 'Keep them', hu: 'Maradjanak nyitva'},
+	leftover_keep_desc: {
+		en: 'The reviewers can still decide about them.',
+		hu: 'A bírálók továbbra is dönthetnek róluk.',
+	},
+	leftover_accept: {en: 'Accept all of them', hu: 'Mindet fogadjuk el'},
+	leftover_accept_desc: {en: 'Everybody who applied becomes a member.', hu: 'Minden jelentkező tag lesz.'},
+	leftover_close: {en: 'Close them', hu: 'Zárjuk le mindet'},
+	leftover_close_desc: {
+		en: 'The answers are deleted, and the applicants are told.',
+		hu: 'A válaszok törlődnek, a jelentkezők értesítést kapnak.',
+	},
+	turnOff: {en: 'Turn off', hu: 'Kikapcsolás'},
+	errorReviewer: {
+		en: 'One of the reviewers is not a member any more, or the role does not exist. Remove them and save again.',
+		hu: 'Az egyik bíráló már nem tag, vagy a rang nem létezik. Vedd ki, és mentsd újra.',
+	},
+	errorChannel: {
+		en: 'No message can be sent to this channel. Choose another one.',
+		hu: 'Ebbe a csatornába nem lehet értesítést küldeni. Válassz másikat.',
+	},
+	errorSingle: {
+		en: 'Every account of this instance joins this community, so it cannot ask for an application.',
+		hu: 'Ennek a szervernek a szolgáltatás minden fiókja tagja, ezért itt nem kérhető jelentkezés.',
+	},
+	errorOpenLeft: {
+		en: 'A new application came in the meantime. Decide what happens to the open ones, and save again.',
+		hu: 'Közben új jelentkezés érkezett. Válaszd ki, mi legyen a nyitottakkal, és mentsd újra.',
+	},
+
+	// Audit log
+	audit_on: {en: 'Joining needs an application from now on', hu: 'Mostantól csak jelentkezéssel lehet belépni'},
+	audit_off: {en: 'Joining needs no application any more', hu: 'Már nem kell jelentkezés a belépéshez'},
+	audit_questions: {en: 'Changed the questions of the application', hu: 'Módosította a jelentkezés kérdéseit'},
+	audit_reviewers: {en: 'Changed the reviewers of the applications', hu: 'Módosította a jelentkezések bírálóit'},
+	audit_cooldown: {
+		en: 'Applying again after a rejection: {days} days',
+		hu: 'Újrajelentkezés elutasítás után: {days} nap',
+	},
+	audit_channel: {
+		en: 'New applications are announced in {channel}',
+		hu: 'Új jelentkezések értesítő csatornája: {channel}',
+	},
+	audit_channel_none: {
+		en: 'New applications are not announced any more',
+		hu: 'Új jelentkezésről már nem megy értesítés',
+	},
+	audit_leftovers_keep: {en: 'Kept the open applications', hu: 'A nyitott jelentkezéseket megtartotta'},
+	audit_leftovers_accept: {en: 'Accepted every open application', hu: 'Minden nyitott jelentkezést elfogadott'},
+	audit_leftovers_close: {en: 'Closed every open application', hu: 'Minden nyitott jelentkezést lezárt'},
+	audit_accept: {en: '{actor} accepted the application of {target}', hu: '{actor} elfogadta {target} jelentkezését'},
+	audit_reject: {en: '{actor} rejected the application of {target}', hu: '{actor} elutasította {target} jelentkezését'},
+	audit_ban: {
+		en: '{actor} rejected the application of {target} and banned them',
+		hu: '{actor} elutasította {target} jelentkezését, és kitiltotta',
+	},
+	audit_accept_row: {en: 'The application was accepted', hu: 'A jelentkezés elfogadva'},
+	audit_reject_row: {en: 'The application was rejected', hu: 'A jelentkezés elutasítva'},
+	audit_ban_row: {en: 'The application was rejected, with a ban', hu: 'A jelentkezés elutasítva, kitiltással'},
 } as const;
 
 export type ApplicationTextKey = keyof typeof T;
