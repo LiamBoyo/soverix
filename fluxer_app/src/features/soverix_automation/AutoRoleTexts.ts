@@ -36,6 +36,18 @@ export const AUTO_ROLE_TEXTS = {
 		en: 'Members pick this role themselves on the Roles page. There is no time limit: the turn of a member stays as long as they are in the community. Dropping this role later does not take the automatic role away.',
 		hu: 'Ezt a rangot a tagok maguk veszik fel a Szerepkörök oldalon. Nincs határidő: a tag addig jogosult marad, amíg a közösségben van. Ha később leveszi ezt a rangot, az automatikus rang megmarad.',
 	},
+	rolesAcceptRules: {
+		en: 'Needs the accepted rules of the onboarding',
+		hu: 'Kell hozzá az onboarding szabályzatának elfogadása',
+	},
+	rolesAcceptRulesNote: {
+		en: 'New members get the role when they have accepted the rules in the onboarding. Members from before the rules do not have to.',
+		hu: 'Az új tagok akkor kapják meg a rangot, ha az onboardingban elfogadták a szabályzatot. Aki a szabályzat bekapcsolása előtt lépett be, annak nem kell elfogadnia.',
+	},
+	rolesAcceptRulesMissing: {
+		en: 'The onboarding has no rules turned on right now, so nobody gets the automatic role. Turn them on, or turn this condition off.',
+		hu: 'Az onboardingban most nincs bekapcsolt szabályzat, ezért senki nem kapja meg az automatikus rangot. Kapcsold be, vagy vedd ki ezt a feltételt!',
+	},
 	rolesAcceptOff: {
 		en: 'This condition cannot be chosen, because self-assignable roles are turned off on this instance. An administrator of the instance can turn them on.',
 		hu: 'Ez a feltétel most nem választható, mert az önállóan választható szerepkörök ezen a példányon ki vannak kapcsolva. A példány adminisztrátora tudja bekapcsolni.',
@@ -113,6 +125,14 @@ export const AUTO_ROLE_TEXTS = {
 	audit_roles_accept: {
 		en: 'The automatic role needs {role} first',
 		hu: 'Az automatikus ranghoz előbb ez a rang kell: {role}',
+	},
+	audit_roles_rules_on: {
+		en: 'The automatic role needs the accepted rules of the onboarding',
+		hu: 'Az automatikus ranghoz el kell fogadni az onboarding szabályzatát',
+	},
+	audit_roles_rules_off: {
+		en: 'The automatic role does not need the rules of the onboarding any more',
+		hu: 'Az automatikus ranghoz már nem kell elfogadni az onboarding szabályzatát',
 	},
 	audit_roles_accept_none: {
 		en: 'The automatic role does not need accepted rules any more',

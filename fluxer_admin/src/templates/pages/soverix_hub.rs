@@ -28,7 +28,7 @@ pub struct Feature {
     pub required_acls: &'static [&'static str],
 }
 
-pub const FEATURES: [Feature; 6] = [
+pub const FEATURES: [Feature; 7] = [
     Feature {
         title: "What's New",
         description: "The window that tells users what changed: entries in English and Hungarian, drafts, schedule and cover images.",
@@ -41,6 +41,13 @@ pub const FEATURES: [Feature; 6] = [
         description: "Welcome and goodbye messages, automatic roles, a word filter, a message protection and a case log that communities turn on in their settings.",
         path: "/soverix-automation",
         api_path: "/admin/soverix/automation",
+        required_acls: &[acl::INSTANCE_CONFIG_VIEW],
+    },
+    Feature {
+        title: "Onboarding",
+        description: "What new members go through: introduction, rules they have to accept, role picker and channel tour.",
+        path: "/soverix-onboarding",
+        api_path: "/admin/soverix/onboarding",
         required_acls: &[acl::INSTANCE_CONFIG_VIEW],
     },
     Feature {

@@ -105,6 +105,7 @@ import {
 	textPlaceholder,
 } from '@app/features/guild/utils/guild_tabs/audit_log/AuditLogValues';
 import {presentSoverixAutomation} from '@app/features/soverix_automation/AutomationAuditLog';
+import {presentSoverixOnboarding} from '@app/features/soverix_onboarding/OnboardingAuditLog';
 import {presentSoverixServerHome} from '@app/features/soverix_server_home/ServerHomeAuditLog';
 import {
 	ContentWarningLevel,
@@ -653,6 +654,7 @@ export function presentGuildUpdate(entry: GuildAuditLogEntryResponse): AuditLogD
 		presentVanityUrl(entry, actor),
 		...presentSoverixAutomation(entry),
 		...presentSoverixServerHome(entry),
+		...presentSoverixOnboarding(entry),
 	].filter((change): change is GuildChange => change !== null);
 	const onlySummary = changes.length === 1 ? changes[0].summary : null;
 	if (onlySummary !== null) return {summary: onlySummary, rows: [], blocks: []};

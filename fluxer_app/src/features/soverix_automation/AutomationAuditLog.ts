@@ -69,6 +69,10 @@ function addAutoRoleRows(entry: GuildAuditLogEntryResponse, add: AddRow): void {
 	else if (delay !== null) {
 		add(ROLES.delay_minutes, 'neutral', 'audit_roles_delay', {length: {kind: 'text', value: durationText(delay)}});
 	}
+	const rules = readBoolean(readChange(entry, ROLES.accept_rules)?.newValue);
+	if (rules !== null) {
+		add(ROLES.accept_rules, rules ? 'add' : 'remove', rules ? 'audit_roles_rules_on' : 'audit_roles_rules_off');
+	}
 	const accept = readChange(entry, ROLES.accept_role_id);
 	if (accept) {
 		const id = readSnowflake(accept.newValue);

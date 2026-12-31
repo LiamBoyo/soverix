@@ -14,6 +14,7 @@ import {autoRoleSummary} from '@app/features/soverix_automation/AutoRoleSummary'
 import type {AutoRoleState} from '@app/features/soverix_automation/UseAutoRole';
 import {WordFilterLength} from '@app/features/soverix_automation/WordFilterLength';
 import {WordFilterChips} from '@app/features/soverix_automation/WordFilterList';
+import Onboardings from '@app/features/soverix_onboarding/Onboardings';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -113,7 +114,7 @@ export const AutoRoleEditor: React.FC<AutoRoleEditorProps> = observer(({guildId,
 					{autoRoleSummary({
 						roleNames: draft.role_ids.map(nameOf),
 						delayMinutes: draft.delay_minutes,
-						needsAcceptance: accept !== null,
+						needsAcceptance: accept !== null || draft.accept_rules,
 					})}
 				</div>
 			</div>
@@ -153,6 +154,21 @@ export const AutoRoleEditor: React.FC<AutoRoleEditorProps> = observer(({guildId,
 					onChange={(minutes) => change({delay_minutes: minutes})}
 					data-flx="soverix-automation.auto-role-editor.delay-length"
 				/>
+			)}
+			{(Onboardings.enabled || draft.accept_rules) && (
+				<Switch
+					label={automationText('rolesAcceptRules')}
+					description={automationText('rolesAcceptRulesNote')}
+					value={draft.accept_rules}
+					onChange={(on) => change({accept_rules: on})}
+					disabled={locked}
+					data-flx="soverix-automation.auto-role-editor.accept-rules"
+				/>
+			)}
+			{draft.accept_rules && !saved.rules_available && (
+				<div className={styles.notice} role="status" data-flx="soverix-automation.auto-role-editor.rules-missing">
+					{automationText('rolesAcceptRulesMissing')}
+				</div>
 			)}
 			<Combobox<string | null>
 				label={automationText('rolesAccept')}

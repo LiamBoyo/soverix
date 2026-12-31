@@ -68,33 +68,35 @@ const PhoneCrop: React.FC = observer(() => (
 	</div>
 ));
 
-interface ServerHomeCoverEditorProps {
-	guildId: string;
-	hasCover: boolean;
+interface BannerEditorProps {
+	/** What the image is for. */
+	hint: string;
+	hasImage: boolean;
 	disabled: boolean;
-	onChanged: (settings: SoverixHomeSettingsResponse) => void;
+	upload: (dataUrl: string) => Promise<void>;
+	remove: () => Promise<void>;
+	errorText: (error: unknown) => string;
 }
 
-/** Uploads and removes the image of the page. Unlike the rest of the settings, this does not wait for saving. */
-export const ServerHomeCoverEditor: React.FC<ServerHomeCoverEditorProps> = observer(
-	({guildId, hasCover, disabled, onChanged}) => {
+/** Uploads and removes a 4:1 image of a community. Unlike the rest of the settings, this does not wait for saving. */
+export const BannerEditor: React.FC<BannerEditorProps> = observer(
+	({hint, hasImage, disabled, upload: uploadImage, remove, errorText}) => {
 		useLingui();
 		const [busy, setBusy] = useState(false);
 		const [error, setError] = useState<string | null>(null);
-		const run = async (done: 'coverUploaded' | 'coverRemoved', request: () => Promise<SoverixHomeSettingsResponse>) => {
+		const run = async (done: 'coverUploaded' | 'coverRemoved', request: () => Promise<void>) => {
 			setBusy(true);
 			setError(null);
 			try {
-				onChanged(await request());
+				await request();
 				ToastCommands.createToast({type: 'success', children: serverHomeText(done)});
 			} catch (failure) {
-				setError(serverHomeErrorText(failure));
+				setError(errorText(failure));
 			} finally {
 				setBusy(false);
 			}
 		};
-		const upload = (image: Blob) =>
-			run('coverUploaded', async () => ServerHomeApi.uploadCover(guildId, await readBlobAsDataUrl(image)));
+		const upload = (image: Blob) => run('coverUploaded', async () => uploadImage(await readBlobAsDataUrl(image)));
 		const openCrop = async (file: File) => {
 			const {format, animated} = await inspectImageFile(file);
 			const animatedAvif = animated && format === 'avif';
@@ -147,7 +149,7 @@ export const ServerHomeCoverEditor: React.FC<ServerHomeCoverEditorProps> = obser
 		return (
 			<div className={styles.coverEditor} data-flx="soverix-server-home.server-home-cover-editor.editor">
 				<p className={styles.muted} data-flx="soverix-server-home.server-home-cover-editor.hint">
-					{serverHomeText('coverHint')}{' '}
+					{hint}{' '}
 					{serverHomeText('coverSize', {
 						size: `${SOVERIX_HOME_COVER_WIDTH} × ${SOVERIX_HOME_COVER_HEIGHT}`,
 						minWidth: SOVERIX_HOME_COVER_MIN_WIDTH,
@@ -165,14 +167,14 @@ export const ServerHomeCoverEditor: React.FC<ServerHomeCoverEditorProps> = obser
 						submitting={busy}
 						data-flx="soverix-server-home.server-home-cover-editor.upload"
 					>
-						{serverHomeText(hasCover ? 'coverReplace' : 'coverUpload')}
+						{serverHomeText(hasImage ? 'coverReplace' : 'coverUpload')}
 					</Button>
-					{hasCover && (
+					{hasImage && (
 						<Button
 							variant="secondary"
 							small
 							fitContent
-							onClick={() => void run('coverRemoved', () => ServerHomeApi.removeCover(guildId))}
+							onClick={() => void run('coverRemoved', remove)}
 							disabled={disabled || busy}
 							data-flx="soverix-server-home.server-home-cover-editor.remove"
 						>
@@ -192,4 +194,28 @@ export const ServerHomeCoverEditor: React.FC<ServerHomeCoverEditorProps> = obser
 			</div>
 		);
 	},
+);
+
+interface ServerHomeCoverEditorProps {
+	guildId: string;
+	hasCover: boolean;
+	disabled: boolean;
+	onChanged: (settings: SoverixHomeSettingsResponse) => void;
+}
+
+export const ServerHomeCoverEditor: React.FC<ServerHomeCoverEditorProps> = ({
+	guildId,
+	hasCover,
+	disabled,
+	onChanged,
+}) => (
+	<BannerEditor
+		hint={serverHomeText('coverHint')}
+		hasImage={hasCover}
+		disabled={disabled}
+		upload={async (dataUrl) => onChanged(await ServerHomeApi.uploadCover(guildId, dataUrl))}
+		remove={async () => onChanged(await ServerHomeApi.removeCover(guildId))}
+		errorText={serverHomeErrorText}
+		data-flx="soverix-server-home.server-home-cover-editor.banner-editor"
+	/>
 );

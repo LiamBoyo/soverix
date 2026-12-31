@@ -18,11 +18,12 @@ export interface AutoRoleState {
 	save: () => Promise<void>;
 }
 
-const toBody = ({enabled, role_ids, delay_minutes, accept_role_id}: SoverixAutoRoleSettings) => ({
+const toBody = ({enabled, role_ids, delay_minutes, accept_role_id, accept_rules}: SoverixAutoRoleSettings) => ({
 	enabled,
 	role_ids: [...role_ids].sort(),
 	delay_minutes,
 	accept_role_id,
+	accept_rules,
 });
 
 /** The settings tab holds this, like UseWordFilter. */

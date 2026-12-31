@@ -42,6 +42,7 @@ pub mod soverix_guild_tags;
 pub mod soverix_hub;
 pub mod soverix_levels;
 pub mod soverix_news;
+pub mod soverix_onboarding;
 pub mod soverix_server_home;
 pub mod soverix_typing_styles;
 pub mod system_dm;
