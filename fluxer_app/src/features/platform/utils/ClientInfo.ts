@@ -7,6 +7,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getFluxerDebugObject} from '@app/features/platform/utils/FluxerDebugGlobal';
 import {getElectronAPI, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import type {DesktopInfo} from '@app/types/electron.d';
+import {formatSoverixTag, parseSoverixVersion} from '@fluxer/constants/src/SoverixNewsConstants';
 import {
 	ARCHITECTURE_PATTERNS,
 	formatDesktopOsName,
@@ -259,9 +260,18 @@ function formatTranslationDomGuardFires(): string {
 	return `Translation guard ${fires} (${guard.lastPath ?? 'unknown'})`;
 }
 
+/**
+ * Soverix: the release tag of the running client. The desktop modules need a three-part version (2027.101.1),
+ * people see the same tag as on the web (20270101.1).
+ */
+export function getBuildVersionLabel(): string {
+	const version = parseSoverixVersion(Config.BUILD_VERSION);
+	return version ? formatSoverixTag(version) : Config.BUILD_VERSION || 'dev';
+}
+
 export function formatClientBuildInfo(info: ClientInfo, options: {unknownLabel?: string} = {}): string {
 	const releaseChannel = formatReleaseChannelLabel(Config.RELEASE_CHANNEL);
-	const buildVersion = Config.BUILD_VERSION || 'dev';
+	const buildVersion = getBuildVersionLabel();
 	const browserName = info.browserName || options.unknownLabel || '';
 	const browserVersion = info.browserVersion || '';
 	const browserInfo = `${browserName} ${browserVersion}`.trim();

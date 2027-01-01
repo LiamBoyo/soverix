@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/app/components/dialogs/components/ClientInfo.module.css';
-import Config from '@app/features/app/config/Config';
 import {UNKNOWN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import {formatClientBuildInfo, getClientInfo, getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
+import {
+	formatClientBuildInfo,
+	getBuildVersionLabel,
+	getClientInfo,
+	getClientInfoSync,
+} from '@app/features/platform/utils/ClientInfo';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -48,7 +52,7 @@ export const ClientInfo = observer(() => {
 		return `${parts.join(' ')}${archSuffix}`.trim();
 	};
 	const osDescription = buildOsDescription();
-	const buildVersion = Config.BUILD_VERSION || 'dev';
+	const buildVersion = getBuildVersionLabel();
 	// Soverix: the desktop shell rarely changes, so show the version of the client that really runs.
 	// The shell version is part of the copied build info.
 	const buildLabel = `Soverix ${isDesktopApp ? 'Desktop' : 'Web'} ${buildVersion}`;
