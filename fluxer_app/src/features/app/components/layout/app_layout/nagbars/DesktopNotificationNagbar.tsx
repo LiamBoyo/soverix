@@ -11,6 +11,8 @@ import {ENABLE_NOTIFICATIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMe
 import {usePushSubscriptions} from '@app/features/notification/hooks/usePushSubscriptions';
 import * as NotificationUtils from '@app/features/notification/utils/NotificationUtils';
 import * as PushSubscriptionService from '@app/features/platform/push/PushSubscriptionService';
+import HomeScreenHint from '@app/features/soverix_mobile_web/HomeScreenHint';
+import {HomeScreenHintNagbar} from '@app/features/soverix_mobile_web/HomeScreenHintNagbar';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as NagbarCommands from '@app/features/ui/commands/NagbarCommands';
@@ -53,7 +55,7 @@ const ENABLE_DESKTOP_NOTIFICATIONS_MESSAGE_DESCRIPTOR = msg({
 	message: 'Enable desktop notifications to stay updated on new messages.',
 	comment: 'Nagbar body shown in desktop/web contexts when notification permission is not yet enabled.',
 });
-export const DesktopNotificationNagbar = observer(({isMobile}: {isMobile: boolean}) => {
+const EnableNotificationsNagbar = observer(({isMobile}: {isMobile: boolean}) => {
 	const {i18n} = useLingui();
 	const isPwaMobile = isPwaOnMobileOrTablet();
 	const {refresh} = usePushSubscriptions(isPwaMobile);
@@ -154,3 +156,17 @@ export const DesktopNotificationNagbar = observer(({isMobile}: {isMobile: boolea
 		</Nagbar>
 	);
 });
+
+export const DesktopNotificationNagbar = observer(({isMobile}: {isMobile: boolean}) =>
+	HomeScreenHint.applies ? (
+		<HomeScreenHintNagbar
+			isMobile={isMobile}
+			data-flx="app.app-layout.nagbars.desktop-notification-nagbar.home-screen-hint"
+		/>
+	) : (
+		<EnableNotificationsNagbar
+			isMobile={isMobile}
+			data-flx="app.app-layout.nagbars.desktop-notification-nagbar.enable-notifications"
+		/>
+	),
+);

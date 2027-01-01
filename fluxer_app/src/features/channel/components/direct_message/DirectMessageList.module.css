@@ -97,6 +97,7 @@
 
 .mobileContainer {
 	position: relative;
+	container: dm-list-mobile / inline-size;
 	display: grid;
 	grid-template-rows: auto 1fr;
 	height: 100%;
@@ -108,6 +109,7 @@
 
 .mobileHeader {
 	display: flex;
+	gap: 0.5rem;
 	min-height: var(--dm-sidebar-mobile-header-height);
 	flex-shrink: 0;
 	align-items: center;
@@ -120,6 +122,10 @@
 }
 
 .mobileHeaderTitle {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-weight: 600;
 	font-size: 1.125rem;
 	line-height: 1.75rem;
@@ -128,14 +134,16 @@
 
 .mobileHeaderActions {
 	display: flex;
+	flex-shrink: 0;
 	align-items: center;
 	gap: 0.5rem;
 }
 
 .mobileHeaderButton {
 	display: flex;
-	height: 2rem;
-	width: 2rem;
+	flex-shrink: 0;
+	height: 2.5rem;
+	width: 2.5rem;
 	align-items: center;
 	justify-content: center;
 	border-radius: var(--radius-full);
@@ -153,6 +161,9 @@
 .mobileAddFriendButton {
 	position: relative;
 	display: flex;
+	height: 2.5rem;
+	justify-content: center;
+	white-space: nowrap;
 	align-items: center;
 	gap: 0.5rem;
 	border-radius: var(--radius-full);
@@ -172,6 +183,23 @@
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
 	.mobileAddFriendButton:hover {
 	background-color: color-mix(in srgb, var(--guild-list-foreground) 90%, white);
+}
+
+/* On a phone the label has no room next to the title: in Hungarian it broke into two lines. */
+@container dm-list-mobile (max-width: 24rem) {
+	.mobileAddFriendButton {
+		width: 2.5rem;
+		padding-inline: 0;
+	}
+
+	/* Still read out by screen readers. */
+	.mobileAddFriendLabel {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 }
 
 .mobileAddFriendBadge {

@@ -36,6 +36,7 @@ import {Redirect} from '@app/features/platform/components/router/RouterTypes';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {openApplication} from '@app/features/soverix_applications/ApplicationCommands';
 import {LeaderboardPage} from '@app/features/soverix_levels/LeaderboardPage';
+import {openServerHome} from '@app/features/soverix_server_home/ServerHomeCommands';
 import {SocialPage} from '@app/features/soverix_social/components/SocialPage';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -429,6 +430,13 @@ const guildHomeRoute = createRoute({
 	getParentRoute: () => channelsRoute,
 	id: 'guildHome',
 	path: '/channels/:guildId/home',
+	onEnter: whenAuthenticated((ctx) => {
+		if (!MobileLayout.enabled) return undefined;
+		const {guildId} = ctx.params;
+		// A phone shows the channel list here, never the page. It opens over the list, once the address has changed.
+		setTimeout(() => openServerHome(guildId), 0);
+		return new Redirect(Routes.guildChannel(guildId));
+	}),
 	preload: ServerHomePage.preload,
 	component: () => {
 		const {guildId} = useParams() as {guildId: string};

@@ -395,7 +395,7 @@ export const DMList = observer(() => {
 										className={styles.iconSize4}
 										data-flx="channel.direct-message.dm-list.icon-size4"
 									/>
-									<span data-flx="channel.direct-message.dm-list.span">
+									<span className={styles.mobileAddFriendLabel} data-flx="channel.direct-message.dm-list.span">
 										<Trans>Add friends</Trans>
 									</span>
 									{pendingCount > 0 && (

@@ -31,6 +31,7 @@ import {
 	getStoreOwnedSubscription,
 	shouldShowPremiumFeatures,
 } from '@app/features/premium/utils/PremiumUtils';
+import HomeScreenHint from '@app/features/soverix_mobile_web/HomeScreenHint';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import ThemeSettingsState from '@app/features/theme_settings/state/ThemeSettingsState';
 import Nagbar from '@app/features/ui/state/Nagbar';
@@ -125,6 +126,7 @@ export const useNagbarConditions = (): NagbarConditions => {
 					sessionId: voiceConnectionContext.connectionId,
 				});
 	const shouldShowDesktopNotification = (() => {
+		if (HomeScreenHint.applies) return !HomeScreenHint.dismissed;
 		if (isDesktop() || !NotificationUtils.hasNotification()) return false;
 		if (typeof Notification !== 'undefined') {
 			if (Notification.permission === 'granted') return false;
@@ -203,12 +205,8 @@ export const useNagbarConditions = (): NagbarConditions => {
 		if (nagbarState.forceDesktopDownload) return true;
 		return isDesktopBrowser && syncedDismissalsLoaded && !nagbarState.desktopDownloadDismissed;
 	})();
-	const canShowMobileApp = (() => {
-		if (nagbarState.forceHideMobileApp) return false;
-		if (nagbarState.forceMobileApp) return true;
-		if (hasBrokenElectronNativeContext) return false;
-		return syncedDismissalsLoaded && !nagbarState.mobileAppDismissed;
-	})();
+	// Soverix: this banner is about the app of Fluxer, in the stores. It can come back with our own app.
+	const canShowMobileApp = false;
 	const canShowVisionaryMfa = (() => {
 		if (isSelfHosted) return false;
 		if (nagbarState.forceHideVisionaryMfa) return false;
