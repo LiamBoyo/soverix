@@ -46,6 +46,7 @@ declare global {
 		readonly DEV: boolean;
 		readonly PROD: boolean;
 		readonly BUILD_VERSION?: string;
+		readonly SOURCE_SHA?: string;
 		readonly BUILD_CHANNEL?: 'stable' | 'canary' | 'development';
 	}
 	interface ImportMetaHot {

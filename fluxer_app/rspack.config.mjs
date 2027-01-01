@@ -591,6 +591,15 @@ function resolveBuildChannel() {
 	throw new Error(`BUILD_CHANNEL must be stable, canary, or development, received ${JSON.stringify(value)}`);
 }
 
+/** Soverix: the commit the "Source code" link opens. Empty in a local build. */
+function resolveSourceSha() {
+	const value = envString('SOURCE_SHA', '').trim();
+	if (value && !/^[0-9a-f]{40}$/.test(value)) {
+		throw new Error(`SOURCE_SHA must be a full commit hash, received ${JSON.stringify(value)}`);
+	}
+	return value;
+}
+
 function resolveBuildInfo() {
 	rejectRenamedBuildEnv();
 	return {
@@ -1022,6 +1031,7 @@ export default () => {
 				'import.meta.env.PROD': JSON.stringify(isProduction),
 				'import.meta.env.MODE': JSON.stringify(mode),
 				'import.meta.env.BUILD_VERSION': JSON.stringify(buildInfo.version),
+				'import.meta.env.SOURCE_SHA': JSON.stringify(resolveSourceSha()),
 				'import.meta.env.BUILD_CHANNEL': JSON.stringify(buildInfo.channel),
 				FLUXER_VOICE_CLIENT_ENABLED: JSON.stringify(true),
 			}),

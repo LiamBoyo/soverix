@@ -6,6 +6,7 @@ import styles from '@app/features/auth/flow/AuthFooter.module.css';
 import {authInstanceHost} from '@app/features/auth/flow/AuthInstanceHost';
 import {getRegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
+import {SOVERIX_SOURCE_URL, sourceCodeText} from '@app/features/soverix_source/SourceCode';
 import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
@@ -160,6 +161,9 @@ export const AuthFooter = observer(function AuthFooter({
 						{i18n._(TERMS_LINK_DESCRIPTOR)}
 					</ExternalLink>
 				)}
+				<ExternalLink href={SOVERIX_SOURCE_URL} className={styles.link} data-flx="auth.flow.auth-footer.source">
+					{sourceCodeText('label')}
+				</ExternalLink>
 			</nav>
 		</flx-auth-footer>
 	);
