@@ -287,7 +287,7 @@ export const SocialPage = observer(() => {
 					title={i18n._(S.backToFeed)}
 					data-flx="soverix-social.social-page.icon-button.back"
 				>
-					<ArrowLeftIcon data-flx="soverix-social.social-page.arrow-left-icon" />
+					<ArrowLeftIcon size="1em" data-flx="soverix-social.social-page.arrow-left-icon" />
 				</button>
 			)}
 			<span className={listStyles.title} data-flx="soverix-social.social-page.title">
@@ -302,7 +302,7 @@ export const SocialPage = observer(() => {
 					title={i18n._(S.adminTitle)}
 					data-flx="soverix-social.social-page.icon-button.admin"
 				>
-					<ShieldCheckIcon data-flx="soverix-social.social-page.shield-check-icon" />
+					<ShieldCheckIcon size="1em" data-flx="soverix-social.social-page.shield-check-icon" />
 				</button>
 			)}
 			{access === 'enabled' && view.kind !== 'admin' && (
@@ -314,7 +314,7 @@ export const SocialPage = observer(() => {
 					title={i18n._(S.refresh)}
 					data-flx="soverix-social.social-page.icon-button.refresh"
 				>
-					<ArrowClockwiseIcon data-flx="soverix-social.social-page.arrow-clockwise-icon" />
+					<ArrowClockwiseIcon size="1em" data-flx="soverix-social.social-page.arrow-clockwise-icon" />
 				</button>
 			)}
 		</div>

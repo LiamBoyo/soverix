@@ -133,7 +133,7 @@ export const SocialComposer = observer(() => {
 					title={i18n._(withPoll ? S.composerRemovePoll : S.composerAddPoll)}
 					data-flx="soverix-social.social-composer.icon-button.toggle-poll"
 				>
-					<ChartBarIcon data-flx="soverix-social.social-composer.chart-bar-icon" />
+					<ChartBarIcon size={20} data-flx="soverix-social.social-composer.chart-bar-icon" />
 				</button>
 				<SocialCommentPolicySelect
 					value={policy}

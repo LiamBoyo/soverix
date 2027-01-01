@@ -231,7 +231,10 @@ const CommentThreadItem = observer(
 								disabled={extra?.loading}
 								data-flx="soverix-social.comment-thread-item.link-button.load-more-replies"
 							>
-								<ArrowBendDownRightIcon data-flx="soverix-social.comment-thread-item.arrow-bend-down-right-icon" />
+								<ArrowBendDownRightIcon
+									size="1em"
+									data-flx="soverix-social.comment-thread-item.arrow-bend-down-right-icon"
+								/>
 								{i18n._(S.showMoreReplies, {count: hidden})}
 							</button>
 						)}

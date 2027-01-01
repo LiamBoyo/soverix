@@ -82,7 +82,7 @@ export const SocialEmojiButton = observer(
 						aria-label={i18n._(S.addEmoji)}
 						data-flx="soverix-social.social-emoji-button.icon-button"
 					>
-						<SmileyIcon data-flx="soverix-social.social-emoji-button.smiley-icon" />
+						<SmileyIcon size={20} data-flx="soverix-social.social-emoji-button.smiley-icon" />
 					</button>
 				</FocusRing>
 			</Popout>

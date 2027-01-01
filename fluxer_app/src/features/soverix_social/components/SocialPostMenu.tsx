@@ -332,7 +332,7 @@ const SocialMenuButton = observer(({build, small}: {build: BuildGroups; small?: 
 				title={i18n._(S.moreOptions)}
 				data-flx="soverix-social.social-menu-button.menu-button"
 			>
-				<DotsThreeIcon weight="bold" data-flx="soverix-social.social-menu-button.dots-three-icon" />
+				<DotsThreeIcon size={20} weight="bold" data-flx="soverix-social.social-menu-button.dots-three-icon" />
 			</button>
 			{sheetOpen && (
 				<MenuSheet

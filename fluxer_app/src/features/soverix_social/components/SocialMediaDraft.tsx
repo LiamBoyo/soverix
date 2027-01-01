@@ -86,7 +86,7 @@ export const SocialDraftThumbnails = observer(({draft}: {draft: SocialMediaDraft
 						aria-label={i18n._(S.composerRemoveImage)}
 						data-flx="soverix-social.social-draft-thumbnails.thumb-remove"
 					>
-						<XIcon weight="bold" data-flx="soverix-social.social-draft-thumbnails.x-icon" />
+						<XIcon size="1em" weight="bold" data-flx="soverix-social.social-draft-thumbnails.x-icon" />
 					</button>
 				</div>
 			))}
@@ -117,7 +117,7 @@ export const SocialAddImageButton = observer(({draft}: {draft: SocialMediaDraft}
 				title={i18n._(S.composerAddImage)}
 				data-flx="soverix-social.social-add-image-button.icon-button"
 			>
-				<ImageSquareIcon weight="fill" data-flx="soverix-social.social-add-image-button.image-square-icon" />
+				<ImageSquareIcon size={20} weight="fill" data-flx="soverix-social.social-add-image-button.image-square-icon" />
 			</button>
 			<input
 				ref={draft.fileInput}

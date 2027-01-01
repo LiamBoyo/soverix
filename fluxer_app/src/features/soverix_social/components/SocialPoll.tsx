@@ -174,6 +174,7 @@ export const SocialPoll = observer(({post, poll}: {post: SocialPost; poll: Poll}
 								{option.label}
 								{mine && (
 									<CheckCircleIcon
+										size="1em"
 										weight="fill"
 										className={styles.pollMine}
 										aria-label={i18n._(S.pollYourChoice)}

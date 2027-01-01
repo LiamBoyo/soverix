@@ -190,6 +190,7 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 					data-flx="soverix-social.social-post-card.action-button.toggle-like"
 				>
 					<HeartIcon
+						size="1em"
 						weight={post.liked_by_me ? 'fill' : 'regular'}
 						data-flx="soverix-social.social-post-card.heart-icon"
 					/>
@@ -210,7 +211,7 @@ export const SocialPostCard = observer(({post}: {post: SocialPost}) => {
 					aria-expanded={threadOpen}
 					data-flx="soverix-social.social-post-card.action-button.toggle-thread"
 				>
-					<ChatCircleIcon data-flx="soverix-social.social-post-card.chat-circle-icon" />
+					<ChatCircleIcon size="1em" data-flx="soverix-social.social-post-card.chat-circle-icon" />
 					<span data-flx="soverix-social.social-post-card.span">
 						{i18n._(S.commentCount, {count: post.comment_count})}
 					</span>

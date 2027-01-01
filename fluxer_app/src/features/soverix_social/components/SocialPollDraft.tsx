@@ -206,7 +206,7 @@ export const SocialPollEditor = observer(({draft}: {draft: SocialPollDraft}) => 
 							title={i18n._(S.pollRemoveOption)}
 							data-flx="soverix-social.social-poll-editor.icon-button.remove-option"
 						>
-							<XIcon data-flx="soverix-social.social-poll-editor.x-icon" />
+							<XIcon size="1em" data-flx="soverix-social.social-poll-editor.x-icon" />
 						</button>
 					)}
 				</div>
@@ -218,7 +218,7 @@ export const SocialPollEditor = observer(({draft}: {draft: SocialPollDraft}) => 
 					onClick={draft.addOption}
 					data-flx="soverix-social.social-poll-editor.link-button.add-option"
 				>
-					<PlusIcon data-flx="soverix-social.social-poll-editor.plus-icon" />
+					<PlusIcon size="1em" data-flx="soverix-social.social-poll-editor.plus-icon" />
 					{i18n._(S.pollAddOption)}
 				</button>
 			)}
