@@ -114,6 +114,12 @@ export function parseReportedClientLocale(headerValue: string | null): string | 
 	return typeof locale === 'string' && LOCALE_TAG_PATTERN.test(locale) ? locale : null;
 }
 
+/** Soverix: 'flutter' is the official app. */
+export function readReportedClientRuntime(headerValue: string | null): string | null {
+	const runtime = decodeClientProperties(headerValue)?.client_runtime;
+	return typeof runtime === 'string' ? runtime : null;
+}
+
 export function parseReportedClientOs(headerValue: string | null): OsToken | null {
 	const os = decodeClientProperties(headerValue)?.os;
 	return typeof os === 'string' ? narrowOsToken(os) : null;

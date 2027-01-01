@@ -399,5 +399,14 @@ describe('Soverix applications: every way in', () => {
 			const paused = await join({[Headers.X_FLUXER_CAPABILITIES]: 'guild_visits,gift_links'});
 			expect(paused.message).toContain('at the moment');
 		});
+
+		test('the official mobile app gets the code whose text it shows, with the link', async () => {
+			const runtime = Buffer.from(JSON.stringify({client_runtime: 'flutter'})).toString('base64');
+			const app = await join({'x-fluxer-client-properties': runtime});
+			expect(app.code).toBe('NEW_CONVERSATIONS_LIMITED');
+			expect(app.message).toContain(url());
+			await applications.setEnabled(false);
+			expect((await join({'x-fluxer-client-properties': runtime})).message).toContain('at the moment');
+		});
 	});
 });

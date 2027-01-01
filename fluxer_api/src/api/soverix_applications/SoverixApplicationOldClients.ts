@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Config} from '@app/api/Config';
+import {isOfficialMobileApp, mobileAppJoinCode} from '@app/api/soverix_mobile_app/SoverixMobileAppErrors';
 import {Headers} from '@fluxer/constants/src/Headers';
 import {
 	SoverixApplicationErrorCodes as Codes,
@@ -57,10 +58,12 @@ export function answerSoverixOldClient(error: Error, ctx: Context): Response | n
 	if (known.includes(SOVERIX_APPLICATIONS_CAPABILITY)) return null;
 	const locale: string = ctx.get('requestLocale') ?? parseAcceptLanguage(ctx.req.header('accept-language'));
 	const url = soverixApplicationUrl(String(error.data?.guild_id));
+	// Only those clients send the header without our word in it. Everyone else but the official app gets the real code.
+	const otherCode = isOfficialMobileApp(ctx) ? mobileAppJoinCode : error.code;
+	const code = capabilities === undefined ? otherCode : SHOWN_CODE;
 	return createJsonErrorResponse({
 		status: error.status,
-		// Only those clients send the header without our word in it. Everyone else gets the real code.
-		code: capabilities === undefined ? error.code : SHOWN_CODE,
+		code,
 		message: TEXTS[locale.toLowerCase().startsWith('hu') ? 'hu' : 'en'][error.code](url),
 		data: {...error.data, application_url: url},
 	});

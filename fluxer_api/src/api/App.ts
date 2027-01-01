@@ -9,6 +9,7 @@ import {StorageFullError, StorageReadOnlyError} from '@app/api/infrastructure/IS
 import {BotLibraryMetricsMiddleware} from '@app/api/middleware/BotLibraryMetricsMiddleware';
 import {InternalPathMiddleware} from '@app/api/middleware/InternalPathMiddleware';
 import {answerSoverixOldClient} from '@app/api/soverix_applications/SoverixApplicationOldClients';
+import {answerSoverixMobileApp} from '@app/api/soverix_mobile_app/SoverixMobileAppErrors';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {AppErrorHandler, AppNotFoundHandler} from '@fluxer/errors/src/domains/core/ErrorHandlers';
 import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
@@ -51,7 +52,7 @@ function TelemetryAwareAppErrorHandler(error: Error, ctx: Context<HonoEnv>): Res
 			recordRequestOutcome(ctx, status);
 		}
 	}
-	return answerSoverixOldClient(err, ctx) ?? AppErrorHandler(err, ctx);
+	return answerSoverixOldClient(err, ctx) ?? answerSoverixMobileApp(err, ctx) ?? AppErrorHandler(err, ctx);
 }
 
 export async function createAPIApp(options: CreateAPIAppOptions): Promise<APIAppResult> {
