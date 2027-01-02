@@ -7,6 +7,7 @@ import {pickDefaultGuildChannelId} from '@app/features/messaging/utils/ChannelSh
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
+import {SettingsLinkOpener} from '@app/features/soverix_settings_link/SettingsLink';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -57,5 +58,10 @@ export const GuildChannelRouter = observer<{guildId: string; children: React.Rea
 	if (guildId === ME || location.pathname === Routes.ME) {
 		return null;
 	}
-	return <GuildLayout data-flx="app.router.guild-channel-router.guild-layout">{children}</GuildLayout>;
+	return (
+		<>
+			<SettingsLinkOpener guildId={guildId} data-flx="app.router.guild-channel-router.settings-link-opener" />
+			<GuildLayout data-flx="app.router.guild-channel-router.guild-layout">{children}</GuildLayout>
+		</>
+	);
 });

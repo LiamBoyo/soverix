@@ -27,6 +27,7 @@ import {
 	planForCheckoutProduct,
 } from '@app/features/premium/state/PurchaseIntent';
 import {getPremiumProductName} from '@app/features/premium/utils/PremiumUtils';
+import {AppSessionSignIn, takeAppSession} from '@app/features/soverix_settings_link/AppSession';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import type {MessageDescriptor} from '@lingui/core';
@@ -155,6 +156,8 @@ const LoginPageContainer = observer(() => {
 	const loginState = Authentication.loginState;
 	const [backAction, setBackAction] = useState<(() => void) | null>(null);
 	const [signInLink, setSignInLink] = useState(() => readHashParam(window.location.hash, SIGN_IN_LINK_HASH_PARAM));
+	const [appSession, setAppSession] = useState(takeAppSession);
+	const handleAppSessionFailed = useCallback(() => setAppSession(null), []);
 	const handleBackActionChange = useCallback((action: (() => void) | null) => {
 		setBackAction(() => action);
 	}, []);
@@ -163,6 +166,15 @@ const LoginPageContainer = observer(() => {
 		if (signInLink != null) RouterUtils.replaceWith(Routes.LOGIN);
 	}, [signInLink]);
 	useFluxerDocumentTitle(i18n._(SIGN_IN_DESCRIPTOR));
+	if (appSession !== null) {
+		return (
+			<AppSessionSignIn
+				session={appSession}
+				onFailed={handleAppSessionFailed}
+				data-flx="auth.login-page.login-page-container.app-session-sign-in"
+			/>
+		);
+	}
 	if (signInLink != null) {
 		return (
 			<SignInLinkPage
